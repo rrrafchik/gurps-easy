@@ -3,6 +3,7 @@ node_modules/
 
 # Local application data and SQLite files
 /data/
+/legacy/data/
 *.db
 *.db-*
 *.sqlite

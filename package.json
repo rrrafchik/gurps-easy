@@ -1,0 +1,14 @@
+{
+  "name": "gurps-easy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "activation:create": "node scripts/create-master-activation.js",
+    "test": "node --test"
+  }
+}

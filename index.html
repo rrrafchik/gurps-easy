@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#151b24">
+    <meta name="description" content="GURPS Easy — основа русскоязычной платформы для игровых кампаний.">
+    <title>GURPS Easy — вход в приложение</title>
+    <link rel="stylesheet" href="./src/styles/main.css">
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="GURPS Easy — главная">
+          <span class="brand-mark" aria-hidden="true">G</span>
+          <span>GURPS <span class="brand-light">Easy</span></span>
+        </a>
+        <div id="connection-status" class="connection-status is-checking" role="status" aria-live="polite" data-state="checking">
+          <span class="connection-indicator" aria-hidden="true"></span>
+          <span class="connection-message">Проверяем соединение…</span>
+        </div>
+        <span class="edition-label">4-я редакция</span>
+      </header>
+
+      <main id="app" class="main-content" aria-live="polite" aria-busy="true" data-view-key="checking:login">
+        <section class="auth-card" aria-labelledby="auth-title">
+          <p class="eyebrow">GURPS EASY</p>
+          <h1 id="auth-title">Проверяем вход</h1>
+          <p class="auth-description">Загружаем состояние вашей сессии…</p>
+          <div class="auth-loader" role="status" aria-label="Загрузка"></div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>GURPS Easy</span>
+        <span>Инструменты для совместных историй</span>
+      </footer>
+    </div>
+  </body>
+</html>

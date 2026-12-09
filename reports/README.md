@@ -53,3 +53,4 @@ reports/audits/<task-id>-audit.md
 |---|---|---|---|
 | 2026-12-09 | `2026-12-09-stage1-audit.md` | GE-001: аудит старой версии, Git и GitHub | `completed`, ожидает `audit_required` |
 | 2026-12-09 | `2026-12-09-stage1-restructure.md` | GE-002: перенос версии 1 в `legacy/` | `completed`, ожидает `audit_required` |
+| 2026-12-09 | `2026-12-09-stage2-architecture.md` | GE-003: архитектура, модель данных, RLS, API | `completed`, ожидает `audit_required` |

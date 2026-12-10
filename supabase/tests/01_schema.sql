@@ -23,10 +23,12 @@ select tests.assert(
 
 select tests.assert_raises(
   $$update public.campaigns set title = repeat('x', 121) where owner_id = '11111111-1111-1111-1111-111111111111'$$,
+  '23514',
   'название длиннее 120 символов отклоняется');
 
 select tests.assert_raises(
   $$update public.campaigns set summary = repeat('x', 281)$$,
+  '23514',
   'краткое описание длиннее 280 символов отклоняется');
 
 select tests.assert_raises(
@@ -34,6 +36,7 @@ select tests.assert_raises(
     'insert into public.campaign_members (campaign_id, user_id, role) values (%L, %L, %L)',
     :'campaign_id', '22222222-2222-2222-2222-222222222222', 'owner'
   ),
+  '23514',
   'второй владелец кампании запрещён');
 
 select tests.assert_raises(
@@ -42,7 +45,22 @@ select tests.assert_raises(
     'values (%L, %L, %L, sha256(convert_to(%L, %L)), now() + interval %L)',
     :'campaign_id', '11111111-1111-1111-1111-111111111111', 'owner', 'ABCDEFGHJK', 'UTF8', '1 day'
   ),
-  'приглашение с ролью owner запрещено');
+  '23514',
+  'приглашение с ролью owner запрещено ограничением таблицы');
+
+select tests.assert_raises(
+  format(
+    'insert into public.campaign_invitations (campaign_id, created_by, role, token_hash, expires_at, max_uses) '
+    'values (%L, %L, %L, sha256(convert_to(%L, %L)), now() + interval %L, %s)',
+    :'campaign_id', '11111111-1111-1111-1111-111111111111', 'player', 'ABCDEFGHJM', 'UTF8', '1 day', 0
+  ),
+  '23514',
+  'max_uses меньше единицы отклоняется');
+
+select tests.assert(
+  (select count(*) from pg_indexes
+    where schemaname = 'public' and indexname = 'idx_campaign_members_one_owner') = 1,
+  'частичный уникальный индекс владельца существует');
 
 update public.profiles
    set updated_at = now() - interval '1 day'
@@ -69,6 +87,15 @@ select tests.assert(
   (select count(*) from public.role_permissions
     where role = 'owner' and permission_code = 'campaign.roles.manage') = 1,
   'матрица прав владельца заполнена');
+
+select tests.assert(
+  (select count(*) from public.role_permissions
+    where role = 'owner') = 11,
+  'у владельца все 11 разрешений');
+
+select tests.assert(
+  (select count(*) from public.role_permissions where role = 'gm') = 9,
+  'у мастера 9 разрешений');
 
 select tests.assert(
   (select count(*) from public.role_permissions where role = 'player') = 2,

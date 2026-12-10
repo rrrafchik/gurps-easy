@@ -236,9 +236,11 @@ create table public.role_permissions (
 |---|---|---|
 | `handle_new_user()` | создать профиль после регистрации | триггер на `auth.users` |
 | `set_updated_at()` | обновлять `updated_at` | триггер |
-| `has_campaign_permission(cid, uid, code)` | проверка права | `stable` |
-| `is_campaign_member(cid, uid)` | членство | `stable` |
-| `shares_campaign_with(uid)` | профили соратников | `stable` |
+| `app.has_campaign_permission(cid, uid, code)` | проверка права для внутренних вызовов | `stable`, `security definer` |
+| `app.is_campaign_member(cid, uid)` | членство для внутренних вызовов | `stable`, `security definer` |
+| `app.shares_campaign_with(uid)` | профили соратников | `stable`, `security definer` |
+| `app.has_permission(cid, code)` | право текущего пользователя для политик | `stable`, `security definer` |
+| `app.is_member(cid)` | членство текущего пользователя для политик | `stable`, `security definer` |
 | `create_campaign(title, summary, description)` | кампания + владелец + настройки | `security definer` |
 | `archive_campaign(cid)` | архивирование | `security definer` |
 | `create_campaign_invitation(...)` | выпуск кода | `security definer` |
@@ -249,6 +251,8 @@ create table public.role_permissions (
 | `transfer_campaign_ownership(cid, uid)` | передача владения | `security definer` |
 
 Все `security definer` функции обязаны задавать `set search_path = public, pg_temp` и проверять `auth.uid()` внутри.
+
+Проверки доступа живут в схеме `app`, которая не публикуется PostgREST. Клиентские политики вызывают только `app.is_member(cid)` и `app.has_permission(cid, code)`, не принимающие чужой `user_id`. Публичные функции `public.is_campaign_member`, `public.has_campaign_permission`, `public.shares_campaign_with` удалены в `0005_harden_rpc.sql`.
 
 ## 6. Будущие сущности (не создаются сейчас)
 
@@ -271,10 +275,11 @@ create table public.role_permissions (
 | `0002_functions.sql` | `security definer` функции, вспомогательные функции, триггер `validate_campaign_owner`, аудит |
 | `0003_rls.sql` | `enable row level security`, политики, `grant` ролям `authenticated` / `service_role` |
 | `0004_seed_permissions.sql` | справочник разрешений и матрица ролей |
+| `0005_harden_rpc.sql` | схема `app`, удаление публичных проверок, ограничение ролей приглашений, блокировки при погашении и работе с участниками |
 
-Порядок обязателен: RLS-политики ссылаются на функции из `0002`, а `0002` вызывает `audit_log` из `0001`. Расширение `pgcrypto` не используется: `sha256()` и `gen_random_uuid()` входят в ядро PostgreSQL 13+.
+Порядок обязателен: RLS-политики ссылаются на функции из `0002` и обновляются в `0005`; `0002` вызывает `audit_log` из `0001`. Расширение `pgcrypto` не используется: `sha256()` и `gen_random_uuid()` входят в ядро PostgreSQL 13+.
 
-Проверка миграций выполняется на локальном PostgreSQL: `supabase/tests/run-tests.ps1` создаёт тестовую базу, применяет `supabase/tests/bootstrap.sql` (заглушки `auth.users`, `auth.uid()` и ролей Supabase), затем миграции по порядку и SQL-тесты. Подробности — `docs/deployment/local-postgres.md`.
+Проверка миграций выполняется на локальном PostgreSQL: `supabase/tests/run-tests.ps1` создаёт тестовую базу, применяет `supabase/tests/bootstrap.sql` (заглушки `auth.users`, `auth.uid()` и ролей Supabase), затем миграции по порядку и SQL-тесты. Конкурентные сценарии — `supabase/tests/concurrency.ps1`. Подробности — `docs/deployment/local-postgres.md`.
 
 ## 8. Целостность и удаление
 

@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$PsqlPath = "$env:LOCALAPPDATA\gurps-easy-dev\pgsql\bin\psql.exe",
   [string]$PgHost = '127.0.0.1',
   [int]$Port = 55432,
@@ -8,6 +8,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $env:PGCLIENTENCODING = 'UTF8'
+
+. (Join-Path $PSScriptRoot 'common.ps1')
+
+# Защита от удаления рабочих баз (аудит GE-004-AUD-06).
+# Разрешено пересоздавать только специально предназначенные тестовые базы.
+$Database = Assert-SafeTestDatabase -Name $Database
+$quotedDatabase = Quote-Identifier -Name $Database
 
 if (-not (Test-Path $PsqlPath)) {
   throw "psql not found: $PsqlPath"
@@ -30,10 +37,11 @@ function Invoke-Psql {
   }
 }
 
-Write-Host '== Prepare test database =='
+Write-Host "== Prepare test database: $Database =="
+Write-Host "WARNING: database $Database will be dropped and recreated."
 Invoke-Psql -DatabaseName 'postgres' -Extra @(
-  '-c', "drop database if exists $Database;",
-  '-c', "create database $Database encoding 'UTF8' template template0;"
+  '-c', "drop database if exists $quotedDatabase;",
+  '-c', "create database $quotedDatabase encoding 'UTF8' template template0;"
 )
 
 Write-Host '== Supabase compatibility shim =='

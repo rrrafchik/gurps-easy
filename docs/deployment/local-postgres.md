@@ -57,22 +57,32 @@ powershell -NoProfile -ExecutionPolicy Bypass -File supabase\tests\run-tests.ps1
 
 Скрипт:
 
-1. Пересоздаёт базу `gurps_easy_test`.
-2. Применяет `supabase/tests/bootstrap.sql` — заглушки `auth.users`, `auth.uid()`, ролей `anon`, `authenticated`, `service_role` и схемы `tests` с функциями `assert` / `assert_raises`.
-3. Применяет миграции из `supabase/migrations` в порядке имён файлов.
-4. Выполняет SQL-тесты `01_schema.sql`, `02_functions.sql`, `03_rls.sql`.
+1. Проверяет имя базы: разрешены только `gurps_easy_test` и `gurps_easy_test_<суффикс>`; `postgres`, `template0`, `template1`, `gurps_easy_dev` и произвольные имена отклоняются без выполнения `drop database`.
+2. Пересоздаёт разрешённую тестовую базу.
+3. Применяет `supabase/tests/bootstrap.sql` — заглушки `auth.users`, `auth.uid()`, ролей `anon`, `authenticated`, `service_role` и схемы `tests` с функциями `assert` / `assert_raises`.
+4. Применяет миграции из `supabase/migrations` в порядке имён файлов.
+5. Выполняет SQL-тесты `01_schema.sql`, `02_functions.sql`, `03_rls.sql`.
 
-Каждый тестовый файл выполняется в транзакции `begin … rollback`, поэтому база не загрязняется и тесты можно запускать повторно. Тест завершается ошибкой (код возврата `1`), если любой `assert` не выполнен.
+`assert_raises(sql, sqlstate, message)` сверяет ожидаемый `SQLSTATE`, поэтому тест не проходит на посторонней ошибке. Каждый тестовый файл выполняется в транзакции `begin … rollback`, поэтому база не загрязняется и тесты можно запускать повторно. Прогон завершается ошибкой (код возврата `1`), если любой `assert` не выполнен.
 
-Параметры `-PsqlPath`, `-PgHost`, `-Port`, `-PgUser`, `-Database` позволяют направить прогон на другой кластер.
+Параметры `-PsqlPath`, `-PgHost`, `-Port`, `-PgUser`, `-Database` позволяют направить прогон на другой кластер. Защита имени базы общая для `run-tests.ps1` и `concurrency.ps1` (`supabase/tests/common.ps1`).
+
+### 4.1. Конкурентные проверки
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File supabase\tests\concurrency.ps1
+```
+
+Скрипт пересоздаёт отдельную базу `gurps_easy_test_conc`, применяет миграции и запускает несколько независимых процессов `psql` одновременно. Каждая сессия работает в собственной транзакции и удерживает блокировки через `pg_sleep`, поэтому проверяются реальные блокировки PostgreSQL, а не последовательные вызовы. Параметр `-Database` подчиняется тому же ограничению имён.
 
 ## 5. Что именно проверяется
 
 | Файл | Покрытие |
 |---|---|
 | `01_schema.sql` | типы, 8 таблиц, триггеры `updated_at` и `handle_new_user`, ограничения длины и уникальности владельца, версия настроек, матрица прав |
-| `02_functions.sql` | `create_campaign`, приглашения (выпуск, погашение, лимит, срок, отзыв), смена роли, передача владения, удаление участника, архив, записи аудита |
-| `03_rls.sql` | изоляция постороннего, права игрока, права владельца, недоступность `token_hash`, обход RLS для `service_role`, запрет доступа `anon` |
+| `02_functions.sql` | `create_campaign`, приглашения (матрица ролей, выпуск, погашение, лимит, срок, отзыв), смена роли, передача владения, удаление участника, повторное вступление, архив, записи аудита |
+| `03_rls.sql` | изоляция постороннего, права игрока, права владельца, недоступность внутренних функций схемы `app` и `token_hash`, обход RLS для `service_role`, запрет доступа `anon` |
+| `concurrency.ps1` | лимит `max_uses` при параллельном погашении, погашение против отзыва и архивирования, повторное погашение, смена роли против удаления, встречная передача владения |
 
 ## 6. Отличия от Supabase Cloud
 
@@ -96,6 +106,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File supabase\tests\run-tests.ps1
 
 | Дата | Версия | Итог |
 |---|---|---|
-| 2026-12-10 | PostgreSQL 16.10 | миграции `0001`–`0004` применились без ошибок, все SQL-проверки прошли (`All database tests passed.`) |
+| 2026-12-10 | PostgreSQL 16.10 | миграции `0001`–`0005` применились без ошибок, все SQL-проверки и конкурентные сценарии прошли |
+| 2026-12-10 | PostgreSQL 16.10 | после исправлений аудита GE-004: `All database tests passed.`, `All concurrency tests passed.` |
 
-Подробные результаты этапа — в `reports/2026-12-10-stage3-postgresql.md`.
+Подробные результаты этапа — в `reports/2026-12-10-stage3-postgresql.md`. Результаты исправлений аудита — в `reports/2026-12-10-GE-004-R1-audit-fixes.md`.

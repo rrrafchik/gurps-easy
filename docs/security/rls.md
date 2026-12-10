@@ -2,9 +2,10 @@
 
 | Поле | Значение |
 |---|---|
-| Статус | `draft` — проектирование |
-| Связанные документы | `docs/architecture/data-model.md`, ADR-0002, ADR-0004 |
+| Статус | реализовано; проверено на PostgreSQL 16.10 (локально и в конкурентных тестах) |
+| Связанные документы | `docs/architecture/data-model.md`, ADR-0002, ADR-0004, ADR-0005 |
 | ТЗ | v2.0 §6.2, §6.3 |
+| Миграции | `0001_init.sql` … `0005_harden_rpc.sql` |
 
 ## 1. Модель доступа
 
@@ -20,47 +21,41 @@ RLS включён на всех таблицах `public` без исключе
 
 Идентификатор пользователя — `auth.uid()`, извлекается из JWT. Клиент не может его подделать.
 
-## 2. Вспомогательные функции
+## 2. Внутренние функции проверки
+
+Проверки членства и разрешений вынесены в схему `app`. Схема **не входит** в список `schemas` PostgREST (`supabase/config.toml` содержит только `public`), поэтому через API эти функции недоступны. Это закрывает произвольный опрос членства и прав по чужим UUID.
+
+| Функция | Назначение | Кому выдан `execute` |
+|---|---|---|
+| `app.is_campaign_member(cid, uid)` | членство по произвольному пользователю | только владелец БД и `service_role` |
+| `app.has_campaign_permission(cid, uid, code)` | разрешение по произвольному пользователю | только владелец БД и `service_role` |
+| `app.shares_campaign_with(uid)` | общие кампании с `uid` | `authenticated`, `service_role` |
+| `app.is_member(cid)` | членство текущего пользователя (`auth.uid()`) | `authenticated`, `service_role` |
+| `app.has_permission(cid, code)` | разрешение текущего пользователя | `authenticated`, `service_role` |
+
+Функции объявлены `security definer` с фиксированным `set search_path = public, pg_temp`, чтобы RLS на `campaign_members` не вызывал рекурсию при вычислении политик. Внутренние сигнатуры с явным `uid` клиенту не выдаются; политики используют только обёртки, которые не принимают чужой идентификатор:
 
 ```sql
-create or replace function public.is_campaign_member(cid uuid, uid uuid)
+create or replace function app.is_member(p_campaign_id uuid)
 returns boolean
-language sql
-stable
-security definer
+language sql stable security definer
 set search_path = public, pg_temp
 as $$
-  select exists (
-    select 1
-    from public.campaign_members m
-    where m.campaign_id = cid
-      and m.user_id = uid
-      and m.removed_at is null
-  );
+  select app.is_campaign_member(p_campaign_id, auth.uid());
 $$;
 
-create or replace function public.has_campaign_permission(cid uuid, uid uuid, code text)
+create or replace function app.has_permission(p_campaign_id uuid, p_permission text)
 returns boolean
-language sql
-stable
-security definer
+language sql stable security definer
 set search_path = public, pg_temp
 as $$
-  select exists (
-    select 1
-    from public.campaign_members m
-    join public.role_permissions rp on rp.role = m.role
-    where m.campaign_id = cid
-      and m.user_id = uid
-      and m.removed_at is null
-      and rp.permission_code = code
-  );
+  select app.has_campaign_permission(p_campaign_id, auth.uid(), p_permission);
 $$;
 ```
 
-Функции объявлены `security definer`, чтобы RLS на `campaign_members` не вызывал рекурсию при вычислении политик.
+Публичные функции `public.is_campaign_member`, `public.has_campaign_permission`, `public.shares_campaign_with` удалены миграцией `0005_harden_rpc.sql`. Прямой вызов `app.is_campaign_member(...)` пользователем даёт `42501` (нет `execute`).
 
-`shares_campaign_with(uid)` возвращает `true`, если текущий пользователь и `uid` состоят в одной активной кампании. Используется только для чтения профилей соратников.
+`app.shares_campaign_with(uid)` остаётся доступной `authenticated`, потому что она нужна политике `profiles`. Она сообщает только о совместной кампании с вызывающим (`auth.uid()`), но не раскрывает членство, роль или права произвольного пользователя.
 
 ## 3. Матрица политик
 
@@ -68,60 +63,75 @@ $$;
 
 | Таблица | Операция | Политика |
 |---|---|---|
-| `profiles` | S | `id = auth.uid()` или `shares_campaign_with(id)` |
+| `profiles` | S | `id = auth.uid()` или `app.shares_campaign_with(id)` |
 | `profiles` | I | `id = auth.uid()` |
 | `profiles` | U | `id = auth.uid()`; менять можно только `display_name`, `locale`, `avatar_path` |
 | `profiles` | D | запрещено (удаление через Auth) |
-| `campaigns` | S | `is_campaign_member(id, auth.uid())` |
+| `campaigns` | S | `app.is_member(id)` |
 | `campaigns` | I | запрещено напрямую; только `create_campaign()` |
-| `campaigns` | U | `has_campaign_permission(id, auth.uid(), 'campaign.edit')`; `owner_id` менять нельзя |
+| `campaigns` | U | `app.has_permission(id, 'campaign.edit')`; `owner_id` менять нельзя |
 | `campaigns` | D | запрещено |
-| `campaign_members` | S | `is_campaign_member(campaign_id, auth.uid())` |
+| `campaign_members` | S | `app.is_member(campaign_id)` |
 | `campaign_members` | I/U/D | запрещено напрямую; только функции |
-| `campaign_settings` | S | `has_campaign_permission(campaign_id, auth.uid(), 'campaign.view')` |
-| `campaign_settings` | U | `... 'campaign.settings.edit'` |
+| `campaign_settings` | S | `app.has_permission(campaign_id, 'campaign.view')` |
+| `campaign_settings` | U | `app.has_permission(campaign_id, 'campaign.settings.edit')` |
 | `campaign_settings` | I/D | запрещено; создаётся триггером |
-| `campaign_invitations` | S | `... 'invitation.view'`; колонка `token_hash` недоступна |
+| `campaign_invitations` | S | `app.has_permission(campaign_id, 'invitation.view')`; колонка `token_hash` недоступна |
 | `campaign_invitations` | I/U/D | запрещено; только функции |
 | `permissions`, `role_permissions` | S | `true` для `authenticated` |
 | `permissions`, `role_permissions` | I/U/D | запрещено |
-| `audit_log` | S | `has_campaign_permission(campaign_id, auth.uid(), 'audit.view')` |
+| `audit_log` | S | `app.has_permission(campaign_id, 'audit.view')` |
 | `audit_log` | I/U/D | запрещено; пишут функции и триггеры |
 
 ## 4. Защита от повышения привилегий
 
 1. Прямой `UPDATE campaign_members.role` невозможен: нет политики `UPDATE`, нет грантов.
-2. `change_member_role()` проверяет, что вызывающий — владелец, и что новая роль не `owner`.
+2. `change_member_role()` проверяет, что вызывающий — владелец, и что новая роль не `owner`; целевая строка блокируется `FOR UPDATE`.
 3. Триггер `campaign_members_guard_owner` запрещает изменять и удалять строку владельца.
-4. `transfer_campaign_ownership()` выполняется в транзакции: понижает прежнего владельца до `gm`, повышает нового до `owner`, обновляет `campaigns.owner_id`.
+4. `transfer_campaign_ownership()` выполняется в транзакции: понижает прежнего владельца до `gm`, повышает нового до `owner`, обновляет `campaigns.owner_id`; строки блокируются в порядке `user_id`, чтобы встречные передачи не давали deadlock.
 5. `campaigns.owner_id` защищён триггером: менять разрешено только функции передачи владения.
 6. Функция `redeem_campaign_invitation()` не принимает `user_id` — берёт `auth.uid()`.
 7. Все функции валидируют принадлежность кампании и права до вызова `insert/update`.
+8. Роль приглашённого ограничена: мастер выдаёт только `player`, владелец — `player` или `gm`; `owner` запрещён всегда.
 
 ## 5. Приглашения
 
-Код генерируется на сервере в SQL-функции: 10 символов Crockford Base32 (50 бит энтропии). В БД хранится `sha256(code)` в `token_hash`.
+### 5.1 Матрица ролей
 
-Погашение:
+| Кто создаёт | Роль приглашённого | Результат |
+|---|---|---|
+| Владелец | `player` | разрешено |
+| Владелец | `gm` | разрешено |
+| Владелец | `owner` | запрещено, `22023` |
+| Мастер | `player` | разрешено |
+| Мастер | `gm` | запрещено, `42501` |
+| Мастер | `owner` | запрещено, `22023` |
+| Игрок | любая | запрещено, `42501` |
 
-```sql
-update public.campaign_invitations
-   set used_count = used_count + 1
- where token_hash = sha256(convert_to(upper(trim(p_code)), 'UTF8'))
-   and revoked_at is null
-   and expires_at > now()
-   and used_count < max_uses
-returning id, campaign_id, role;
-```
+Проверка выполняется внутри `create_campaign_invitation()`; интерфейс и прямой RPC-вызов используют одну и ту же функцию, обойти ограничение нельзя.
 
-Одна атомарная инструкция исключает гонку при одновременном вводе кода. Дополнительно вводится ограничение попыток на уровне клиента и, в будущем, на уровне edge-функции.
+### 5.2 Погашение
+
+Код генерируется на сервере: 10 символов Crockford Base32. В БД хранится `sha256(code)` в `token_hash`.
+
+Погашение выполняется одной транзакцией:
+
+1. `select … from campaign_invitations where token_hash = … and revoked_at is null and expires_at > now() and used_count < max_uses for update` — блокирует строку приглашения и сериализует погашение с отзывом;
+2. повторная проверка срока, отзыва и лимита после получения блокировки;
+3. `select … from campaigns … for share` — согласует погашение с архивированием;
+4. проверки: кампания не в архиве, пользователь не создатель кода, пользователь ещё не активный участник;
+5. `update … set used_count = used_count + 1 where used_count < max_uses`;
+6. вставка членства (`on conflict … do update` для повторного вступления) и запись в `audit_log`.
+
+Число успешных погашений никогда не превышает `max_uses`: строка приглашения блокируется, а `UPDATE` повторно проверяет лимит. Конкурентные сценарии проверены на нескольких соединениях (`supabase/tests/concurrency.ps1`).
 
 Правила:
 
-- повторное погашение тем же пользователем не создаёт дубль (PK и `on conflict do nothing`);
-- владелец кампании не может погасить приглашение;
-- отозванное или просроченное приглашение не действует;
-- код нельзя получить обратно из БД.
+- отозванное или просроченное приглашение не действует (`P0001`);
+- создатель кода не может погасить собственное приглашение (`P0001`);
+- действующий участник не может погасить приглашение повторно (`P0003`);
+- в архивной кампании погашение отклоняется (`P0002`);
+- код нельзя получить обратно из БД: колонка `token_hash` не выдана клиенту.
 
 ## 6. Storage
 
@@ -134,12 +144,12 @@ returning id, campaign_id, role;
 
 ## 7. Тестирование RLS
 
-Тесты выполняются на реальном PostgreSQL с Supabase-подобными ролями. Каждый тест:
+Тесты выполняются на реальном PostgreSQL с ролями, повторяющими Supabase. Каждый тест:
 
-1. Создаёт двух пользователей и кампанию.
-2. Выполняет `set local role authenticated` и подставляет `request.jwt.claims` с `sub`.
+1. Создаёт владельца, двух мастеров, игрока и посторонних пользователей.
+2. Выполняет `set local role` и подставляет `request.jwt.claims` с `sub`.
 3. Проверяет выборку и изменение.
-4. Ожидает `0 строк` или ошибку для запрещённой операции.
+4. Ожидает `0 строк` или конкретный `SQLSTATE`.
 
 Обязательные сценарии:
 
@@ -150,21 +160,40 @@ returning id, campaign_id, role;
 | 3 | Чужая кампания | не видна |
 | 4 | Чужая кампания: `update` | 0 строк |
 | 5 | Игрок меняет название | 0 строк |
-| 6 | Игрок вызывает `change_member_role` | ошибка |
-| 7 | Игрок повышает себя до `gm` прямым `update` | 0 строк |
-| 8 | Мастер создаёт приглашение | успех, код возвращён один раз |
-| 9 | Повторное погашение кода | ошибка, `used_count` не растёт |
-| 10 | Просроченный код | ошибка |
-| 11 | Отозванный код | ошибка |
-| 12 | Владелец пытается погасить свой код | ошибка |
-| 13 | Передача владения | роли и `owner_id` согласованы |
-| 14 | Удаление владельца из участников | запрещено |
-| 15 | Чтение `audit_log` игроком | 0 строк |
-| 16 | Чтение `audit_log` мастером | видны записи кампании |
-| 17 | `service_role` обходит RLS | подтверждение конфигурации |
+| 6 | Игрок вызывает `change_member_role` | `42501` |
+| 7 | Игрок повышает себя до `gm` прямым `update` | `42501` |
+| 8 | Мастер создаёт приглашение игрока | успех, код возвращён один раз |
+| 9 | Мастер создаёт приглашение мастера | `42501` |
+| 10 | Владелец создаёт приглашение мастера | успех |
+| 11 | Повторное погашение кода | `P0001`, `used_count` не растёт |
+| 12 | Просроченный код | `P0001` |
+| 13 | Отозванный код | `P0001` |
+| 14 | Владелец погашает свой код | `P0001` |
+| 15 | Передача владения | роли и `owner_id` согласованы |
+| 16 | Удаление владельца из участников | `42501` |
+| 17 | Мастер удаляет игрока | успех |
+| 18 | Мастер удаляет другого мастера | `42501` |
+| 19 | Игрок удаляет участника | `42501` |
+| 20 | Чтение `audit_log` игроком | 0 строк |
+| 21 | Чтение `audit_log` мастером | видны записи кампании |
+| 22 | `service_role` обходит RLS | подтверждение конфигурации |
+| 23 | `anon` читает таблицы или вызывает RPC | `42501` |
+| 24 | Клиент вызывает `app.is_campaign_member(…)` | `42501` |
+
+Конкурентные проверки (реальные соединения PostgreSQL):
+
+| Сценарий | Инвариант |
+|---|---|
+| `max_uses = 1`, два пользователя | ровно одно успешное погашение |
+| `max_uses = 2`, три пользователя | ровно два успешных погашения |
+| Погашение и отзыв | отозванный код не погашается |
+| Погашение и архивирование | в архивной кампании погашения нет |
+| Повторное погашение тем же пользователем | одно погашение |
+| Повышение и удаление участника | итог соответствует сериализованному порядку |
+| Встречная передача владения | один владелец, одна успешная передача |
 
 ## 8. Ограничения
 
-- Тесты RLS требуют PostgreSQL; на машине разработки его пока нет.
+- Тесты RLS требуют PostgreSQL; проверены на локальном PostgreSQL 16.10.
 - Политики Storage проверяются отдельно после подключения Supabase Storage.
 - Ограничение частоты запросов к Auth и RPC — задача edge-функции или reverse proxy, не RLS.

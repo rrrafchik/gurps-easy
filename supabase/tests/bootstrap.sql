@@ -59,18 +59,32 @@ begin
 end
 $$;
 
-create or replace function tests.assert_raises(p_sql text, p_message text)
+create or replace function tests.assert_raises(
+  p_sql text,
+  p_expected_state text,
+  p_message text
+)
 returns void
 language plpgsql
 as $$
+declare
+  v_state text;
+  v_error text;
 begin
   begin
     execute p_sql;
   exception
     when others then
+      v_state := sqlstate;
+      v_error := sqlerrm;
+      if v_state is distinct from p_expected_state then
+        raise exception 'FAIL: % — ожидался SQLSTATE %, получен % (%)',
+          p_message, p_expected_state, v_state, v_error;
+      end if;
       return;
   end;
-  raise exception 'FAIL: ожидалась ошибка — %', p_message;
+
+  raise exception 'FAIL: ожидалась ошибка SQLSTATE % — %', p_expected_state, p_message;
 end
 $$;
 

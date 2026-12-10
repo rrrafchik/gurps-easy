@@ -55,3 +55,4 @@ reports/audits/<task-id>-audit.md
 | 2026-12-09 | `2026-12-09-stage1-restructure.md` | GE-002: перенос версии 1 в `legacy/` | `completed`, ожидает `audit_required` |
 | 2026-12-09 | `2026-12-09-stage2-architecture.md` | GE-003: архитектура, модель данных, RLS, API | `completed`, ожидает `audit_required` |
 | 2026-12-10 | `2026-12-10-stage3-postgresql.md` | GE-004: схема PostgreSQL, RLS, функции и SQL-тесты | `completed`, ожидает `audit_required` |
+| 2026-12-10 | `2026-12-10-GE-004-R1-audit-fixes.md` | GE-004-R1: исправление замечаний аудита GE-004 | `implemented`, `tested`, ожидает `audit_required` |

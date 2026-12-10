@@ -267,12 +267,14 @@ create table public.role_permissions (
 
 | Файл | Содержимое |
 |---|---|
-| `0001_init.sql` | расширения, типы, таблицы, индексы, триггеры `updated_at` |
-| `0002_rls.sql` | `enable row level security`, политики, права ролей |
-| `0003_functions.sql` | `security definer` функции и триггеры |
+| `0001_init.sql` | типы, 8 таблиц, индексы, ограничения, триггеры `updated_at` и `handle_new_user` |
+| `0002_functions.sql` | `security definer` функции, вспомогательные функции, триггер `validate_campaign_owner`, аудит |
+| `0003_rls.sql` | `enable row level security`, политики, `grant` ролям `authenticated` / `service_role` |
 | `0004_seed_permissions.sql` | справочник разрешений и матрица ролей |
 
-Порядок обязателен: функции ссылаются на таблицы и разрешения.
+Порядок обязателен: RLS-политики ссылаются на функции из `0002`, а `0002` вызывает `audit_log` из `0001`. Расширение `pgcrypto` не используется: `sha256()` и `gen_random_uuid()` входят в ядро PostgreSQL 13+.
+
+Проверка миграций выполняется на локальном PostgreSQL: `supabase/tests/run-tests.ps1` создаёт тестовую базу, применяет `supabase/tests/bootstrap.sql` (заглушки `auth.users`, `auth.uid()` и ролей Supabase), затем миграции по порядку и SQL-тесты. Подробности — `docs/deployment/local-postgres.md`.
 
 ## 8. Целостность и удаление
 

@@ -117,8 +117,8 @@ declare
   v_code text;
   v_id uuid;
   v_expires timestamptz;
-  v_max_uses integer := pg_catalog.coalesce(p_max_uses, 1);
-  v_duration interval := pg_catalog.coalesce(p_expires_in, interval '7 days');
+  v_max_uses integer := coalesce(p_max_uses, 1);
+  v_duration interval := coalesce(p_expires_in, interval '7 days');
   v_attempt integer;
   v_constraint_name text;
 begin

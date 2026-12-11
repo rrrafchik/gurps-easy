@@ -20,9 +20,9 @@
 | Legacy v1 | `audit_required` | Каталог `legacy/` и отчёты GE-001/GE-002; отчёты заявляют 126/126 тестов, но текущий прогон здесь не выполнялся | Независимо сверить файлы и регрессионные тесты |
 | Структура репозитория | `partially_implemented` | `legacy/`, `supabase/`, `docs/`, `reports/` существуют; `app/`, `packages/`, CI не обнаружены в последнем известном дереве | Повторно проверить дерево и завершить структуру по фактической необходимости |
 | Архитектура и ADR | `audit_required` | `docs/architecture/`, `docs/adr/`; API и тестовая стратегия имеют статус draft | Сопоставить документы с полным ТЗ и фактическим кодом |
-| PostgreSQL schema | `audit_required` | Миграции `0001`–`0005`; 8 основных таблиц описаны в data-model; тесты заявлены на PostgreSQL 16 | Независимый аудит всех DDL, constraints, индексов и триггеров |
-| SQL-функции и RPC | `audit_required` | `0002_functions.sql`, `0005_harden_rpc.sql`; заявлены 119 SQL checks и 9 concurrency сценариев | Проверить grants, SECURITY DEFINER, транзакции, ошибки и гонки |
-| RLS и права | `audit_required` | `0003_rls.sql`, `0005_harden_rpc.sql`, `docs/security/rls.md`, `03_rls.sql` | Проверить эффективные права в реальном Supabase/PostgREST, включая anon |
+| PostgreSQL schema | `audit_required` | Миграции `0001`–`0006`; 8 основных таблиц описаны в data-model; миграция hardening добавлена, локальный прогон ожидается | Независимый аудит всех DDL, constraints, индексов и триггеров |
+| SQL-функции и RPC | `audit_required` | `0002_functions.sql`, `0005_harden_rpc.sql`, `0006_security_hardening.sql`; добавлен regression suite для генератора и grants, локальный прогон ожидается | Проверить grants, SECURITY DEFINER, транзакции, ошибки и гонки |
+| RLS и права | `audit_required` | `0003_rls.sql`, `0005_harden_rpc.sql`, `0006_security_hardening.sql`, `docs/security/rls.md`, `03_rls.sql`, `04_security_hardening.sql` | Проверить эффективные права в реальном Supabase/PostgREST, включая anon |
 | Supabase CLI / локальный стек | `blocked` | `supabase/config.toml` прямо говорит, что CLI не запускался; Storage и Realtime отключены | Нужен локальный запуск Supabase CLI; при невозможности — точечное привлечение OpenCode |
 | Supabase Auth | `partially_implemented` | Миграция связывает `profiles.id` с `auth.users` и создаёт профиль триггером; клиентской интеграции нет | Реальная проверка регистрации, входа, refresh, logout и recovery |
 | Storage / Realtime / Edge Functions | `not_started` | В конфигурации Storage и Realtime отключены; Edge Functions отсутствуют | Реализовывать только в соответствии с полным ТЗ и потребностями MVP |
@@ -40,16 +40,16 @@
 2. AGENTS.md запрещал обычные commit/push без отдельного разрешения, что противоречит утверждённому workflow. Инструкции обновлены.
 3. `supabase/migrations/0003_rls.sql` отзывает EXECUTE у PUBLIC, затем выдаёт EXECUTE роли `authenticated` на все функции `public`. После `0005` часть вспомогательных функций удалена, но `hash_invitation_code` и `generate_invitation_code` остаются в публичной RPC-схеме. Нужен allowlist точных RPC и проверка эффективных прав `anon`/`authenticated` на реальном Supabase.
 4. `supabase/config.toml` — подготовленная, но не проверенная конфигурация. Тесты на обычном PostgreSQL не подтверждают работу PostgREST/Auth/Storage/Realtime.
-5. В SQL-миграциях функции SECURITY DEFINER используют `search_path = public, pg_temp`. Это требует тщательного анализа возможности подмены объектов и владения схемами; безопаснее использовать пустой search_path и полностью квалифицированные имена там, где это возможно.
-6. В генераторе приглашений обнаружено несоответствие алфавита и алгоритма: алфавит содержит 30 символов, но код извлекает 5-битные индексы 0–31. Для индексов 30 и 31 `substr` возвращает пустую строку; результат может быть короче 10 символов. Сам `gen_random_uuid()` даёт криптографически стойкую случайную основу, поэтому наличие `random()` в конкатенации само по себе не доказывает слабую энтропию. Нужны исправление кодирования и тесты длины/распределения.
+5. `0006_security_hardening.sql` переводит функции на пустой `search_path` и отзывает CREATE у клиентских ролей на `public` и `app`. Требуется runtime-проверка владельцев, proconfig и эффективных прав.
+6. Ошибка генератора (30-символьный алфавит при 5-битном индексе) исправлена в `0006_security_hardening.sql` через rejection sampling. Добавлен тест 1000 генераций; фактический прогон ещё не выполнен.
 7. Полная построчная проверка всех миграций, всех функций и реального Supabase ещё не завершена. Никакой компонент не получает статус `audited` на основании этого предварительного анализа.
 
 ## Очередь работ
 
-1. Исправить обнаруженные дефекты генератора приглашений и оформить точечные проверки новой append-only миграцией/SQL tests.
-2. Зафиксировать allowlist RPC и закрыть лишние EXECUTE grants.
-3. Ужесточить SECURITY DEFINER: безопасный search_path, квалификация объектов и проверка прав CREATE в схемах.
-4. Проверить grants/RLS на реальном Supabase-compatible стеке.
+1. Запустить весь SQL suite после миграции `0006` на отдельной тестовой БД.
+2. Запустить concurrency suite и проверить повторяемость результатов.
+3. Подтвердить grants, search_path и RLS через Supabase local/PostgREST.
+4. Исправить все runtime-ошибки до начала Auth/UI реализации.
 5. Реализовать Auth и API-интеграцию.
 6. Реализовать кампании, участников, приглашения и профиль end-to-end.
 7. Создать русскоязычный адаптивный UI.

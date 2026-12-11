@@ -1,0 +1,99 @@
+\\set ON_ERROR_STOP on
+begin;
+
+-- GE-008: регрессия генератора и эффективных SQL grants.
+
+select tests.assert(
+  char_length('23456789ABCDEFGHJKMNPQRSTVWXYZ') = 30,
+  'алфавит содержит ровно 30 символов'
+);
+
+select tests.assert(
+  (
+    select pg_catalog.bool_and(
+      pg_catalog.char_length(code) = 10
+      and code ~ '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{10}$'
+    )
+    from pg_catalog.generate_series(1, 1000) as n
+    cross join lateral (
+      select public.generate_invitation_code() as code
+    ) as generated
+  ),
+  '1000 кодов имеют ровно 10 символов из разрешённого алфавита'
+);
+
+select tests.assert(
+  not has_function_privilege('anon', 'public.generate_invitation_code()', 'execute'),
+  'anon не может вызывать генератор приглашений'
+);
+
+select tests.assert(
+  not has_function_privilege('authenticated', 'public.generate_invitation_code()', 'execute'),
+  'authenticated не может вызывать генератор напрямую'
+);
+
+select tests.assert(
+  not has_function_privilege('authenticated', 'public.hash_invitation_code(text)', 'execute'),
+  'authenticated не может вызывать служебный хешер напрямую'
+);
+
+select tests.assert(
+  has_function_privilege('authenticated', 'public.create_campaign(text,text,text)', 'execute'),
+  'authenticated может вызывать create_campaign'
+);
+
+select tests.assert(
+  has_function_privilege('authenticated', 'public.create_campaign_invitation(uuid,public.campaign_role,interval,integer)', 'execute'),
+  'authenticated может вызывать create_campaign_invitation'
+);
+
+select tests.assert(
+  has_function_privilege('authenticated', 'public.redeem_campaign_invitation(text)', 'execute'),
+  'authenticated может вызывать redeem_campaign_invitation'
+);
+
+select tests.assert(
+  not has_function_privilege('authenticated', 'app.is_campaign_member(uuid,uuid)', 'execute'),
+  'authenticated не может вызывать внутреннюю проверку произвольного пользователя'
+);
+
+select tests.assert(
+  not has_function_privilege('authenticated', 'app.has_campaign_permission(uuid,uuid,text)', 'execute'),
+  'authenticated не может вызывать внутреннюю проверку чужих разрешений'
+);
+
+select tests.assert(
+  has_function_privilege('authenticated', 'app.is_member(uuid)', 'execute'),
+  'authenticated может вызывать безопасную обёртку is_member'
+);
+
+select tests.assert(
+  has_function_privilege('authenticated', 'app.has_permission(uuid,text)', 'execute'),
+  'authenticated может вызывать безопасную обёртку has_permission'
+);
+
+select tests.assert(
+  not has_schema_privilege('anon', 'public', 'create')
+  and not has_schema_privilege('authenticated', 'public', 'create'),
+  'клиентские роли не могут создавать объекты в public'
+);
+
+select tests.assert(
+  not has_schema_privilege('anon', 'app', 'create')
+  and not has_schema_privilege('authenticated', 'app', 'create'),
+  'клиентские роли не могут создавать объекты в app'
+);
+
+select tests.assert(
+  not exists (
+    select 1
+      from pg_catalog.pg_proc p
+      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'app')
+       and p.prosecdef
+       and not coalesce(p.proconfig, array[]::text[]) @> array['search_path=""']
+  ),
+  'все SECURITY DEFINER в public/app имеют пустой search_path'
+);
+
+rollback;

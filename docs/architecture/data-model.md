@@ -250,9 +250,11 @@ create table public.role_permissions (
 | `remove_campaign_member(cid, uid)` | удаление участника | `security definer` |
 | `transfer_campaign_ownership(cid, uid)` | передача владения | `security definer` |
 
-Все `security definer` функции обязаны задавать `set search_path = public, pg_temp` и проверять `auth.uid()` внутри.
+Все `security definer` функции обязаны использовать минимальный безопасный `search_path` (в текущей реализации — пустой `search_path`), полностью квалифицировать пользовательские объекты схемами и проверять `auth.uid()` внутри. Права `CREATE` для клиентских ролей на схемы приложения запрещены.
 
 Проверки доступа живут в схеме `app`, которая не публикуется PostgREST. Клиентские политики вызывают только `app.is_member(cid)` и `app.has_permission(cid, code)`, не принимающие чужой `user_id`. Публичные функции `public.is_campaign_member`, `public.has_campaign_permission`, `public.shares_campaign_with` удалены в `0005_harden_rpc.sql`.
+
+Миграция `0006_security_hardening.sql` исправляет генератор приглашений, ограничивает RPC allowlist-ом и устанавливает пустой `search_path` для функций. Она не изменяет опубликованные миграции `0001`–`0005`.
 
 ## 6. Будущие сущности (не создаются сейчас)
 

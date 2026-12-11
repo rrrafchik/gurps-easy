@@ -14,7 +14,7 @@
 | Не установлено | WSL2, Linux-дистрибутив, Docker Desktop |
 | Supabase Local | не запускался |
 | Перезагрузка | требуется для WSL2; не выполнялась |
-| Публикация | основной коммит и push в `origin/development` подтверждены; SHA — в разделе 11 |
+| Публикация | основной коммит `a5a8c7e09273afc206229eebf130c355a684c1e4`; push `a5aa052..a5a8c7e` подтверждён; итоговый HEAD — в разделе 11 |
 
 ## Краткое резюме
 
@@ -556,9 +556,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev-db.ps1 status
 - Сообщение основного коммита: `chore: add GE-009 Supabase install report`.
 - Код, миграции, тесты, `supabase/config.toml`, WSL, Docker и PostgreSQL не изменялись.
 - `main` не изменялся; force push не использовался.
-- Основной коммит: будет указан после выполнения коммита.
-- Результат push: будет указан после выполнения push.
-- Итоговый HEAD: будет указан после публикации.
+- Основной коммит: `a5a8c7e09273afc206229eebf130c355a684c1e4`.
+- `git push origin development` → `a5aa052..a5a8c7e  development -> development`, exit code `0`.
+- `git ls-remote origin refs/heads/development` после push → `a5a8c7e09273afc206229eebf130c355a684c1e4`.
+- Метаданные публикации (эта строка) добавлены отдельным docs-коммитом `docs: record GE-009 install publication SHA`; его SHA и итоговый HEAD фиксируются в `git log` и сообщении ChatGPT.
+- Ссылка на отчёт: `https://github.com/rrrafchik/gurps-easy/blob/development/reports/latest-opencode-report.md`.
+- Ссылка на основной коммит: `https://github.com/rrrafchik/gurps-easy/commit/a5a8c7e09273afc206229eebf130c355a684c1e4`.
 
 ## 12. Итоговый статус
 

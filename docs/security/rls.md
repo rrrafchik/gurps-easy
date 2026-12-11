@@ -2,10 +2,10 @@
 
 | Поле | Значение |
 |---|---|
-| Статус | реализовано; проверено на PostgreSQL 16.10 (локально и в конкурентных тестах) |
+| Статус | SQL-политики и тесты подготовлены; независимый повторный прогон PostgreSQL/Supabase ожидается |
 | Связанные документы | `docs/architecture/data-model.md`, ADR-0002, ADR-0004, ADR-0005 |
 | ТЗ | v2.0 §6.2, §6.3 |
-| Миграции | `0001_init.sql` … `0005_harden_rpc.sql` |
+| Миграции | `0001_init.sql` … `0006_security_hardening.sql` |
 
 ## 1. Модель доступа
 
@@ -33,13 +33,13 @@ RLS включён на всех таблицах `public` без исключе
 | `app.is_member(cid)` | членство текущего пользователя (`auth.uid()`) | `authenticated`, `service_role` |
 | `app.has_permission(cid, code)` | разрешение текущего пользователя | `authenticated`, `service_role` |
 
-Функции объявлены `security definer` с фиксированным `set search_path = public, pg_temp`, чтобы RLS на `campaign_members` не вызывал рекурсию при вычислении политик. Внутренние сигнатуры с явным `uid` клиенту не выдаются; политики используют только обёртки, которые не принимают чужой идентификатор:
+Функции объявлены `security definer` с пустым `search_path`; пользовательские таблицы и функции квалифицированы схемами. Это уменьшает риск подмены объектов через search_path. RLS на `campaign_members` не вызывает рекурсию при вычислении политик. Внутренние сигнатуры с явным `uid` клиенту не выдаются; политики используют только обёртки, которые не принимают чужой идентификатор:
 
 ```sql
 create or replace function app.is_member(p_campaign_id uuid)
 returns boolean
 language sql stable security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
   select app.is_campaign_member(p_campaign_id, auth.uid());
 $$;
@@ -53,7 +53,7 @@ as $$
 $$;
 ```
 
-Публичные функции `public.is_campaign_member`, `public.has_campaign_permission`, `public.shares_campaign_with` удалены миграцией `0005_harden_rpc.sql`. Прямой вызов `app.is_campaign_member(...)` пользователем даёт `42501` (нет `execute`).
+Публичные функции `public.is_campaign_member`, `public.has_campaign_permission`, `public.shares_campaign_with` удалены миграцией `0005_harden_rpc.sql`. Миграция `0006_security_hardening.sql` дополнительно снимает широкие EXECUTE grants и оставляет клиенту только allowlist бизнес-RPC и безопасные RLS wrappers. Прямой вызов `app.is_campaign_member(...)` пользователем должен давать `42501` (нет `execute`); это включено в SQL-регрессионные тесты, но ещё требует повторного локального прогона.
 
 `app.shares_campaign_with(uid)` остаётся доступной `authenticated`, потому что она нужна политике `profiles`. Она сообщает только о совместной кампании с вызывающим (`auth.uid()`), но не раскрывает членство, роль или права произвольного пользователя.
 
@@ -197,3 +197,8 @@ $$;
 - Тесты RLS требуют PostgreSQL; проверены на локальном PostgreSQL 16.10.
 - Политики Storage проверяются отдельно после подключения Supabase Storage.
 - Ограничение частоты запросов к Auth и RPC — задача edge-функции или reverse proxy, не RLS.
+
+
+## 9. Проверка после GE-008
+
+Миграция `0006_security_hardening.sql` ограничивает `CREATE` на схемы `public` и `app` для клиентских ролей, устанавливает пустой `search_path` функциям и выдаёт `EXECUTE` только необходимым RPC. Проверки находятся в `supabase/tests/04_security_hardening.sql`. До запуска этого набора на локальном PostgreSQL и Supabase local статус остаётся `not independently verified`.

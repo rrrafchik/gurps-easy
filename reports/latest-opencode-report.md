@@ -11,7 +11,7 @@
 | Статус | `preflight_completed`, `blockers_found` |
 | Изменённые файлы | только `reports/latest-opencode-report.md` |
 | Изменения ОС, WSL, Docker, Supabase CLI, PostgreSQL | отсутствуют |
-| Публикация | обычный коммит в `development`; SHA и результат push — в разделе 10 |
+| Публикация | коммит `476b9dead3b79294f99efff581459e7592e8505a`; push в `origin/development` подтверждён |
 
 ## Краткое резюме
 
@@ -328,7 +328,10 @@ enabled = false
 - Сообщение основного коммита: `chore: add GE-009 Supabase local preflight report`.
 - Код, миграции, тесты, `config.toml`, WSL, Docker, Supabase CLI и PostgreSQL не изменялись.
 - `main` не изменялся; force push не использовался; ветки и файлы не удалялись.
-- SHA коммита и результат push фиксируются после публикации.
+- Основной коммит: `476b9dead3b79294f99efff581459e7592e8505a`.
+- `git push origin development` → `f75ac29..476b9de  development -> development`, exit code `0`.
+- `git ls-remote origin refs/heads/development` после push → `476b9dead3b79294f99efff581459e7592e8505a`.
+- Настоящая строка со SHA добавлена отдельным docs-коммитом (метаданные публикации); содержимое диагностики от этого не меняется.
 
 ## 11. Итоговый статус
 

@@ -23,6 +23,33 @@ select tests.assert(
 );
 
 select tests.assert(
+  not exists (
+    select 1
+      from pg_catalog.pg_proc p
+      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and has_function_privilege('anon', p.oid, 'execute')
+  ),
+  'anon не имеет EXECUTE ни на одну функцию public'
+);
+
+select tests.assert(
+  not exists (
+    select 1
+      from pg_catalog.pg_proc p
+      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and has_function_privilege('authenticated', p.oid, 'execute')
+       and p.proname not in (
+         'create_campaign', 'archive_campaign', 'create_campaign_invitation',
+         'revoke_campaign_invitation', 'redeem_campaign_invitation',
+         'change_member_role', 'remove_campaign_member', 'transfer_campaign_ownership'
+       )
+  ),
+  'authenticated имеет EXECUTE только на allowlist бизнес-RPC'
+);
+
+select tests.assert(
   not has_function_privilege('anon', 'public.generate_invitation_code()', 'execute'),
   'anon не может вызывать генератор приглашений'
 );

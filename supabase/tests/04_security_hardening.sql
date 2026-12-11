@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
 
 -- GE-008: регрессия генератора и эффективных SQL grants.
@@ -15,9 +15,8 @@ select tests.assert(
       and code ~ '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{10}$'
     )
     from pg_catalog.generate_series(1, 1000) as n
-    cross join lateral (
-      select public.generate_invitation_code() as code
-    ) as generated
+    cross join lateral (select n as sample_number) as sample
+    cross join lateral (select public.generate_invitation_code() as code) as generated
   ),
   '1000 кодов имеют ровно 10 символов из разрешённого алфавита'
 );

@@ -47,7 +47,7 @@ $$;
 create or replace function app.has_permission(p_campaign_id uuid, p_permission text)
 returns boolean
 language sql stable security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
   select app.has_campaign_permission(p_campaign_id, auth.uid(), p_permission);
 $$;

@@ -14,9 +14,10 @@ select tests.assert(
       pg_catalog.char_length(code) = 10
       and code ~ '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{10}$'
     )
-    from pg_catalog.generate_series(1, 1000) as n
-    cross join lateral (select n as sample_number) as sample
-    cross join lateral (select public.generate_invitation_code() as code) as generated
+    from (
+      select public.generate_invitation_code() as code
+      from pg_catalog.generate_series(1, 1000)
+    ) as generated
   ),
   '1000 кодов имеют ровно 10 символов из разрешённого алфавита'
 );

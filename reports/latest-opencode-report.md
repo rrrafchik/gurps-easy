@@ -1,551 +1,348 @@
-# GE-008 — Runtime-проверка PostgreSQL и SQL-безопасности после миграции 0006
+# GE-009-PREFLIGHT — Проверка готовности к Supabase Local
 
 | Поле | Значение |
 |---|---|
-| ID задачи | `GE-008` |
-| Название | Независимая runtime-проверка PostgreSQL/SQL-слоя и генератора приглашений |
+| ID задачи | `GE-009-PREFLIGHT` |
+| Название | Проверка готовности к запуску локального Supabase Stack |
 | Дата | 2026-12-11 |
-| Исполнитель | OpenCode |
-| Статус | `runtime_verification_completed`, `no_code_changes` |
 | Ветка | `development` |
-| HEAD при старте работ | `8a40962cb89bd5a8a51f71e8674698811a217184` |
-| Синхронизация | fast-forward `8a40962..22c9aa8` (18 коммитов), без force push |
-| Проверенное состояние (код/миграции) | `22c9aa81778138bc5a7f539d94313f0d5466e857` |
+| HEAD при старте | `f75ac29b63971810ced13ec1b52d76eec4d32535` |
+| Актуальный HEAD | `f75ac29b63971810ced13ec1b52d76eec4d32535` |
+| Статус | `preflight_completed`, `blockers_found` |
 | Изменённые файлы | только `reports/latest-opencode-report.md` |
-| Изменения кода, миграций, тестов, конфигурации | отсутствуют |
-| Публикация отчёта | коммит `981bae42f86853e0ec09d92daca658600f5fc980`; push в `origin/development` подтверждён |
+| Изменения ОС, WSL, Docker, Supabase CLI, PostgreSQL | отсутствуют |
+| Публикация | обычный коммит в `development`; SHA и результат push — в разделе 10 |
 
 ## Краткое резюме
 
-- Проверено актуальное состояние `development` после серии коммитов GE-008, включая append-only миграцию `0006_security_hardening.sql` и регрессионный тест `04_security_hardening.sql`.
-- Полный SQL-suite прошёл: миграции `0001`–`0006`, тесты `01_schema.sql`, `02_functions.sql`, `03_rls.sql`, `04_security_hardening.sql`; итог `All database tests passed.`, exit code `0`; 136 проверок (92 `assert` + 44 `assert_raises`).
-- Конкурентные тесты прошли: 43 проверки `ok`, 0 `FAIL`, итог `All concurrency tests passed.`, exit code `0`.
-- Прямой эскалации привилегий не обнаружено. `anon` не имеет прав на таблицы, последовательности и функции приложения. `authenticated` имеет `EXECUTE` только на 8 контрактных RPC и 3 безопасные обёртки `app.*`; внутренние `app.is_campaign_member` и `app.has_campaign_permission` недоступны.
-- `SECURITY DEFINER` — 14 функций, все принадлежат `postgres`, все имеют `search_path = ''`, динамического SQL нет, ссылки на объекты квалифицированы.
-- Генератор приглашений исправлен: rejection sampling по байтам `0..239`, modulo bias отсутствует, длина всегда 10 символов. Энтропия кода остаётся ≈49.07 бита из-за длины и алфавита.
-- Открытые риски: несолёный SHA-256 без pepper при утечке БД, отсутствие повтора при коллизии `token_hash`, два информационных оракула (`remove_campaign_member`, `revoke_campaign_invitation`), клиентская запись `campaign_settings.updated_by` и `profiles.created_at/updated_at`, отсутствие rate limiting для погашения приглашений.
-- Supabase CLI и Docker не установлены; проверка на реальном Supabase stack (PostgREST, GoTrue, JWT, default privileges) не выполнялась. Это зафиксировано как ограничение/блокер, а не обойдено.
+- Git синхронизирован: `HEAD = origin/development = f75ac29`, рабочее дерево чистое, fast-forward не потребовался.
+- Аппаратная виртуализация доступна: firmware virtualization, SLAT и VM monitor extensions включены; гипервизор сейчас не запущен.
+- WSL2 недоступен: компоненты `Microsoft-Windows-Subsystem-Linux`, `VirtualMachinePlatform`, Hyper-V и Hypervisor Platform отключены; Linux-дистрибутивов нет.
+- Docker отсутствует полностью: нет Docker Desktop, Docker CLI, службы и запущенного Engine. `docker info` и тестовый контейнер не запускались.
+- Supabase CLI отсутствует: команды `supabase start`, `supabase status`, `supabase stop` недоступны.
+- Все проверенные порты свободны: `54321`–`54324`, `55432`, `55436`, а также `54320`, `54325`, `54329`, `8083`, `54327`, `54328`.
+- Конфигурация `supabase/config.toml` присутствует, но не проверена установленным CLI. Наиболее вероятная несовместимость — `db.major_version = 16`; ключ `[db.migrations] enabled` не описан в актуальной документации CLI.
+- **Supabase Local сейчас запустить нельзя.** Жёсткие блокеры: WSL2/VirtualMachinePlatform, Docker и Supabase CLI. Дополнительно требуется уточнить конфигурацию.
 
-## 1. Git-состояние и синхронизация
+## 1. Синхронизация Git
 
-На старте работ:
-
-```text
-branch: development
-HEAD:   8a40962cb89bd5a8a51f71e8674698811a217184
-status: в индексе находился незакоммиченный отчёт предыдущей версии
-```
-
-Выполнено:
+Проверено:
 
 ```powershell
-git fetch origin
-git merge --ff-only origin/development
+git rev-parse --abbrev-ref HEAD
 git rev-parse HEAD
 git status --short
+git fetch origin
+git rev-parse origin/development
+git rev-list --count HEAD..origin/development
+git rev-list --count origin/development..HEAD
 ```
 
 Результат:
-
-- `origin/development` был на `22c9aa81778138bc5a7f539d94313f0d5466e857`.
-- Локальная ветка отставала на 18 коммитов; выполнен только fast-forward.
-- После синхронизации `HEAD = origin/development = 22c9aa8`.
-- Рабочее дерево после синхронизации чистое.
-- Незакоммиченный отчёт предыдущей версии заменён этим отчётом; в Git он не попадал, дублирования нет.
-- `main` не изменялся; force push, rebase и удаление веток не выполнялись.
-
-Проверенное состояние кода: `22c9aa81778138bc5a7f539d94313f0d5466e857`.
-
-Ключевые коммиты, вошедшие в проверенное состояние:
-
-- `df056de` — `security: harden invitation generator and RPC grants`;
-- `a4691ca` — `test: assert complete RPC allowlist`;
-- `22c9aa8` — `docs: record GE-008 hardening implementation`.
-
-Статический аудит другого канала находится в `reports/audits/GE-008-audit.md`; он не является независимым подтверждением runtime-результатов.
-
-## 2. Окружение и инструменты
-
-| Инструмент | Версия / состояние |
-|---|---|
-| PostgreSQL server | `PostgreSQL 16.10, compiled by Visual C++ build 1944, 64-bit` |
-| `psql` | `psql (PostgreSQL) 16.10` |
-| Git | `git version 2.56.1.windows.2` |
-| PowerShell | `5.1.19041.2673` |
-| Node.js | `v26.14.0` (не зависимость проекта) |
-| Supabase CLI | не установлен: `supabase: NOT FOUND` |
-| Docker | не установлен: `docker: NOT FOUND` |
-
-Локальный кластер:
-
-- Запускался штатным скриптом `scripts/dev-db.ps1`.
-- Рабочая база `gurps_easy_dev` не использовалась и не изменялась.
-- Тестовые базы создавались только штатными скриптами с защитой `Assert-SafeTestDatabase`:
-  - `gurps_easy_test_ge008` — основной прогон;
-  - `gurps_easy_test_ge008_conc` — конкурентные проверки.
-
-Отклонение окружения:
-
-- Порт по умолчанию `127.0.0.1:55432` в этой сессии был недоступен: PostgreSQL получал `could not bind IPv4 address "127.0.0.1": Permission denied`. Порт был занят чужим процессом (`avp.exe`, established-соединение с внешним адресом).
-- Чтобы не трогать чужой процесс и не менять конфигурацию кластера, сервер запущен на `::1:55436` с тем же каталогом данных. Тесты запускались с `-PgHost '::1' -Port 55436`.
-- Это отклонение от штатного порта, а не изменение проекта. После проверки сервер остановлен.
-
-Конфигурация PostgREST (`supabase/config.toml`):
-
-```toml
-[api]
-schemas = ["public"]
-extra_search_path = ["public", "extensions"]
-max_rows = 1000
-```
-
-Схема `app` не публикуется через PostgREST. Реальный PostgREST в этой проверке не запускался; вывод сделан по конфигурации.
-
-## 3. Запуск тестов
-
-### 3.1. Основной SQL-suite
-
-Команда:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "supabase\tests\run-tests.ps1" `
-  -Database gurps_easy_test_ge008 -PgHost '::1' -Port 55436
-```
-
-Скрипт:
-
-1. Проверяет имя тестовой БД через `Assert-SafeTestDatabase`.
-2. Пересоздаёт только `gurps_easy_test_ge008`.
-3. Применяет `supabase/tests/bootstrap.sql`.
-4. Применяет миграции `0001_init.sql` … `0006_security_hardening.sql` по порядку.
-5. Выполняет `01_schema.sql`, `02_functions.sql`, `03_rls.sql`, `04_security_hardening.sql` с `ON_ERROR_STOP=1`.
-
-Фактический результат:
-
-```text
-== Prepare test database: gurps_easy_test_ge008 ==
-== Supabase compatibility shim ==
-== Migrations ==
-   0001_init.sql
-   0002_functions.sql
-   0003_rls.sql
-   0004_seed_permissions.sql
-   0005_harden_rpc.sql
-   0006_security_hardening.sql
-== Tests ==
-   01_schema.sql
-   02_functions.sql
-   03_rls.sql
-   04_security_hardening.sql
-...
-All database tests passed.
-RUN_EXIT=0
-```
-
-Количество проверок:
-
-| Файл | `assert(...)` | `assert_raises(...)` | Итог |
-|---|---:|---:|---|
-| `01_schema.sql` | 10 | 5 | пройден |
-| `02_functions.sql` | 34 | 25 | пройден |
-| `03_rls.sql` | 31 | 14 | пройден |
-| `04_security_hardening.sql` | 17 | 0 | пройден |
-| **Всего** | **92** | **44** | **136 проверок, все пройдены** |
-
-Примечание: PowerShell печатает stderr от psql как `NativeCommandError` (например, штатный `NOTICE: database ... does not exist, skipping`). Это не ошибка теста: скрипт завершился с кодом `0` и напечатал итоговую строку успеха.
-
-### 3.2. Конкурентные тесты
-
-Команда:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "supabase\tests\concurrency.ps1" `
-  -Database gurps_easy_test_ge008_conc -PgHost '::1' -Port 55436
-```
-
-Результат:
-
-```text
-All concurrency tests passed.
-CONC_EXIT=0
-ok: 43
-FAIL: 0
-```
-
-Сценарии: `max_uses = 1` и `max_uses = 2`; погашение и отзыв одновременно; погашение и архивирование; повторное погашение тем же пользователем; повышение/удаление участника в двух порядках; встречная передача владения; просроченный и отозванный код.
-
-### 3.3. Что именно проверяет `04_security_hardening.sql`
-
-- алфавит ровно 30 символов;
-- 1000 генераций: длина 10 и только разрешённые символы;
-- `anon` не имеет `EXECUTE` ни на одну функцию `public`;
-- `authenticated` имеет `EXECUTE` только на allowlist бизнес-RPC;
-- `authenticated` не может вызывать `generate_invitation_code`, `hash_invitation_code`;
-- `authenticated` не может вызывать `app.is_campaign_member`, `app.has_campaign_permission`;
-- клиентские роли не могут создавать объекты в `public` и `app`;
-- все `SECURITY DEFINER` в `public`/`app` имеют пустой `search_path`.
-
-## 4. Фактические права PostgreSQL
-
-Проверка выполнялась через системные каталоги и `has_*_privilege`, а не по тексту `GRANT/REVOKE`.
-
-### 4.1. Роли
-
-| Роль | `rolcanlogin` | `rolsuper` | `rolbypassrls` |
-|---|---|---|---|
-| `anon` | f | f | f |
-| `authenticated` | f | f | f |
-| `service_role` | f | f | **t** |
-| `postgres` | t | t | t |
-
-### 4.2. Схемы
-
-| Схема | Владелец | `anon` USAGE | `anon` CREATE | `authenticated` USAGE | `authenticated` CREATE | `service_role` USAGE | `service_role` CREATE |
-|---|---|---|---|---|---|---|---|
-| `public` | `pg_database_owner` | t | f | t | f | t | f |
-| `app` | `postgres` | f | f | t | f | t | f |
-| `auth` | `postgres` | t | f | t | f | t | f |
-| `tests` | `postgres` | t | f | t | f | t | f |
-
-`anon` не имеет `USAGE` на `app`; `authenticated` не может создавать объекты ни в `public`, ни в `app`.
-
-### 4.3. Таблицы и последовательности
-
-Все 8 таблиц `public` имеют `relrowsecurity = t`; `FORCE ROW LEVEL SECURITY` выключен; владелец — `postgres`.
-
-| Таблица | RLS | `anon` | `authenticated` | `service_role` |
-|---|---|---|---|---|
-| `audit_log` | t | нет прав | SELECT (колонки) | ALL |
-| `campaign_invitations` | t | нет прав | SELECT только по 9 колонкам, без `token_hash` | ALL |
-| `campaign_members` | t | нет прав | SELECT (колонки) | ALL |
-| `campaign_settings` | t | нет прав | SELECT; column-UPDATE (`settings`, `updated_by`) | ALL |
-| `campaigns` | t | нет прав | SELECT; column-UPDATE (`title`, `summary`, `description`) | ALL |
-| `permissions` | t | нет прав | SELECT (колонки) | ALL |
-| `profiles` | t | нет прав | SELECT; table-INSERT; column-UPDATE (`display_name`, `locale`, `avatar_path`) | ALL |
-| `role_permissions` | t | нет прав | SELECT (колонки) | ALL |
-| `audit_log_id_seq` | — | нет прав | нет прав | USAGE, SELECT |
-
-Важно: `has_table_privilege('authenticated','campaign_invitations','select') = false`, потому что SELECT выдан не на таблицу, а на колонки. Фактический доступ к разрешённым колонкам есть; `token_hash` в список не входит.
-
-Проверено эмпирически от `authenticated`:
-
-```text
-select token_hash from public.campaign_invitations limit 1;
--> 42501 permission denied for table campaign_invitations
-```
-
-`authenticated` не имеет INSERT/UPDATE/DELETE на `campaign_invitations`, `campaign_members`, `audit_log`; запись идёт только через `SECURITY DEFINER`-функции. У `anon` прав на таблицы и последовательности нет.
-
-Дополнительно: `profiles` имеет table-level INSERT, то есть клиент может задать все колонки, включая `created_at` и `updated_at`. `campaign_settings.updated_by` входит в column-UPDATE grant.
-
-### 4.4. Функции
-
-В схемах `public` и `app` — 21 функция: 16 в `public`, 5 в `app`. `SECURITY DEFINER` — 14.
-
-Эффективные права `EXECUTE`:
-
-- `PUBLIC` — `EXECUTE` нет ни на одну функцию (проверено через `aclexplode`, 0 строк).
-- `anon` — `EXECUTE` нет ни на одну функцию.
-- `authenticated` — 11 функций:
-  - 8 бизнес-RPC: `create_campaign`, `archive_campaign`, `create_campaign_invitation`, `revoke_campaign_invitation`, `redeem_campaign_invitation`, `change_member_role`, `remove_campaign_member`, `transfer_campaign_ownership`;
-  - 3 обёртки: `app.is_member`, `app.has_permission`, `app.shares_campaign_with`.
-- `service_role` — `EXECUTE` на все функции `public` и `app`.
-
-Недоступны `authenticated`:
-
-- `app.is_campaign_member(uuid, uuid)` — `42501`;
-- `app.has_campaign_permission(uuid, uuid, text)` — `42501`;
-- `public.generate_invitation_code()` — `42501`;
-- `public.hash_invitation_code(text)` — `42501`;
-- `public.handle_new_user()` — `42501`;
-- триггерные/служебные `set_updated_at`, `bump_campaign_settings_version`, `guard_campaign_owner*` — `42501`.
-
-Фактические клиентские проверки:
-
-| Проверка | Результат |
-|---|---|
-| `anon` → `public.create_campaign(...)` | `42501 permission denied for function create_campaign` |
-| `anon` → `SELECT public.campaigns` | `42501 permission denied for table campaigns` |
-| `anon` → `app.is_member(...)` | `42501 permission denied for schema app` |
-| `authenticated` → `public.generate_invitation_code()` | `42501 permission denied for function generate_invitation_code` |
-| `authenticated` → `public.hash_invitation_code('ABC')` | `42501 permission denied for function hash_invitation_code` |
-| `authenticated` → `app.is_campaign_member(...)` | `42501 permission denied for function is_campaign_member` |
-| `authenticated` → `SELECT token_hash` | `42501 permission denied for table campaign_invitations` |
-| `authenticated` → `create_campaign_invitation(..., max_uses = 0)` | `23514` (check constraint) |
-| `authenticated` → `create_campaign_invitation(..., max_uses = 1001)` | `23514` (check constraint) |
-| `authenticated` → `create_campaign_invitation(..., interval '-1 day')` | `23514` (expires_at > created_at) |
-| `service_role` → `SELECT public.campaigns` | разрешено |
-
-### 4.5. RLS-политики
-
-12 политик, все `TO authenticated`:
-
-| Таблица | Политики | Предикат |
-|---|---|---|
-| `profiles` | `profiles_select`, `profiles_insert`, `profiles_update` | своя строка или общая кампания; INSERT/UPDATE только `id = auth.uid()` |
-| `campaigns` | `campaigns_select`, `campaigns_update` | `app.is_member(id)`; UPDATE — `app.has_permission(id, 'campaign.edit')` |
-| `campaign_members` | `campaign_members_select` | `app.is_member(campaign_id)` |
-| `campaign_settings` | `campaign_settings_select`, `campaign_settings_update` | `campaign.view` / `campaign.settings.edit` |
-| `campaign_invitations` | `campaign_invitations_select` | `invitation.view` |
-| `audit_log` | `audit_log_select` | `audit.view` |
-| `permissions` | `permissions_select` | `true` |
-| `role_permissions` | `role_permissions_select` | `true` |
-
-`anon` политик не имеет; доступа к таблицам у него тоже нет. `service_role` обходит RLS (`rolbypassrls = t`).
-
-`pg_default_acl` в локальной БД пуст (0 строк): для будущих объектов, созданных вне миграций, эффективные права нужно проверять в целевой среде отдельно.
-
-## 5. SECURITY DEFINER
-
-Полный список — 14 функций. Все принадлежат `postgres`, все имеют `prosecdef = t` и `search_path = ''`.
-
-| Функция | `EXECUTE` | Используемые объекты |
-|---|---|---|
-| `app.has_campaign_permission(uuid, uuid, text)` | postgres, service_role | `public.campaign_members`, `public.role_permissions` |
-| `app.has_permission(uuid, text)` | postgres, authenticated, service_role | `app.has_campaign_permission`, `auth.uid()` |
-| `app.is_campaign_member(uuid, uuid)` | postgres, service_role | `public.campaign_members` |
-| `app.is_member(uuid)` | postgres, authenticated, service_role | `app.is_campaign_member`, `auth.uid()` |
-| `app.shares_campaign_with(uuid)` | postgres, authenticated, service_role | `public.campaign_members`, `auth.uid()` |
-| `public.archive_campaign(uuid)` | postgres, authenticated, service_role | `public.campaigns`, `public.audit_log`, `app.has_campaign_permission` |
-| `public.change_member_role(uuid, uuid, campaign_role)` | postgres, authenticated, service_role | `public.campaign_members`, `public.audit_log`, `app.has_campaign_permission` |
-| `public.create_campaign(text, text, text)` | postgres, authenticated, service_role | `public.campaigns`, `public.campaign_members`, `public.campaign_settings`, `public.audit_log`, `auth.uid()` |
-| `public.create_campaign_invitation(uuid, campaign_role, interval, integer)` | postgres, authenticated, service_role | `public.campaigns`, `public.campaign_invitations`, `public.audit_log`, `public.generate_invitation_code`, `public.hash_invitation_code`, `app.has_campaign_permission` |
-| `public.handle_new_user()` | postgres, service_role | `public.profiles` (триггер на `auth.users`) |
-| `public.redeem_campaign_invitation(text)` | postgres, authenticated, service_role | `public.campaign_invitations`, `public.campaigns`, `public.campaign_members`, `public.audit_log`, `public.hash_invitation_code`, `auth.uid()` |
-| `public.remove_campaign_member(uuid, uuid)` | postgres, authenticated, service_role | `public.campaign_members`, `public.audit_log`, `app.has_campaign_permission` |
-| `public.revoke_campaign_invitation(uuid)` | postgres, authenticated, service_role | `public.campaign_invitations`, `public.audit_log`, `app.has_campaign_permission` |
-| `public.transfer_campaign_ownership(uuid, uuid)` | postgres, authenticated, service_role | `public.campaign_members`, `public.campaigns`, `public.audit_log`, `app.has_campaign_permission` |
-
-`public.handle_new_user()` — триггерная функция (`RETURNS trigger`). Прямой вызов запрещён правилами PostgreSQL.
-
-### 5.1. Риски подмены объектов
-
-- Все 21 функция `public`/`app` имеют `proconfig = {search_path=""}`; у `SECURITY DEFINER` это проверено отдельным запросом — функций с иным `search_path` нет.
-- Пустой `search_path` означает, что неквалифицированное имя не разрешится; все обращения в телах функций квалифицированы (`public.*`, `app.*`, `auth.*`, `pg_catalog.*`).
-- Динамический SQL (`EXECUTE`, `format(...)` с последующим выполнением) в `SECURITY DEFINER` не используется: поиск по `prosrc` дал 0 совпадений.
-- `public` и `app` недоступны клиентским ролям на `CREATE`, поэтому подмена таблиц через `authenticated`/`anon` невозможна.
-- Владелец функций и таблиц — `postgres`. В локальном кластере это суперпользователь; в Supabase — владелец объектов. Это осознанная граница доверия: корректность проверок внутри функций критична.
-- Остаточный риск: ошибка авторизации внутри `SECURITY DEFINER`-функции может дать доступ к чужим данным. Поэтому тела функций проверялись отдельно; ниже зафиксированы найденные информационные оракулы.
-
-## 6. Генератор приглашений
-
-Текущая реализация (`0006_security_hardening.sql`):
-
-```sql
-while char_length(v_result) < 10 loop
-  v_bytes := pg_catalog.sha256(
-    pg_catalog.convert_to(
-      pg_catalog.gen_random_uuid()::text || pg_catalog.clock_timestamp()::text,
-      'UTF8'
-    )
-  );
-
-  for v_index in 0 .. pg_catalog.length(v_bytes) - 1 loop
-    v_byte := pg_catalog.get_byte(v_bytes, v_index);
-
-    if v_byte < 240 then
-      v_result := v_result || pg_catalog.substr(c_alphabet, (v_byte % 30) + 1, 1);
-      exit when pg_catalog.char_length(v_result) = 10;
-    end if;
-  end loop;
-end loop;
-```
-
-### 6.1. Параметры
 
 | Параметр | Значение |
 |---|---|
-| Длина кода | 10 символов |
-| Алфавит | `23456789ABCDEFGHJKMNPQRSTVWXYZ` (30 символов) |
-| Принятые байты | `0..239`; `240..255` отбрасываются |
-| Modulo bias | отсутствует: `240 / 30 = 8` без остатка |
-| Пространство кодов | `30^10 = 590 490 000 000 000 ≈ 5.9·10^14` |
-| Энтропия | `10 · log2(30) ≈ 49.07 бита` |
-| Источник случайности | `gen_random_uuid()` — 122 случайных бита, `pg_strong_random` |
-| `clock_timestamp()` | предсказуем, энтропии не добавляет |
-| Хеш в БД | SHA-256 без соли/pepper |
-| Хранение | `campaign_invitations.token_hash bytea NOT NULL UNIQUE` |
-| Восстановление кода | напрямую невозможно; только перебор |
+| Ветка | `development` |
+| HEAD до fetch | `f75ac29b63971810ced13ec1b52d76eec4d32535` |
+| `origin/development` после fetch | `f75ac29b63971810ced13ec1b52d76eec4d32535` |
+| Отставание | 0 |
+| Опережение | 0 |
+| Рабочее дерево | чистое |
 
-### 6.2. Эмпирическая проверка
+Fast-forward не выполнялся, потому что локальная ветка уже совпадала с `origin/development`. Локальные изменения не затирались, `main` не изменялся.
 
-Выборка 20 000 кодов:
+## 2. ОС, железо и PowerShell
 
-```text
-n=20000, min_len=10, max_len=10, not_ten=0, distinct_codes=20000, invalid_chars=0
-used_chars=23456789ABCDEFGHJKMNPQRSTVWXYZ, used_count=30
-```
+| Параметр | Значение |
+|---|---|
+| ОС | Майкрософт Windows 10 Pro |
+| Версия | `10.0.19045` |
+| Build | `19045` |
+| Архитектура ОС | 64-разрядная |
+| Тип системы | `x64-based PC` |
+| CPU | `Intel(R) Core(TM) i5-9600K CPU @ 3.70GHz` |
+| RAM | ≈ `15.95` ГБ |
+| Свободно на `C:` | ≈ `78.89` ГБ |
+| Свободно на `R:` | ≈ `556.79` ГБ |
+| PowerShell | `5.1.19041.2673`, Desktop, CLR `4.0.30319.42000` |
 
-Выборка 100 000 кодов:
+Виртуализация:
 
-```text
-n=100000, distinct_codes=100000, invalid=0
-first-char chi-square (df=29): 31.00, min_cnt=3194, max_cnt=3422
-```
+| Проверка | Значение |
+|---|---|
+| `VirtualizationFirmwareEnabled` | `True` |
+| `SecondLevelAddressTranslationExtensions` (SLAT) | `True` |
+| `HyperVRequirementVMMonitorModeExtensions` | `True` |
+| `HyperVisorPresent` | `False` |
+| `systeminfo`: Virtualization Enabled In Firmware | `Yes` |
 
-Для df=29 критическое значение при 5 % ≈ 42.56, при 1 % ≈ 49.59. Значение 31.00 в пределах нормы; распределение первого символа равномерно. Промежуточная выборка 20 000 дала chi-square 49.12 (около 1 % хвоста), но на 100 000 отклонение исчезло — это флуктуация, а не bias.
+Вывод: процессор и прошивка поддерживают аппаратную виртуализацию; ограничение сейчас не в железе, а в отключённых компонентах Windows. Гипервизор не запущен, поэтому WSL2/Hyper-V контейнеры сейчас работать не могут.
 
-Частоты всех 30 символов на 200 000 знаках лежат в диапазоне 6534–6831 при ожидании 6666.7; грубая проверка не выявила перекоса.
+## 3. WSL2 и Linux-дистрибутивы
 
-Rejection sampling корректен: вероятность принять байт `240/256 = 93.75 %`, ожидаемое число байт на код ≈ 10.67.
-
-### 6.3. Коллизии
-
-- На `token_hash` есть `UNIQUE`; повторная запись того же хеша невозможна.
-- `public.create_campaign_invitation()` не выполняет повтор при `unique_violation` (`23505`): один `INSERT`, при коллизии создание приглашения завершится ошибкой.
-- Вероятность коллизии среди `N` приглашений ≈ `N² / (2 · 30^10)`:
-  - `N = 100 000` → ≈ `8.5·10^-6`;
-  - `N = 1 000 000` → ≈ `8.5·10^-4` (0.085 %).
-- Для ожидаемых масштабов риск низкий, но повтор с новым кодом — дешёвая защита.
-
-### 6.4. Хранение хеша и офлайн-перебор
-
-- Хранится SHA-256 от нормализованного кода (`upper(btrim(...))`, удаление символов вне `A-Z0-9`). Код возвращается один раз при создании приглашения.
-- Хеш не содержит соли/секрета. При утечке дампа БД код можно перебрать офлайн:
-  - пространство `2^49.07 ≈ 5.9·10^14`;
-  - при `10^10` SHA-256/с — около 16.4 часа;
-  - при `10^11` SHA-256/с — около 1.6 часа;
-  - при `10^12` SHA-256/с — около 9.8 минуты.
-- `token_hash` недоступен `authenticated` (проверено), поэтому риск реализуется только при компрометации БД/бэкапа или `service_role`.
-- Рекомендация: HMAC-SHA-256 с серверным секретом (pepper), либо длина 12–13 символов (≈59–64 бита), либо Argon2/scrypt для хранения. Для одноразовых приглашений с коротким сроком достаточно 64+ бит и pepper.
-
-## 7. Дефекты и риски
-
-Прямой эскалации привилегий не найдено. Ниже — открытые и уже исправленные пункты.
-
-| ID | Серьёзность | Статус | Дефект / риск | Доказательство | Рекомендация |
-|---|---|---|---|---|---|
-| F-01 | Средняя (при утечке БД) | открыт | Несолёный SHA-256 от кода с энтропией ≈49 бит; офлайн-перебор реален | Раздел 6; `token_hash` без соли, `30^10 ≈ 5.9·10^14` | Pepper/HMAC, длина 12–13+ символов или Argon2 |
-| F-02 | Низкая | открыт, подтверждён повторно | `remove_campaign_member` до проверки прав раскрывает членство и роль владельца произвольного пользователя разными SQLSTATE/сообщениями | Владелец → `42501 «Владельца нельзя удалить»`; участник → `42501 «Недостаточно прав»`; не участник → `P0002 «Участник не найден»` | Сначала проверять права актора; единый код ошибки; тест на отсутствие оракула |
-| F-03 | Низкая | открыт, подтверждён повторно | `revoke_campaign_invitation` до проверки прав раскрывает существование приглашения по UUID | Существующее → `42501 «Недостаточно прав»`; отсутствующее → `P0002 «Приглашение не найдено»` | Проверять права до выборки или единый `P0002`; тест |
-| F-04 | Низкая | открыт | `campaign_settings.updated_by` выдан `authenticated` на UPDATE; триггер не перезаписывает его | `grant update (settings, updated_by)`; триггер меняет только `version`/`updated_at` | Убрать `updated_by` из клиентского гранта; ставить из `auth.uid()` |
-| F-05 | Очень низкая | открыт | Нет повтора при коллизии `token_hash` | `create_campaign_invitation` делает один `INSERT`; `UNIQUE` даёт `23505` | Цикл с ограниченным числом повторов |
-| F-06 | Низкая (UX/контракт) | открыт | Нет явной валидации `p_max_uses` и `p_expires_in`; отказ приходит из check-ограничений с `23514`, а не с понятным `22023` | `max_uses=0/1001` → `23514`; `interval '-1 day'` → `23514` | Явные проверки и понятные ошибки; граничные тесты |
-| F-07 | Очень низкая | открыт | `profiles` INSERT выдан таблично: клиент может задать `created_at`/`updated_at` своей строки | Каталог: INSERT по всем колонкам `profiles` | Оставить только нужные колонки или перезаписывать метки триггером |
-| F-08 | Информационная | **исправлен в 0006** | `handle_new_user` имел `EXECUTE` у `authenticated` | После 0006: `authenticated` → `42501` | — |
-| F-09 | Информационная | by design | `service_role` обходит RLS и имеет ALL на таблицы/последовательности | `rolbypassrls = t`, ACL | Защищать service key, не использовать в клиенте, аудит серверных задач |
-| F-10 | Информационная | **исправлен в 0006** | `random()` участвовал в генераторе | В 0006 `random()` удалён; остаётся `clock_timestamp()` как безвредная примесь | — |
-| F-11 | Средняя (онлайн) | открыт | Нет rate limiting для `redeem_campaign_invitation`; 49 бит не отменяют ограничение онлайн-попыток | В дереве нет Edge Function/лимитера; ADR-0005 относит это на отдельный слой | Лимит по IP/user ID, задержки, наблюдаемость неуспешных попыток |
-| F-12 | Низкая (среда) | ограничение | `pg_default_acl` локально пуст; в Supabase default privileges могут отличаться | 0 строк в `pg_default_acl` | Проверить в реальном проекте; при необходимости `ALTER DEFAULT PRIVILEGES ... REVOKE` |
-
-### 7.1. Подтверждение оракулов (фактические сообщения)
-
-Тест выполнялся в транзакции с фикстурами, от имени `authenticated` с `sub` постороннего пользователя:
-
-```text
-remove owner              -> 42501 | Владельца нельзя удалить из кампании.
-remove player (member)    -> 42501 | Недостаточно прав для удаления участника.
-remove nonmember          -> P0002 | Участник не найден.
-revoke existing invitation-> 42501 | Недостаточно прав для отзыва приглашения.
-revoke missing invitation -> P0002 | Приглашение не найдено.
-```
-
-Данные не изменяются: обе функции завершаются ошибкой до `UPDATE`. Это подтверждает F-02 и F-03 на текущем состоянии `22c9aa8`.
-
-### 7.2. Что исправлено миграцией 0006
-
-- Генератор: корректный rejection sampling по байтам, без пустых символов и modulo bias.
-- Все функции `public`/`app` получили `search_path = ''`; неквалифицированные имена невозможны.
-- `CREATE` на `public`/`app` отозван у клиентских ролей.
-- Широкий `EXECUTE` заменён allowlist: `authenticated` получил только 8 RPC и 3 обёртки; `generate_invitation_code`, `hash_invitation_code`, `handle_new_user` и служебные функции недоступны клиенту.
-- Добавлен регрессионный тест `04_security_hardening.sql`.
-
-## 8. Ограничения проверки
-
-1. Проверка выполнена на обычном PostgreSQL 16.10 с тестовым shim `bootstrap.sql`, а не на реальном Supabase stack. PostgREST, GoTrue, Storage, Realtime, Kong и реальные JWT не проверялись.
-2. Supabase CLI и Docker не установлены; локальный Supabase stack не запускался. Это блокер для полной проверки Supabase, а не обойдённое ограничение.
-3. `auth.uid()` в тестах имитируется через GUC `request.jwt.claims`; подпись JWT и поведение PostgREST не проверялись.
-4. `pg_default_acl` в локальной БД пуст. Default privileges реального Supabase могут отличаться.
-5. Тесты выполнялись от `postgres` с `SET ROLE anon/authenticated/service_role`; это не эквивалентно сетевым запросам через PostgREST.
-6. Конкурентные тесты используют независимые psql-соединения, а не HTTP-нагрузку.
-7. `FORCE ROW LEVEL SECURITY` не включён; владелец таблиц (`postgres`) обходит RLS. Это осознанная основа схемы `SECURITY DEFINER`, но при смене владельца объектов поведение изменится.
-8. Порт `127.0.0.1:55432` был недоступен; тесты запускались на `::1:55436`. Это отклонение среды, не изменение проекта.
-9. Не проверялись производительность, нагрузка, резервное копирование, утечки через логи и мониторинг.
-10. Схема `tests` и `auth.users` из `bootstrap.sql` не входят в production-миграции; их права нельзя переносить в Supabase.
-11. Статический аудит `reports/audits/GE-008-audit.md` выполнен другим каналом; он не является независимым подтверждением этого runtime-прогона.
-
-## 9. Рекомендации
-
-1. **Приглашения:** добавить pepper/HMAC или увеличить длину кода до 12–13 символов; рассмотреть Argon2/scrypt; добавить повтор при `23505`.
-2. **Оракулы:** в `remove_campaign_member` и `revoke_campaign_invitation` проверять права актора до раскрытия существования объекта; возвращать единый код ошибки; добавить тесты на отсутствие оракула.
-3. **Аудит-поля:** убрать `updated_by` из клиентского UPDATE-гранта; ставить из `auth.uid()` в триггере/RPC. Ограничить `created_at`/`updated_at` в `profiles`.
-4. **Валидация:** явно проверять `p_max_uses` (1..1000) и `p_expires_in` (> 0); возвращать `22023` с понятным сообщением; добавить граничные тесты.
-5. **Rate limiting:** ограничить попытки погашения приглашений на уровне API/прокси, даже при офлайн-стойкости хеша.
-6. **Supabase:** проверить `pg_default_acl` и default privileges в реальном проекте; при необходимости добавить `ALTER DEFAULT PRIVILEGES ... REVOKE` для `anon`/`authenticated`.
-7. **CI:** добавить автоматическую проверку каталога (`has_function_privilege`, `has_schema_privilege`, `relrowsecurity`, `prosecdef`, `proconfig`) в среде, близкой к Supabase.
-8. **service_role:** ограничить использование, ротацию ключа и аудит серверных вызовов.
-9. **Документация:** отразить в `docs/security/rls.md` фактическую матрицу прав и найденные ограничения.
-10. **Supabase-этап:** после установки Supabase CLI/Docker повторить suite на `supabase start` и проверить RPC через PostgREST с anon key и пользовательским JWT.
-
-## 10. Команды воспроизведения
+Проверено:
 
 ```powershell
-# 1. Git
-git fetch origin
-git merge --ff-only origin/development
-git status -sb
-git rev-parse HEAD
-
-# 2. PostgreSQL (в этой сессии — из-за занятого 55432)
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev-db.ps1 start
-# при недоступности 127.0.0.1:55432:
-# pg_ctl -D "$env:LOCALAPPDATA\gurps-easy-dev\pgdata" `
-#   -l "$env:LOCALAPPDATA\gurps-easy-dev\pg.log" `
-#   -o "-p 55436 -c listen_addresses=::1" -w start
-
-# 3. Основные SQL-тесты
-powershell -NoProfile -ExecutionPolicy Bypass -File "supabase\tests\run-tests.ps1" `
-  -Database gurps_easy_test_ge008 -PgHost '::1' -Port 55436
-
-# 4. Конкурентные тесты
-powershell -NoProfile -ExecutionPolicy Bypass -File "supabase\tests\concurrency.ps1" `
-  -Database gurps_easy_test_ge008_conc -PgHost '::1' -Port 55436
-
-# 5. Каталог прав
-$psql = "$env:LOCALAPPDATA\gurps-easy-dev\pgsql\bin\psql.exe"
-& $psql -h '::1' -p 55436 -U postgres -d gurps_easy_test_ge008 -c @"
-select n.nspname, p.proname, pg_get_userbyid(p.proowner) as owner,
-       p.prosecdef, p.proconfig, p.proacl
-from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname in ('public','app') order by 1,2;
-"@
-
-# 6. Проверка клиентских прав
-& $psql -h '::1' -p 55436 -U postgres -d gurps_easy_test_ge008 `
-  -c "set role authenticated; select public.generate_invitation_code();"
+wsl --status
+wsl --list --verbose
+wsl --version
+Get-CimInstance Win32_OptionalFeature -Filter "Name='...'"
 ```
 
-Контрольные суммы проверенных файлов:
+Состояние компонентов Windows (`Win32_OptionalFeature.InstallState = 2` означает `Disabled`):
+
+| Компонент | Состояние |
+|---|---|
+| `Microsoft-Windows-Subsystem-Linux` | Disabled (`2`) |
+| `VirtualMachinePlatform` | Disabled (`2`) |
+| `Microsoft-Hyper-V-All` | Disabled (`2`) |
+| `Microsoft-Hyper-V-Hypervisor` | Disabled (`2`) |
+| `Microsoft-Hyper-V-Services` | Disabled (`2`) |
+| `HypervisorPlatform` | Disabled (`2`) |
+| `Containers` | Disabled (`2`) |
+
+Фактические результаты команд:
+
+| Команда | Результат |
+|---|---|
+| `wsl --status` | пустой вывод, exit code `50` |
+| `wsl --list --verbose` | exit code `1`, выводится справка `wsl.exe` (опция не поддерживается этой версией) |
+| `wsl --version` | exit code `1`, выводится справка `wsl.exe` |
+| `wsl.exe` | `C:\Windows\system32\wsl.exe`, версия файла `10.0.19041.2311` |
+| Реестр `HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss` | отсутствует |
+
+Вывод: WSL2 не установлен/не включён, доступных Linux-дистрибутивов нет. `wsl.exe` — старая встроенная версия Windows 10, которая ещё не умеет `--status`/`--version`.
+
+## 4. Docker
+
+Проверено:
+
+```powershell
+Get-Command docker
+docker --version
+docker compose version
+Test-Path 'C:\Program Files\Docker\...'
+Get-Service -Name 'com.docker.service'
+Get-Service -Name '*docker*'
+Get-Process -Name 'Docker Desktop','com.docker.backend','dockerd'
+```
+
+Результаты:
+
+| Проверка | Результат |
+|---|---|
+| Docker CLI | `docker: NOT FOUND`; `cmd /c "docker --version"` → `'docker' is not recognized`, exit `1` |
+| Docker Compose | `docker compose version` → `'docker' is not recognized`, exit `1` |
+| Docker Desktop | не найден: отсутствуют `C:\Program Files\Docker`, `%LOCALAPPDATA%\Docker`, `%ProgramData%\Docker` |
+| Служба `com.docker.service` | отсутствует |
+| Любая служба со словом `docker` | отсутствует |
+| Процессы Docker | отсутствуют |
+| Записи в Uninstall (HKLM/HKCU) | Docker/Supabase не найдены |
+| Docker Engine | не запущен (CLI и службы нет) |
+| `docker info` | **не выполнялся**: CLI отсутствует |
+| Тестовый контейнер | **не запускался**: Engine не готов, по условию задачи контейнеры не запускаются |
+
+Вывод: Docker отсутствует полностью. Проверить версии и работоспособность Engine невозможно.
+
+## 5. Supabase CLI
+
+Проверено:
+
+```powershell
+Get-Command supabase
+where.exe supabase
+supabase --version
+```
+
+Результаты:
+
+| Проверка | Результат |
+|---|---|
+| `supabase` в PATH | не найден |
+| `where.exe supabase` | `INFO: Could not find files for the given pattern(s).` |
+| `supabase --version` | `'supabase' is not recognized`, exit `1` |
+| Типовые места установки | не найдены: `%LOCALAPPDATA%\Programs\supabase`, `%LOCALAPPDATA%\supabase`, `C:\Program Files\supabase`, Scoop shims, Chocolatey bin |
+| Глобальные npm-пакеты | не проверялись как источник CLI: каталог `C:\Users\User\AppData\Roaming\npm` отсутствует, `npm ls -g` завершается `ENOENT` |
+| `supabase start` | недоступна (нет CLI) |
+| `supabase status` | недоступна (нет CLI) |
+| `supabase stop` | недоступна (нет CLI) |
+
+Дополнительно:
+
+- Node.js: `v26.14.0`.
+- npm: `11.21.3` (`npm.cmd`).
+- `npx.cmd` доступен (`npx.cmd --version` → `11.21.3`).
+- `npx` как `.ps1`-обёртка блокируется политикой выполнения PowerShell (`Restricted`); `npx.cmd` работает.
+- `npx supabase ...` намеренно не запускался: это скачало бы пакет, то есть фактически установку, что запрещено условиями задачи.
+
+Вывод: Supabase CLI отсутствует, версия не определяется, локальный стек не запускался.
+
+## 6. Порты
+
+Проверено через `Get-NetTCPConnection -LocalPort`; процессы не останавливались и порты не освобождались.
+
+| Порт | Назначение | Состояние |
+|---|---|---|
+| `54320` | shadow DB (default) | FREE |
+| `54321` | Supabase API (PostgREST) | FREE |
+| `54322` | Supabase DB | FREE |
+| `54323` | Supabase Studio | FREE |
+| `54324` | локальная почта (Mailpit/Inbucket) | FREE |
+| `54325` | дополнительный локальный порт | FREE |
+| `54327` | analytics (default disabled) | FREE |
+| `54328` | analytics vector (default disabled) | FREE |
+| `54329` | pooler (default disabled) | FREE |
+| `55432` | существующий локальный PostgreSQL | FREE |
+| `55436` | порт, использованный в GE-008 | FREE |
+| `8083` | edge runtime inspector (default enabled) | FREE |
+
+Слушающих процессов на этих портах нет. Локальный PostgreSQL остановлен: `scripts/dev-db.ps1 status` → `Server is stopped (data: C:\Users\User\AppData\Local\gurps-easy-dev\pgdata)`. Порт `55432` сейчас свободен; конфликт из GE-008 в этой сессии не воспроизводится.
+
+## 7. Конфигурация `supabase/config.toml`
+
+Файл существует. SHA-256:
 
 ```text
-SHA-256 0006_security_hardening.sql  8b412a27cac5481622b581cc0573e45d7192655867ea0cd906a301dab0d7229d
-SHA-256 04_security_hardening.sql    0e2580148464119d9285002b49cd09985efa3c864e531ffa5dfedbef847fb0c2
-SHA-256 config.toml                  2050bb12132c0cba9b3df091fdc90e2fa35d7283e9d841a7dd43770c160f30d2
+2050bb12132c0cba9b3df091fdc90e2fa35d7283e9d841a7dd43770c160f30d2
 ```
 
-## 11. Публикация
+Содержимое:
+
+```toml
+project_id = "gurps-easy"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 16
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = false
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:5173"
+additional_redirect_urls = ["http://127.0.0.1:5173"]
+jwt_expiry = 3600
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+```
+
+Сверка с установленной версией Supabase CLI **не выполнялась**, потому что CLI отсутствует. Ниже — сверка с актуальной документацией CLI (страница `Supabase CLI config`, получена 2026-12-11) и перечень возможных несовместимостей.
+
+### 7.1. Возможные несовместимости
+
+| Пункт | Оценка | Комментарий |
+|---|---|---|
+| `db.major_version = 16` | **Высокий риск** | В документации default — `15`; для OrioleDB упоминаются `15` или `17`. Поддержка `16` локальным образом не подтверждена. Если CLI/образ не поддерживает 16, `supabase start` завершится ошибкой. Нужно привести версию к поддерживаемой и согласовать с remote DB. |
+| `[db.migrations] enabled = true` | Средний риск | В текущей документации описан только `db.migrations.schema_paths`; ключа `enabled` нет. Возможно, он игнорируется или считается неизвестным. Миграции Supabase CLI применяет при старте и без этого ключа. |
+| `[studio] enabled = false` | Не блокер | Studio не запустится, порт `54323` останется свободным. Для проверки PostgreSQL/PostgREST/Auth это допустимо; для UI нужно включить. |
+| `api.schemas = ["public"]` | Не блокер | `app` намеренно не публикуется. `storage`/`graphql_public` не экспонируются; storage отключён, GraphQL проектом не используется. |
+| `[db.seed] enabled = false` без `sql_paths` | Не блокер | Валидная конфигурация: seed отключён. |
+| `auth.site_url` / redirect на `127.0.0.1:5173` | Не блокер | Frontend ещё отсутствует; для API/Auth-тестов адрес допустим. |
+| `auth.email.enable_confirmations = false` | Не блокер | Подтверждение email отключено; локальная почта для входа не обязательна. |
+
+### 7.2. Отсутствующие параметры (действуют значения по умолчанию)
+
+| Секция / параметр | Default | Влияние |
+|---|---|---|
+| `db.shadow_port` | `54320` | Порт свободен; можно задать явно. |
+| `db.pooler.*` | `enabled = false`, порт `54329` | Pooler по умолчанию выключен; порт свободен. |
+| `edge_runtime.*` | `enabled = true`, inspector `8083` | Может запустить дополнительный сервис; порт `8083` свободен. Для minimal-стека можно явно отключить. |
+| `analytics.*` | `enabled = false` | Analytics по умолчанию выключен; порты `54327`/`54328` свободны. |
+| `[inbucket]` / mail-настройки | локальная почта по умолчанию | При `enable_confirmations = false` не требуется; при включении подтверждений нужно настроить. |
+| `auth.email.smtp.*` | локальный mail | Не требуется при отключённых подтверждениях. |
+| `auth.hook.*`, `auth.mfa.*`, `auth.external.*` | выключены | Для базовой проверки Auth не нужны. |
+| `functions.*` | нет функций | Edge Functions не используются. |
+| `db.seed.sql_paths` | `[]` | Seed отключён. |
+
+Вывод: конфигурация в целом соответствует минимальному локальному стеку (API + DB + Auth), но перед первым `supabase start` нужно проверить `major_version` и `[db.migrations] enabled`, а также явно зафиксировать необязательные секции, чтобы поведение не зависело от версии CLI.
+
+## 8. Готовность: что есть и чего нет
+
+### 8.1. Готово
+
+- Windows 10 Pro x64, 16 ГБ RAM, достаточно свободного места на `C:` и `R:`.
+- Аппаратная виртуализация включена (firmware, SLAT, VM monitor extensions).
+- Все нужные порты свободны.
+- Git-ветка `development` синхронизирована, рабочее дерево чистое.
+- `supabase/config.toml` присутствует; миграции и SQL-тесты проекта уже проверены на локальном PostgreSQL (GE-008).
+
+### 8.2. Отсутствует
+
+- WSL2 и Linux-дистрибутив.
+- Компонент `VirtualMachinePlatform` (нужен для WSL2-бэкенда Docker Desktop).
+- Docker Desktop, Docker CLI, Docker Compose, Docker Engine.
+- Supabase CLI.
+- Подтверждённая совместимость `config.toml` с установленной версией CLI.
+
+### 8.3. Что мешает запустить Supabase Local
+
+| Блокер | Причина | Точный следующий шаг |
+|---|---|---|
+| **B-1. WSL2** | Компоненты WSL и VirtualMachinePlatform отключены, дистрибутивов нет | В PowerShell от администратора: `wsl --install` (или включить `Microsoft-Windows-Subsystem-Linux` и `VirtualMachinePlatform` через DISM), перезагрузиться, затем `wsl --set-default-version 2` и `wsl --install -d Ubuntu`; проверить `wsl --status` и `wsl -l -v` |
+| **B-2. Docker** | Нет Docker Desktop/CLI/Engine | Установить Docker Desktop, включить WSL2-бэкенд (или Hyper-V), запустить, проверить `docker info` и `docker compose version`; только после этого — `docker run --rm hello-world` |
+| **B-3. Supabase CLI** | CLI не установлен | Установить Supabase CLI (Scoop, npm global или официальный бинарник), проверить `supabase --version`; затем `supabase start` |
+| **B-4. Конфигурация** | `db.major_version = 16` не подтверждён; `[db.migrations] enabled` не описан в документации | После установки CLI проверить поддерживаемые версии; поставить `major_version = 15` или `17`, согласовав с remote DB; убрать/подтвердить `[db.migrations] enabled`; выполнить `supabase start` |
+| **B-5. Policy (не блокер)** | PowerShell `Restricted` блокирует `.ps1`-обёртки npm/npx | Использовать `npm.cmd`/`npx.cmd` или `Set-ExecutionPolicy -Scope Process Bypass` в текущей сессии; для standalone Supabase CLI не требуется |
+
+Порядок: **B-1 → B-2 → B-3 → B-4**. Начинать `supabase start` до готовности WSL2 и Docker нельзя.
+
+## 9. Ограничения диагностики
+
+1. Задача выполнена как read-only preflight: ничего не устанавливалось, не включалось и не перенастраивалось.
+2. WSL2, Docker и Supabase CLI не запускались; выводы об их отсутствии основаны на PATH, типовых путях, службах, процессах и реестре.
+3. `Get-WindowsOptionalFeature` требовал elevation и не выполнялся; состояние компонентов получено через `Win32_OptionalFeature` (`InstallState = 2` — Disabled).
+4. Наличие аппаратной виртуализации определено по firmware-флагам и `systeminfo`, а не пробным запуском виртуальной машины.
+5. Docker Engine не проверялся через `docker info`, тестовый контейнер не запускался — по условию задачи при неготовом Engine контейнеры не запускаются.
+6. Supabase CLI отсутствует, поэтому `config.toml` сверялся с документацией, а не с установленной версией; фактическая совместимость будет известна только после установки CLI.
+7. Актуальность документации CLI проверена на дату `2026-12-11`; конкретная будущая версия CLI может изменить набор ключей.
+8. Секреты, токены, пароли и строки подключения с учётными данными не собирались и в отчёт не включались.
+9. Существующий PostgreSQL не запускался и не изменялся; его порт только проверялся на занятость.
+
+## 10. Публикация
 
 - Ветка: `development`.
-- Изменённый файл: `reports/latest-opencode-report.md` (полная замена; предыдущая версия относилась к состоянию до `0006` и в Git не публиковалась).
-- Код, SQL-миграции, тесты, конфигурация и зависимости не изменялись.
+- Изменённый файл: `reports/latest-opencode-report.md` (полная замена предыдущего отчёта GE-008; дублирования нет).
+- Сообщение основного коммита: `chore: add GE-009 Supabase local preflight report`.
+- Код, миграции, тесты, `config.toml`, WSL, Docker, Supabase CLI и PostgreSQL не изменялись.
 - `main` не изменялся; force push не использовался; ветки и файлы не удалялись.
-- Отчёт опубликован коммитом `981bae42f86853e0ec09d92daca658600f5fc980`.
-- `git push origin development` → `22c9aa8..981bae4  development -> development`, exit code `0`.
-- `git ls-remote origin refs/heads/development` после push → `981bae42f86853e0ec09d92daca658600f5fc980`.
-- Настоящая строка со SHA добавлена отдельным docs-коммитом (метаданные публикации); проверенное состояние кода остаётся `22c9aa8`.
+- SHA коммита и результат push фиксируются после публикации.
 
-## 12. Итоговый статус
+## 11. Итоговый статус
 
 | Пункт | Статус |
 |---|---|
-| Git-состояние и fast-forward проверены | да |
-| SQL-тесты `01`–`04` | пройдены (136 проверок) |
-| Конкурентные тесты | пройдены (43 `ok`, 0 `FAIL`) |
-| Эффективные права каталога | проверены |
-| `SECURITY DEFINER` | 14 функций, все проверены |
-| Генератор приглашений | проанализирован, 100 000 генераций |
-| Supabase CLI/Docker | не установлены, полная проверка stack не выполнена (блокер) |
-| Изменения кода | нет |
-| Публикация отчёта | выполнена обычным docs-коммитом `981bae4` |
+| Git синхронизирован | да (`f75ac29`) |
+| Windows/архитектура/PowerShell | проверены |
+| Аппаратная виртуализация | доступна |
+| WSL2 | недоступен, дистрибутивов нет |
+| Docker Desktop/CLI/Engine | отсутствуют |
+| Supabase CLI | отсутствует |
+| Порты | все проверенные свободны |
+| `config.toml` | прочитан; есть риски совместимости |
+| Supabase Local запущен | нет (запрещено условиями и невозможно без блокеров) |
+| Изменения системы | нет |
 
-Статус `audited` не присваивается: это отчёт исполнителя runtime-проверки. Независимое подтверждение должно быть выполнено отдельно.
+**Итог: Supabase Local на текущем компьютере запустить нельзя.** Требуются WSL2/VirtualMachinePlatform, Docker Desktop с Engine и Supabase CLI; после их установки нужно проверить `db.major_version` и ключ `[db.migrations] enabled`. Диагностика выполнена без установки и без изменения существующего PostgreSQL.

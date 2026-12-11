@@ -58,3 +58,4 @@ reports/audits/<task-id>-audit.md
 | 2026-12-10 | `2026-12-10-GE-004-R1-audit-fixes.md` | GE-004-R1: исправление замечаний аудита GE-004 | `implemented`, `tested`, ожидает `audit_required` |
 | 2026-12-10 | `2026-12-10-GE-005-independent-review.md` | GE-005: предварительный независимый аудит и актуализация документов | `implemented`, `audit_required` |
 | 2026-12-10 | `2026-12-10-GE-006-specification-matrix.md` | GE-006: сверка оригинального ТЗ v2.0 и приёмочная матрица первой фазы | `implemented`, `audit_required` |
+| 2026-12-11 | `audits/GE-008-audit.md` | GE-008: независимый статический аудит ТЗ, SQL, RPC и RLS | `audited` в пределах статического объёма; runtime-проверка ожидается |

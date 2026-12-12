@@ -1,63 +1,85 @@
-# GE-015.1 — архитектурная сверка и спецификация фронтенда
+# GE-015.3 — начальная реализация Auth, сессии и профиля
 
-**Статус:** документационная часть опубликована; локальная проверка рабочей копии ожидает пользователя. Не является независимым аудитом.
+**Статус:** код и unit tests добавлены в `development`; локальные тесты и Supabase/browser smoke tests ожидают запуска в рабочей копии пользователя. Не является независимым аудитом.
 
 ## Исходное состояние
 
 - Репозиторий: `rrrafchik/gurps-easy`
 - Ветка: `development`
-- Исходный HEAD: `429b1491ae9dee049a35f0814371a04079b5ea7e`
-- Основа проверки: текущее дерево GitHub, AGENTS.md, ADR-0002/0003, исходное ТЗ v2.0, миграции 0001–0009, API draft, status matrix.
-- Локальные команды в рабочей копии ChatGPT не запускались; доступ к файловой системе пользователя отсутствует.
+- Исходный HEAD: `8762c37b33d0a262f4a9e8805b0f1f5eb6ce9921`
+- База: GE-015.2 foundation, 14/14 локальных unit tests и syntax checks подтверждены пользователем.
+- Миграции БД не менялись; схема Auth/profile и ACL сверялись с опубликованными миграциями 0001–0003 и 0009.
 
-## Выполнено
+## Реализовано
 
-1. Подтверждено, что каталога `app/` и клиентского frontend v2 в ветке нет.
-2. Повторно проверены принятые ADR: Supabase + PostgreSQL и нативный JS с прямым `fetch`. Архитектура не менялась, новые зависимости не добавлялись.
-3. Сопоставлены локальный Supabase config и миграции 0001–0009. Подтверждён PostgreSQL major version 17, PostgREST exposed schema `public`, Storage/Realtime/Analytics выключены в локальном профиле.
-4. Обновлена архитектурная baseline с разделением реализованной backend-инфраструктуры и будущего frontend.
-5. API draft уточнён по сигнатурам RPC и миграции 0009: убрано ожидание client write в `updated_by`, отмечены ограничения ACL и непроверенные runtime endpoints.
-6. Подготовлена реализационная спецификация GE-015.1 с модулями, структурой, API/session lifecycle, маршрутами, UX состояниями, адаптивностью, безопасностью и критериями.
-7. README и project status синхронизированы с фактическим состоянием.
-8. В `.gitignore` добавлено исключение `supabase/.branches/`. Локальный каталог не удалялся.
-9. Исторический локальный файл `reports/GE-010-pg17-config-candidate.md` не добавлялся и не удалялся; его статус — локальный untracked, не часть текущего Git tree.
+1. Auth API: signup, password login, refresh, logout, current user, recover password, update password.
+2. Session manager: access token в памяти; refresh token в localStorage; восстановление через refresh при запуске.
+3. Single-flight refresh: конкурентные refresh используют один promise; повторный запрос со старым refresh token после ротации не выполняется.
+4. Защищённые запросы: HTTP 401 вызывает один refresh и максимум один повтор исходного запроса.
+5. Сетевые ошибки refresh не удаляют сохранённый refresh token; недействительный refresh token очищает сессию.
+6. Logout очищает локальную сессию даже при ошибке серверного запроса.
+7. Profile API: фильтрация по id текущего пользователя; PATCH только display_name, locale, avatar_path.
+8. UI: формы входа, регистрации, восстановления пароля, профиль и выход; пользовательские значения выводятся через DOM textContent.
+9. Документация статуса и frontend architecture синхронизирована с опубликованным кодом.
 
-## Изменённые файлы
+## Изменённые и добавленные файлы
 
-- `.gitignore`
 - `README.md`
-- `docs/architecture/overview.md`
-- `docs/api/README.md`
+- `app/README.md`
+- `app/index.html`
+- `app/src/main.mjs`
+- `app/src/api/auth-api.mjs` (новый)
+- `app/src/api/profile-api.mjs` (новый/обновлённый)
+- `app/src/auth/session-manager.mjs` (новый)
+- `app/src/styles/layout.css`
+- `app/tests/auth-api.test.mjs` (новый)
+- `app/tests/session-manager.test.mjs` (новый)
+- `app/tests/profile-api.test.mjs` (новый/обновлённый)
 - `docs/project-status.md`
-- `docs/architecture/GE-015-frontend-architecture.md` (новый)
+- `docs/architecture/GE-015-frontend-architecture.md`
 - `reports/latest-opencode-report.md`
 
 ## Проверки
 
 | Проверка | Команда/источник | Результат |
 |---|---|---|
-| GitHub HEAD и дерево | GitHub API, branch `development` | PASS, исходный HEAD зафиксирован |
-| ADR-0002/0003 | чтение файлов GitHub | PASS, решения подтверждены |
-| Миграции 0001–0009 | чтение SQL в GitHub | PASS, сигнатуры и ACL сверены на уровне исходников |
-| Конфигурация Supabase | `supabase/config.toml` | PASS, major_version 17; exposed schema public |
-| Отсутствие frontend | рекурсивное дерево Git | PASS, `app/` отсутствует |
-| Документация/ссылки/Markdown lint | локальная проверка | NOT RUN — требуется после pull |
-| SQL regression tests | не запускались в рамках GE-015.1 | NOT RUN — не требовалось для документационной задачи |
-| Browser/UI tests | не запускались | NOT RUN — frontend пока отсутствует |
-| Supabase runtime tests | не запускались | NOT RUN — ранее закрытый GE-013 scope не повторялся |
+| HEAD перед изменениями | GitHub branch API | PASS, `8762c37b33d0a262f4a9e8805b0f1f5eb6ce9921` |
+| Auth endpoints и формы payload | чтение исходников клиента/миграций | сверено на уровне контракта; runtime не проверен |
+| Profile allowlist | миграция 0009 | PASS на уровне исходников: display_name, locale, avatar_path |
+| Unit tests GE-015.3 | `node --test app/tests/*.test.mjs` | NOT RUN локально — требуется запуск пользователем |
+| Syntax checks | `node --check` для main/auth/profile/session | NOT RUN локально |
+| Browser UI | ручная проверка в браузере | NOT RUN |
+| Supabase Auth smoke tests | локальный Supabase | NOT RUN; требуется пользовательская локальная среда |
 
-## Архитектурные риски и ограничения
+## Команды локальной проверки
 
-- Самостоятельная реализация refresh-token lifecycle через fetch требует строгих тестов single-flight, истечения токена, logout и сетевых ошибок.
-- Хранение refresh token в localStorage несёт XSS-риск; это рабочее решение ADR, но должно быть явно протестировано и может быть пересмотрено отдельным ADR.
-- API draft ещё не является полным runtime-контрактом. Не все REST/RPC/embedding сценарии проверены.
-- Нельзя публиковать схему `app` через PostgREST или передавать service_role key клиенту.
-- Storage, Realtime, CI, production, rate limiting, load tests и независимый security audit не входят в завершённую задачу.
-- Data-model документация всё ещё помечена draft и нуждается в отдельной построчной сверке с миграциями; в GE-015.1 она не объявлена окончательно согласованной.
+Из корня репозитория после `git pull --ff-only origin development`:
+
+```powershell
+node --test app/tests/*.test.mjs
+node --check app/src/main.mjs
+node --check app/src/api/auth-api.mjs
+node --check app/src/api/profile-api.mjs
+node --check app/src/auth/session-manager.mjs
+```
+
+Запуск интерфейса (если конфигурация уже создана):
+
+```powershell
+py -m http.server 5173 --directory app
+``
+
+## Ограничения и риски
+
+- Refresh token в localStorage доступен JavaScript и подвержен краже при XSS; это текущий архитектурный компромисс.
+- Password recovery email зависит от SMTP/email provider и redirect allowlist конкретного Supabase deployment.
+- Callback-экран установки нового пароля ещё не реализован; сейчас есть только запрос письма и API update password.
+- Не реализована синхронизация logout между вкладками.
+- Новый Auth UI не проверен в реальном браузере или локальном Supabase.
+- Успешный signup может вернуть сессию или только пользователя — UI учитывает оба варианта, но оба сценария должны быть проверены на локальном Supabase.
 
 ## Результат
 
-GE-015.1 подготовила документированную основу для frontend foundation. Следующая задача — GE-015.2: создать минимальный frontend shell, безопасную публичную конфигурацию, fetch-клиент, маршрутизатор и базовые стили с unit tests. Перед началом UI-интеграции GE-015.3/015.4 потребуется адресный runtime smoke test соответствующих endpoint.
+Начальный вертикальный срез GE-015.3 опубликован в `development`. Задача не считается завершённой до прохождения новых unit tests, локальных Auth smoke tests и браузерной проверки.
 
-**Исходный commit:** `429b1491ae9dee049a35f0814371a04079b5ea7e`  
-**Итоговый commit GE-015.1:** `332a5e9423d846ce6d9b6282a70e75a58938c9b5` (включает все изменения и итоговый отчёт).
+**Исходный commit:** `8762c37b33d0a262f4a9e8805b0f1f5eb6ce9921`.

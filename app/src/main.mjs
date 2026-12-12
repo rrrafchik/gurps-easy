@@ -197,13 +197,15 @@ async function renderCampaignDetail(id) {
     panel.querySelector("h1").textContent = campaign.title;
     panel.querySelector(".lead").textContent = campaign.summary || campaign.description || "Игровое пространство GURPS Easy.";
     const links = el("div", "home-actions");
-    links.append(link(`/campaigns/${id}/members`, "Участники"), link(`/campaigns/${id}/invitations`, "Приглашения"));
-    panel.append(links);
+    links.append(link(`/campaigns/${id}/members`, "Участники"));
     const userId = session.getUser()?.id;
-    const [canEdit, canArchive] = await Promise.all([
+    const [canEdit, canArchive, canViewInvitations] = await Promise.all([
       campaignApi.hasPermission(id, userId, "campaign.edit"),
-      campaignApi.hasPermission(id, userId, "campaign.archive")
+      campaignApi.hasPermission(id, userId, "campaign.archive"),
+      campaignApi.hasPermission(id, userId, "invitation.view")
     ]);
+    if (canViewInvitations) links.append(link(`/campaigns/${id}/invitations`, "Приглашения"));
+    panel.append(links);
     if (canEdit) {
       const form = el("form", "auth-form");
       const title = field(form, "title", "Название", { value: campaign.title, maxLength: 120 });

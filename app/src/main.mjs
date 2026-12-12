@@ -3,6 +3,7 @@ import { createHttpClient } from "./api/http-client.mjs";
 import { createAuthApi } from "./api/auth-api.mjs";
 import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
+import { createCharacterApi } from "./api/character-api.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 
@@ -12,6 +13,7 @@ let router;
 let session;
 let profileApi;
 let campaignApi;
+let characterApi;
 
 const routes = [
   { path: "/", name: "home" }, { path: "/login", name: "login" },
@@ -20,6 +22,9 @@ const routes = [
   { path: "/campaigns/:id", name: "campaign-detail" },
   { path: "/campaigns/:id/members", name: "campaign-members" },
   { path: "/campaigns/:id/invitations", name: "campaign-invitations" },
+  { path: "/campaigns/:id/characters", name: "character-list" },
+  { path: "/campaigns/:id/characters/new", name: "character-create" },
+  { path: "/characters/:id", name: "character-edit" },
   { path: "/join", name: "campaign-join" }
 ];
 
@@ -198,6 +203,7 @@ async function renderCampaignDetail(id) {
     panel.querySelector(".lead").textContent = campaign.summary || campaign.description || "Игровое пространство GURPS Easy.";
     const links = el("div", "home-actions");
     links.append(link(`/campaigns/${id}/members`, "Участники"));
+    links.append(link(`/campaigns/${id}/characters`, "Персонажи", "button button-secondary"));
     const userId = session.getUser()?.id;
     const [canEdit, canArchive, canViewInvitations] = await Promise.all([
       campaignApi.hasPermission(id, userId, "campaign.edit"),
@@ -338,6 +344,238 @@ function renderJoin() {
     finally { submit.disabled = false; }
   });
 }
+
+const CHARACTER_TABS = [
+  ["general", "Общее"], ["attributes", "Характеристики"], ["skills", "Навыки"],
+  ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
+  ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
+];
+function emptyCharacterData() {
+  return {
+    background: { concept: "", age: "", appearance: "", languages: "", notes: "" },
+    attributes: { st: 10, dx: 10, iq: 10, ht: 10 },
+    skills: [], advantages: [], disadvantages: [],
+    equipment: [], notes: ""
+  };
+}
+function normalizeCharacterData(data) {
+  const base = emptyCharacterData();
+  const source = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  return {
+    ...base, ...source,
+    background: { ...base.background, ...(source.background || {}) },
+    attributes: { ...base.attributes, ...(source.attributes || {}) },
+    skills: Array.isArray(source.skills) ? source.skills : [],
+    advantages: Array.isArray(source.advantages) ? source.advantages : [],
+    disadvantages: Array.isArray(source.disadvantages) ? source.disadvantages : [],
+    equipment: Array.isArray(source.equipment) ? source.equipment : []
+  };
+}
+function linesToList(value) {
+  return String(value || "").split("\\n").map(item => item.trim()).filter(Boolean);
+}
+function listToLines(value) {
+  return Array.isArray(value) ? value.join("\\n") : "";
+}
+function renderCharacterList(id) {
+  const panel = card("Персонажи кампании", "Листы персонажей участников этой кампании.");
+  panel.append(link(`/campaigns/${id}`, "← К кампании"));
+  const actions = el("div", "home-actions");
+  actions.append(link(`/campaigns/${id}/characters/new`, "Создать персонажа", "button button-primary"));
+  panel.append(actions);
+  const list = el("div", "campaign-list");
+  list.append(el("p", "loading-state", "Загружаем персонажей…"));
+  panel.append(list); root.replaceChildren(panel);
+  characterApi.list(id).then(items => {
+    list.replaceChildren();
+    if (!items.length) {
+      list.append(el("p", "lead", "В этой кампании пока нет персонажей."));
+      return;
+    }
+    for (const item of items) {
+      const row = el("article", "feature-card campaign-card");
+      row.append(el("h2", "", item.name), el("p", "", item.concept || "Концепция не указана"));
+      row.append(el("span", "campaign-status", `Версия ${item.version}`));
+      row.append(link(`/characters/${item.id}`, "Открыть лист", "button button-secondary"));
+      list.append(row);
+    }
+  }).catch(error => list.replaceChildren(el("p", "notice-error", errorText(error))));
+}
+async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
+  const creating = !characterId;
+  const panel = card(creating ? "Новый персонаж" : "Лист персонажа", "Вкладочный редактор персонажа GURPS 4e.");
+  panel.append(link(creating ? `/campaigns/${campaignId}/characters` : "/",
+    creating ? "← К персонажам" : "← Назад"));
+  panel.append(el("p", "loading-state", "Подготавливаем лист…"));
+  root.replaceChildren(panel);
+  const user = session.getUser();
+  let character = null;
+  let campaign = null;
+  try {
+    if (creating) {
+      campaign = await campaignApi.get(campaignId);
+      if (!campaign) throw new Error("Кампания не найдена или недоступна.");
+      const allowed = await campaignApi.hasPermission(campaignId, user.id, "character.create");
+      if (!allowed) throw new Error("У вас нет права создавать персонажей в этой кампании.");
+    } else {
+      character = await characterApi.get(characterId);
+      if (!character) throw new Error("Персонаж не найден или недоступен.");
+      campaignId = character.campaign_id;
+      campaign = await campaignApi.get(campaignId);
+    }
+  } catch (error) {
+    panel.querySelector(".loading-state").textContent = errorText(error);
+    return;
+  }
+  panel.querySelector(".loading-state")?.remove();
+  const initialData = normalizeCharacterData(character?.data);
+  const draft = structuredClone(initialData);
+  let nameValue = character?.name || "";
+  let conceptValue = character?.concept || "";
+  let activeTab = "general";
+  let dirty = false;
+  let saving = false;
+  const tabNav = el("div", "character-tabs");
+  tabNav.setAttribute("role", "tablist");
+  tabNav.setAttribute("aria-label", "Разделы листа персонажа");
+  const content = el("section", "character-tab-panel");
+  content.setAttribute("aria-live", "polite");
+  const status = el("p", "character-save-status", "Все изменения сохранены");
+  const save = el("button", "button button-primary", "Сохранить персонажа");
+  save.type = "button";
+  const footer = el("div", "character-editor-footer");
+  footer.append(status, save);
+  panel.append(tabNav, content, footer);
+  const syncFields = () => {
+    const name = content.querySelector('[name="characterName"]');
+    const concept = content.querySelector('[name="characterConcept"]');
+    if (name) nameValue = name.value;
+    if (concept) conceptValue = concept.value;
+    for (const node of content.querySelectorAll("[data-draft-path]")) {
+      const path = node.dataset.draftPath.split(".");
+      let target = draft;
+      for (let i = 0; i < path.length - 1; i++) target = target[path[i]];
+      const key = path[path.length - 1];
+      if (node.dataset.valueType === "number") target[key] = Number(node.value);
+      else if (node.dataset.valueType === "list") target[key] = linesToList(node.value);
+      else target[key] = node.value;
+    }
+  };
+  const makeInput = (parent, label, name, value, options = {}) => {
+    const wrap = el("label", "form-field");
+    wrap.append(el("span", "", label));
+    const input = options.rows ? el("textarea", "form-input") : el("input", "form-input");
+    input.name = name;
+    if (options.rows) input.rows = options.rows;
+    else input.type = options.type || "text";
+    input.value = value ?? "";
+    if (options.min !== undefined) input.min = String(options.min);
+    if (options.max !== undefined) input.max = String(options.max);
+    if (options.maxLength) input.maxLength = options.maxLength;
+    input.addEventListener("input", () => { dirty = true; status.textContent = "Есть несохранённые изменения"; });
+    wrap.append(input); parent.append(wrap); return input;
+  };
+  const renderTab = () => {
+    syncFields();
+    tabNav.replaceChildren();
+    for (const [key, label] of CHARACTER_TABS) {
+      const tab = el("button", key === activeTab ? "character-tab is-active" : "character-tab", label);
+      tab.type = "button"; tab.id = `character-tab-${key}`;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(key === activeTab));
+      tab.setAttribute("aria-controls", "character-tab-content");
+      tab.addEventListener("click", () => { activeTab = key; renderTab(); });
+      tabNav.append(tab);
+    }
+    content.replaceChildren();
+    content.id = "character-tab-content";
+    content.setAttribute("role", "tabpanel");
+    content.setAttribute("aria-labelledby", `character-tab-${activeTab}`);
+    const heading = CHARACTER_TABS.find(([key]) => key === activeTab)?.[1];
+    content.append(el("h2", "character-section-title", heading));
+    if (activeTab === "general") {
+      makeInput(content, "Имя персонажа", "characterName", nameValue, { maxLength: 120 });
+      makeInput(content, "Краткая концепция", "characterConcept", conceptValue, { maxLength: 500, rows: 2 });
+      makeInput(content, "Возраст", "age", draft.background.age, { maxLength: 40 });
+      makeInput(content, "Внешность", "appearance", draft.background.appearance, { maxLength: 1000, rows: 3 });
+      makeInput(content, "Языки", "languages", draft.background.languages, { maxLength: 500, rows: 2 });
+    } else if (activeTab === "attributes") {
+      content.append(el("p", "lead", "Базовые характеристики GURPS. Начальные значения указаны как 10; автоматическая стоимость очков будет добавлена отдельным движком правил."));
+      for (const [key, label] of [["st","СИЛ (ST)"],["dx","ЛОВ (DX)"],["iq","ИНТ (IQ)"],["ht","ЗДР (HT)"]]) {
+        makeInput(content, label, key, draft.attributes[key], { type: "number", min: 1, max: 100 });
+        content.lastChild.querySelector("input").dataset.draftPath = `attributes.${key}`;
+        content.lastChild.querySelector("input").dataset.valueType = "number";
+      }
+    } else if (["skills","advantages","disadvantages","equipment"].includes(activeTab)) {
+      const meta = {
+        skills: ["Навыки", "Каждый навык — с новой строки. Детальные уровни, атрибуты и модификаторы добавим отдельным шагом."],
+        advantages: ["Преимущества", "Каждое преимущество — с новой строки. Стоимость и условия будут рассчитываться движком правил."],
+        disadvantages: ["Недостатки", "Каждый недостаток — с новой строки. Очковая стоимость будет рассчитываться движком правил."],
+        equipment: ["Снаряжение", "Каждый предмет — с новой строки. Масса и стоимость пока записываются как заметки."]
+      }[activeTab];
+      content.append(el("p", "lead", meta[1]));
+      const key = activeTab;
+      const area = makeInput(content, meta[0], key, listToLines(draft[key]), { rows: 9, maxLength: 12000 });
+      area.dataset.draftPath = key;
+      area.dataset.valueType = "list";
+    } else if (activeTab === "combat") {
+      content.append(el("p", "lead", "Боевые показатели будут вычисляться автоматически движком GURPS 4e. Здесь пока показываем объяснение, а не подставляем неподтверждённые формулы."));
+      const grid = el("div", "combat-placeholder-grid");
+      for (const [label, desc] of [
+        ["Очки здоровья (HP)", "На основе СИЛ и модификаторов."],
+        ["Очки усталости (FP)", "На основе ЗДР и модификаторов."],
+        ["Воля (Will) и Восприятие (Per)", "На основе ИНТ и модификаторов."],
+        ["Basic Speed, Move и Dodge", "На основе ЛОВ, ЗДР и модификаторов."]
+      ]) {
+        const tile = el("article", "combat-placeholder");
+        tile.append(el("strong", "", label), el("p", "", desc), el("span", "campaign-status", "Расчёт появится в GE-017"));
+        grid.append(tile);
+      }
+      content.append(grid);
+    } else if (activeTab === "notes") {
+      makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
+      content.lastChild.querySelector("textarea").dataset.draftPath = "notes";
+    }
+  };
+  const markDirty = () => { dirty = true; status.textContent = "Есть несохранённые изменения"; };
+  panel.addEventListener("input", markDirty);
+  save.addEventListener("click", async () => {
+    syncFields();
+    if (!nameValue.trim()) {
+      notice(panel, "Укажите имя персонажа.", "error");
+      activeTab = "general"; renderTab(); return;
+    }
+    if (saving) return;
+    saving = true; save.disabled = true; status.textContent = "Сохраняем…";
+    try {
+      if (creating) {
+        character = await characterApi.create({
+          campaignId, ownerId: user.id, name: nameValue, concept: conceptValue, data: draft
+        });
+        router.navigate(`/characters/${character.id}`);
+      } else {
+        character = await characterApi.update(character.id, {
+          name: nameValue, concept: conceptValue, data: draft, expectedVersion: character.version
+        });
+        dirty = false;
+        status.textContent = `Сохранено · версия ${character.version}`;
+        notice(panel, "Персонаж сохранён.", "success");
+      }
+    } catch (error) {
+      if (error.code === "CHARACTER_VERSION_CONFLICT") {
+        status.textContent = "Конфликт сохранения";
+        notice(panel, "Этот персонаж изменили в другом окне. Ваши данные сохранены в редакторе; обновите страницу и сравните изменения перед повторным сохранением.", "error");
+      } else {
+        status.textContent = "Не удалось сохранить";
+        notice(panel, errorText(error), "error");
+      }
+    } finally {
+      saving = false; save.disabled = false;
+    }
+  });
+  renderTab();
+}
+
 function renderRoute(route) {
   if (["login", "register", "recover"].includes(route.name)) {
     if (session.getSnapshot().authenticated && route.name !== "recover") return router.navigate("/");
@@ -350,6 +588,9 @@ function renderRoute(route) {
   if (route.name === "campaign-detail") return renderCampaignDetail(route.params.id);
   if (route.name === "campaign-members") return renderMembers(route.params.id);
   if (route.name === "campaign-invitations") return renderInvitations(route.params.id);
+  if (route.name === "character-list") return renderCharacterList(route.params.id);
+  if (route.name === "character-create") return renderCharacterEditor({ campaignId: route.params.id });
+  if (route.name === "character-edit") return renderCharacterEditor({ characterId: route.params.id });
   if (route.name === "campaign-join") return renderJoin();
   const panel = card("Страница не найдена"); root.replaceChildren(panel);
 }
@@ -359,6 +600,7 @@ const authApi = (() => {
   session = createSessionManager({ authApi: api, onChange: updateNavigation });
   profileApi = createProfileApi(http, session);
   campaignApi = createCampaignApi(http, session);
+  characterApi = createCharacterApi(http, session);
   return api;
 })();
 async function start() {

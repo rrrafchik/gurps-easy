@@ -67,3 +67,14 @@ test("invitation creation, revocation and redemption use approved RPC contracts"
   await assert.rejects(api.redeemInvitation("123"), TypeError);
   await assert.rejects(api.createInvitation("c1", { maxUses: 1001 }), TypeError);
 });
+
+test("checks permissions through the database permission function", async () => {
+  const { api, calls } = harness();
+  const result = await api.hasPermission("c1", "u1", "campaign.archive");
+  assert.equal(result, true);
+  assert.equal(calls[0][1], "/rest/v1/rpc/has_campaign_permission");
+  assert.deepEqual(calls[0][2], {
+    p_campaign_id: "c1", p_user_id: "u1", p_permission: "campaign.archive"
+  });
+  await assert.rejects(api.hasPermission("c1", "u1", "bad permission"), TypeError);
+});

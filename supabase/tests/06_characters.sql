@@ -14,9 +14,11 @@ select tests.assert(
 );
 select tests.assert(
   has_table_privilege('authenticated', 'public.characters', 'SELECT')
-  and has_table_privilege('authenticated', 'public.characters', 'INSERT')
-  and has_table_privilege('authenticated', 'public.characters', 'UPDATE'),
-  'authenticated имеет только необходимые базовые операции'
+  and has_column_privilege('authenticated', 'public.characters', 'campaign_id', 'INSERT')
+  and has_column_privilege('authenticated', 'public.characters', 'owner_id', 'INSERT')
+  and has_column_privilege('authenticated', 'public.characters', 'name', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.characters', 'data', 'UPDATE'),
+  'authenticated имеет только необходимые колоночные права'
 );
 select tests.assert(
   not has_table_privilege('authenticated', 'public.characters', 'DELETE'),

@@ -1,74 +1,62 @@
-# GE-016.1 — фундамент модуля персонажей
+# GE-016 — модуль персонажей: текущий отчёт
 
-**Статус:** код, миграция, API и unit tests опубликованы в development. GitHub Actions прошёл успешно: syntax check PASS, 41/41 unit tests PASS на коммите тестового среза. Миграция 0010 не применялась к локальному Supabase; RLS/JWT runtime tests и UI не выполнены. GE-016.1 остаётся частично завершённым до проверки БД.
+**Статус:** GE-016.1 backend foundation и GE-016.2 первый вкладочный UI опубликованы в development. JS CI проходил успешно на коммитах UI (41/41 unit tests, syntax checks). SQL migrations 0010–0011 и SQL regression test 06_characters.sql добавлены, но не исполнялись на локальной БД. Browser runtime test не выполнен.
 
-## Исходное состояние
+## Репозиторий
+- `rrrafchik/gurps-easy`, ветка `development`.
+- `main` не изменялась.
+- Последний известный HEAD при подготовке этого отчёта: см. branch development в GitHub; дальнейшие коммиты документации запускают тот же JS workflow.
 
-- Репозиторий: rrrafchik/gurps-easy
-- Рабочая ветка: development
-- Исходный HEAD: e9049451b957ea047002e715b9a21678cc7d8392
-- Итоговый HEAD на момент отчёта: 258041b4e0dbb0b47a84c9ed81b2602f0d02846b
-- main не изменялась.
+## GE-016.1 — backend foundation
+- `supabase/migrations/0010_characters.sql`: public.characters, JSONB data, owner/campaign references, version, timestamps, archive marker, indexes, trigger.
+- Разрешения character.create (owner/GM/player) и character.manage (owner/GM).
+- RLS: участники кампании читают активные листы; создавать можно только собственный лист; владелец листа может редактировать свой лист; owner/GM могут управлять листами кампании.
+- `app/src/api/character-api.mjs`: list/get/create/update; валидация имени/концепции/data object; optimistic concurrency через expectedVersion.
+- `app/tests/character-api.test.mjs`: 5 тестов; на коммите UI workflow подтвердил суммарно 41/41 unit tests.
 
-## Что сделано
+## GE-016.2 — интерфейс
+- Добавлены маршруты списка персонажей кампании, создания нового листа и открытия листа по id.
+- На странице кампании появилась ссылка «Персонажи».
+- В редакторе восемь вкладок: Общее, Характеристики, Навыки, Преимущества, Недостатки, Боевые параметры, Снаряжение, Заметки.
+- Переключение вкладок сохраняет draft в памяти редактора; данные собираются перед переключением/сохранением.
+- Базовые характеристики ST/DX/IQ/HT стартуют со значения 10. Это только значения листа; point costs и derived stats не рассчитываются.
+- Списки навыков/преимуществ/недостатков/снаряжения пока вводятся по одному пункту в строке. Это промежуточный UX, не полноценный каталог trait-ов.
+- Вкладка боевых параметров пока показывает, какие показатели будет рассчитывать GE-017; неподтверждённые формулы не подставляются.
+- Сохранение создаёт персонажа или обновляет его с optimistic concurrency; конфликт версии отображается явно.
+- Есть предупреждение при уходе с листа с несохранёнными изменениями (для ссылок приложения и закрытия/перезагрузки вкладки).
+- Пользователь, не являющийся владельцем листа или GM/owner кампании, получает read-only режим.
+- CSS адаптирует горизонтальные вкладки для мобильного экрана.
 
-1. Добавлена append-only миграция supabase/migrations/0010_characters.sql.
-2. Добавлена таблица public.characters: campaign_id, owner_id, name, concept, data JSONB, version и временные поля.
-3. Добавлены индексы активных персонажей по кампании и владельцу.
-4. Добавлен триггер версии: каждое обновление увеличивает version и обновляет updated_at.
-5. Добавлены разрешения character.create (owner/GM/player) и character.manage (owner/GM).
-6. Добавлены RLS политики чтения, создания и обновления. Клиенту выданы узкие column-level grants; поля владельца, кампании, версии, времени и архивирования не редактируются напрямую.
-7. Добавлен app/src/api/character-api.mjs с list/get/create/update, валидацией и optimistic concurrency по ожидаемой версии.
-8. Добавлены 5 тестов app/tests/character-api.test.mjs.
-9. Добавлена архитектурная спецификация docs/architecture/GE-016-character-module.md.
-10. Обновлены docs/project-status.md и этот актуальный отчёт.
-
-## Изменённые файлы
-
-- supabase/migrations/0010_characters.sql (new)
-- app/src/api/character-api.mjs (new)
-- app/tests/character-api.test.mjs (new)
-- docs/architecture/GE-016-character-module.md (new)
-- docs/project-status.md
-- reports/latest-opencode-report.md
+## Дополнительное укрепление БД
+- `supabase/migrations/0011_character_policy_hardening.sql`: запрет прямого вызова trigger function для клиентских ролей; trigger function получает пустой search_path; право владельца редактировать лист явно зависит от активного членства; owner/GM сохраняют character.manage.
+- `supabase/tests/06_characters.sql`: регрессионные проверки разрешений, grants, запрета DELETE, создания своего листа, запрета подмены owner_id/version, запрета игроку изменять чужой лист, доступа GM, изоляции постороннего и отзыва доступа после удаления участника.
+- SQL тест включается существующим `supabase/tests/run-tests.ps1`: он выбирает все файлы `NN_*.sql` автоматически.
 
 ## Проверки
-
-| Проверка | Результат |
+| Проверка | Статус |
 |---|---|
-| GitHub Actions run 49006532821 | SUCCESS |
-| JavaScript syntax check | PASS, все app/src и app/tests *.mjs |
-| Unit tests | PASS, 41/41 |
-| Локальный запуск Node тестов в среде разработки | NOT RUN; контейнер не имеет доступа к GitHub clone и пользовательская машина не доступна из этой сессии |
-| Применение миграции 0010 на Supabase | NOT RUN |
-| RLS/JWT матрица owner/GM/player | NOT RUN |
-| Проверка конкурентного PATCH на PostgreSQL | NOT RUN; API unit test покрывает конфликтный ответ, но не реальную гонку БД |
-| Browser/mobile tests | NOT RUN; UI пока не реализован |
+| GitHub Actions JS syntax + unit tests | PASS на UI коммитах, 41/41 tests |
+| SQL migration 0010–0011 | NOT RUN на БД |
+| `supabase/tests/06_characters.sql` | ADDED, NOT RUN |
+| RLS/JWT integration runtime | NOT RUN |
+| Browser/mobile smoke test | NOT RUN |
 
-Успешный Actions run: https://github.com/rrrafchik/gurps-easy/actions/runs/49006532821
-Проверен job test: syntax и unit-test steps completed/success.
+Подтверждённые JS workflow runs включают:
+- https://github.com/rrrafchik/gurps-easy/actions/runs/49028122317
+- https://github.com/rrrafchik/gurps-easy/actions/runs/49028183183
+- https://github.com/rrrafchik/gurps-easy/actions/runs/49028222598
+- https://github.com/rrrafchik/gurps-easy/actions/runs/49028313229
 
-## Источники GURPS 4e
-
-В GE-016.1 формулы правил не реализованы. Для следующего этапа сверены исходные ориентиры Basic Set: Characters, pp. 14–15 (базовые характеристики и стоимость уровней), pp. 15–17 (вторичные характеристики и связанные показатели), p. 13 (лист персонажа как перечень полей). См. доступный preview/скан: https://dtrpg-public-files.s3.us-east-2.amazonaws.com/custom_previews/12199/224830.pdf. Перед production rules engine нужна повторная сверка по печатному/официальному экземпляру и тесты каждого расчёта.
-
-## Ограничения и риски
-
-- JSONB сейчас проверяется как объект; полной server-side JSON schema validation ещё нет.
-- UI редактора и вкладки не добавлены.
-- RLS-политики и grants ещё не прошли применение и runtime-тест на локальном Supabase.
-- API optimistic concurrency предполагает, что PostgREST возвращает представление изменённой строки; это покрыто mock-тестом, но не runtime.
-- Нельзя считать модуль персонажей завершённым или безопасно проверенным до GE-016.3.
+## Важные ограничения
+- Наличие кода и успешный JS CI не доказывают корректность SQL миграций или RLS runtime.
+- Нужен запуск SQL regression suite на отдельной тестовой БД через существующий защищённый runner. Не использовать `supabase db reset`, `scripts/dev-db.ps1 reset`, удаление Docker volumes или `supabase stop --no-backup`.
+- Необходимо проверить на браузере: создание, переключение восьми вкладок, редактирование каждого поля, обновление страницы, сохранение, конфликт версии в двух сессиях, read-only листа другого игрока, мобильную ширину.
+- JSONB пока валидируется на верхнем уровне как object; полной JSON schema и серверной проверки разделов ещё нет.
+- Навыки/trait-ы/equipment ещё не имеют структурированного каталога, уровней, стоимости, массы/цен и modifiers.
+- Rules engine GURPS 4e не реализован.
 
 ## Следующие задачи
-
-- GE-016.2: вкладочный интерфейс персонажа: Общее, Характеристики, Навыки, Преимущества, Недостатки, Боевые параметры, Снаряжение, Заметки; список/создание/редактирование, dirty state и конфликт версии.
-- GE-016.3: JSON schema validation, SQL/JWT RLS regression tests, применение миграции на локальном Supabase.
-- GE-017: чистый GURPS 4e rules engine с источником/страницей/статусом и граничными тестами.
-
-## SHA и публикация
-
-- Коммиты GE-016.1 опубликованы в development; push выполнен через GitHub Contents API.
-- Итоговый HEAD на момент отчёта: 258041b4e0dbb0b47a84c9ed81b2602f0d02846b
-- SHA-256 исходных файлов в этом отчёте не вычислялись.
-- Никакие файлы в legacy/ и миграции 0001–0009 не изменялись.
+1. GE-016.3: применить миграции 0010–0011 на тестовой БД, запустить SQL suite, исправить обнаруженные дефекты, не затрагивая рабочие данные.
+2. Добавить UI/browser тесты, если harness будет согласован с ADR-0003; не добавлять тяжёлый framework без решения.
+3. Уточнить/зафиксировать JSON schema версии character data и серверную валидацию.
+4. GE-017: чистый GURPS 4e rules engine, каждый расчёт со ссылкой на Basic Set: Characters, страницу, статус проверки и граничные тесты.

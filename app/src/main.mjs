@@ -12,7 +12,6 @@ let router;
 let session;
 let profileApi;
 let campaignApi;
-let currentCampaign = null;
 
 const routes = [
   { path: "/", name: "home" }, { path: "/login", name: "login" },
@@ -34,8 +33,16 @@ function link(path, label, className = "form-link") {
   const node = el("a", className, label); node.href = `#${path}`; return node;
 }
 function notice(container, message, kind = "info") {
+  let region = container.querySelector(":scope > .form-feedback");
+  if (!region) {
+    region = el("div", "form-feedback");
+    region.setAttribute("aria-live", "polite");
+    region.setAttribute("aria-atomic", "true");
+    container.prepend(region);
+  }
   const node = el("p", `form-notice notice-${kind}`, message);
-  node.setAttribute("role", "status"); container.replaceChildren(node);
+  node.setAttribute("role", kind === "error" ? "alert" : "status");
+  region.replaceChildren(node);
 }
 function errorText(error) {
   if (error instanceof TypeError) return error.message;

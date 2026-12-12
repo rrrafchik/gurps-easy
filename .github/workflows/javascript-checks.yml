@@ -1,0 +1,27 @@
+name: JavaScript checks
+
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [development]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          find app/src app/tests -type f -name '*.mjs' -print0 | xargs -0 -r -n1 node --check
+      - name: Run unit tests
+        run: node --test app/tests/*.test.mjs

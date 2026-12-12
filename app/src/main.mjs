@@ -544,7 +544,25 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
     }
   };
   const markDirty = () => { dirty = true; status.textContent = "Есть несохранённые изменения"; };
+  const onBeforeUnload = event => {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = "";
+  };
+  const onEditorNavigation = event => {
+    const anchor = event.target.closest?.('a[href^="#"]');
+    if (!dirty || !anchor) return;
+    if (!globalThis.confirm("Есть несохранённые изменения. Покинуть лист без сохранения?")) {
+      event.preventDefault();
+      event.stopPropagation();
+    } else {
+      dirty = false;
+      globalThis.removeEventListener("beforeunload", onBeforeUnload);
+    }
+  };
   panel.addEventListener("input", markDirty);
+  panel.addEventListener("click", onEditorNavigation, true);
+  globalThis.addEventListener("beforeunload", onBeforeUnload);
   if (!canEdit) {
     save.hidden = true;
     status.textContent = "Режим просмотра · редактировать может владелец, мастер или владелец кампании";
@@ -568,6 +586,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
           name: nameValue, concept: conceptValue, data: draft, expectedVersion: character.version
         });
         dirty = false;
+        globalThis.removeEventListener("beforeunload", onBeforeUnload);
         status.textContent = `Сохранено · версия ${character.version}`;
         notice(panel, "Персонаж сохранён.", "success");
       }

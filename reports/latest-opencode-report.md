@@ -118,13 +118,31 @@ ROLLBACK
 |---|---|
 | Миграция 0009 на локальном Supabase | PASS |
 | GE-014 read-only privilege audit | PASS |
-| Полный SQL regression suite после 0009 | NOT RUN |
+| Полный SQL regression suite после 0009 | PASS — `All database tests passed.` |
 | Повтор критических GE-013 JWT-сценариев после 0009 | NOT RUN |
 | Полная PostgREST проверка | NOT RUN |
 | Remote/production Supabase | NOT RUN |
 | Независимый security audit | NOT RUN |
 
-Следующий шаг — выполнить существующий SQL regression suite без reset базы. После него повторить критические Auth/RPC/RLS сценарии GE-013: signup/profile trigger, создание кампании, invitation redemption, чтение профилей/кампаний/settings и отрицательные проверки полномочий игрока.
+SQL regression suite после 0009 успешно завершён на отдельном PostgreSQL 16.10 (`127.0.0.1:55432`, тестовая БД `gurps_easy_test`). Следующий шаг — повторить критические Auth/RPC/RLS сценарии GE-013 через JWT на локальном Supabase (`127.0.0.1:54322`).
+
+### Полный SQL regression suite после 0009
+
+Первоначальная попытка запуска не дошла до тестов: отдельный PostgreSQL на порту 55432 был остановлен (Connection refused). Каталог данных не изменялся. Пользователь штатно запустил сервер командой dev-db.ps1 start; статус подтвердил Server is running, а подключение psql вернуло PostgreSQL 16.10.
+
+Повторный запуск:
+
+```powershell
+.\supabase\tests\run-tests.ps1
+```
+
+Подтверждённый пользователем результат:
+
+```text
+All database tests passed.
+```
+
+**Полный SQL regression suite после применения миграции 0009: PASS.** Runner использовал отдельную тестовую БД gurps_easy_test на порту 55432; это не локальная Supabase DB на 54322 и не защищённая gurps_easy_dev. Успех подтверждает прохождение набора SQL-тестов runner, но не заменяет JWT/RLS/PostgREST проверки через HTTP.
 
 ## 6. Ограничения
 
@@ -144,4 +162,4 @@ ROLLBACK
 - `main` не изменялась.
 - Force push и переписывание истории не использовались.
 
-**Итог GE-014: PASS для read-only privilege audit на локальном Supabase после применения миграции 0009. SQL regression suite и повторные JWT/RLS проверки остаются следующими отдельными шагами.**
+**Итог GE-014: PASS для read-only privilege audit на локальном Supabase после применения миграции 0009. Повторные JWT/RLS проверки остаются следующим отдельным шагом.**

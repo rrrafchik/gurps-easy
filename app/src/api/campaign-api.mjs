@@ -1,0 +1,122 @@
+function firstRow(value) {
+  return Array.isArray(value) ? value[0] ?? null : value;
+}
+
+function requireId(value, label) {
+  if (typeof value !== "string" || !value.trim()) throw new TypeError(`Не указан ${label}.`);
+  return encodeURIComponent(value);
+}
+
+export function createCampaignApi(http, session) {
+  const run = request => session.requestWithAuth(request);
+  const rpc = (name, body) => run(() => http.post(`/rest/v1/rpc/${name}`, body));
+
+  return Object.freeze({
+    async list({ includeArchived = false } = {}) {
+      const archived = includeArchived ? "" : "&archived_at=is.null";
+      return run(() => http.get(
+        `/rest/v1/campaigns?select=id,owner_id,title,summary,description,status,created_at,updated_at,archived_at&order=updated_at.desc${archived}`
+      ));
+    },
+
+    async create({ title, summary = "", description = "" } = {}) {
+      const cleanTitle = String(title ?? "").trim();
+      if (!cleanTitle || cleanTitle.length > 120) throw new TypeError("Название кампании должно содержать от 1 до 120 символов.");
+      if (String(summary).length > 280) throw new TypeError("Краткое описание не должно превышать 280 символов.");
+      if (String(description).length > 10000) throw new TypeError("Описание не должно превышать 10 000 символов.");
+      return firstRow(await rpc("create_campaign", {
+        p_title: cleanTitle,
+        p_summary: String(summary).trim() || null,
+        p_description: String(description).trim() || null
+      }));
+    },
+
+    async get(campaignId) {
+      const id = requireId(campaignId, "идентификатор кампании");
+      const rows = await run(() => http.get(
+        `/rest/v1/campaigns?id=eq.${id}&select=id,owner_id,title,summary,description,status,created_at,updated_at,archived_at`
+      ));
+      return firstRow(rows);
+    },
+
+    async update(campaignId, { title, summary, description } = {}) {
+      const id = requireId(campaignId, "идентификатор кампании");
+      const patch = {};
+      if (title !== undefined) {
+        patch.title = String(title).trim();
+        if (!patch.title || patch.title.length > 120) throw new TypeError("Название кампании должно содержать от 1 до 120 символов.");
+      }
+      if (summary !== undefined) {
+        patch.summary = String(summary).trim() || null;
+        if (patch.summary?.length > 280) throw new TypeError("Краткое описание не должно превышать 280 символов.");
+      }
+      if (description !== undefined) {
+        patch.description = String(description).trim() || null;
+        if (patch.description?.length > 10000) throw new TypeError("Описание не должно превышать 10 000 символов.");
+      }
+      if (!Object.keys(patch).length) throw new TypeError("Нет полей для изменения.");
+      return firstRow(await run(() => http.patch(
+        `/rest/v1/campaigns?id=eq.${id}`, patch,
+        { headers: { Prefer: "return=representation" } }
+      )));
+    },
+
+    async archive(campaignId) {
+      return rpc("archive_campaign", { p_campaign_id: requireId(campaignId, "идентификатор кампании").replaceAll("%2F", "/") });
+    },
+
+    async listMembers(campaignId) {
+      const id = requireId(campaignId, "идентификатор кампании");
+      const members = await run(() => http.get(
+        `/rest/v1/campaign_members?campaign_id=eq.${id}&removed_at=is.null&select=campaign_id,user_id,role,joined_at,invited_by&order=joined_at.asc`
+      ));
+      if (!members?.length) return [];
+      const userIds = [...new Set(members.map(member => member.user_id))];
+      const inFilter = userIds.map(value => `"${value}"`).join(",");
+      const profiles = await run(() => http.get(
+        `/rest/v1/profiles?id=in.(${inFilter})&select=id,display_name,avatar_path`
+      ));
+      const byId = new Map((profiles || []).map(profile => [profile.id, profile]));
+      return members.map(member => ({ ...member, profile: byId.get(member.user_id) || null }));
+    },
+
+    async changeMemberRole(campaignId, userId, role) {
+      if (!["gm", "player"].includes(role)) throw new TypeError("Недопустимая роль участника.");
+      return rpc("change_member_role", {
+        p_campaign_id: campaignId, p_user_id: userId, p_role: role
+      });
+    },
+
+    async removeMember(campaignId, userId) {
+      return rpc("remove_campaign_member", { p_campaign_id: campaignId, p_user_id: userId });
+    },
+
+    async listInvitations(campaignId) {
+      const id = requireId(campaignId, "идентификатор кампании");
+      return run(() => http.get(
+        `/rest/v1/campaign_invitations?campaign_id=eq.${id}&select=id,campaign_id,created_by,role,expires_at,max_uses,used_count,revoked_at,created_at&order=created_at.desc`
+      ));
+    },
+
+    async createInvitation(campaignId, { role = "player", expiresIn = "7 days", maxUses = 1 } = {}) {
+      if (!["gm", "player"].includes(role)) throw new TypeError("Недопустимая роль приглашения.");
+      if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 1000) throw new TypeError("Количество использований должно быть от 1 до 1000.");
+      if (!["1 day", "7 days", "30 days"].includes(expiresIn)) throw new TypeError("Недопустимый срок действия приглашения.");
+      return rpc("create_campaign_invitation", {
+        p_campaign_id: campaignId, p_role: role, p_expires_in: expiresIn, p_max_uses: maxUses
+      });
+    },
+
+    async revokeInvitation(invitationId) {
+      return rpc("revoke_campaign_invitation", { p_invitation_id: invitationId });
+    },
+
+    async redeemInvitation(code) {
+      const normalized = String(code ?? "").toUpperCase().replace(/[\s-]/g, "");
+      if (!/^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{10}$/.test(normalized)) {
+        throw new TypeError("Введите код из 10 символов.");
+      }
+      return rpc("redeem_campaign_invitation", { p_code: normalized });
+    }
+  });
+}

@@ -25,12 +25,14 @@ create table if not exists auth.users (
   created_at timestamptz not null default now()
 );
 
+-- В тестах request.jwt.claims намеренно сбрасывается в пустую строку.
+-- NULLIF должен обработать это так же, как отсутствие JWT claims в Supabase.
 create or replace function auth.uid()
 returns uuid
 language sql
 stable
 as $$
-  select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid;
+  select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid;
 $$;
 
 create or replace function auth.role()
@@ -38,7 +40,7 @@ returns text
 language sql
 stable
 as $$
-  select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'role', '');
+  select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '');
 $$;
 
 grant usage on schema auth to anon, authenticated, service_role;

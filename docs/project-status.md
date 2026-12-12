@@ -20,7 +20,7 @@
 | Legacy v1 | `audit_required` | Каталог `legacy/` и отчёты GE-001/GE-002; отчёты заявляют 126/126 тестов, но текущий прогон здесь не выполнялся | Независимо сверить файлы и регрессионные тесты |
 | Структура репозитория | `partially_implemented` | `legacy/`, `supabase/`, `docs/`, `reports/` существуют; приложение v2 и CI в проверенном контексте не подтверждены | Повторно проверить дерево и завершить структуру по фактической необходимости |
 | Архитектура и ADR | `audit_required` | `docs/architecture/`, `docs/adr/`; API и тестовая стратегия имеют статус draft | Сопоставить документы с полным ТЗ и фактическим кодом |
-| PostgreSQL schema | `tested` | Миграции 0001–0009 применены к локальной Supabase DB; GE-014 read-only privilege audit прошёл после 0009 | Запустить полный SQL regression suite после 0009 |
+| PostgreSQL schema | `tested` | Миграции 0001–0009 применены к локальной Supabase DB; GE-014 read-only privilege audit прошёл; полный `supabase/tests/run-tests.ps1` после 0009 завершился `All database tests passed.` на отдельной тестовой БД | Повторить критические GE-013 JWT/RPC сценарии после 0009 |
 | SQL-функции и RPC | `partially_implemented` | GE-010/GE-011 SQL suite ранее проходил; GE-014 подтвердил EXECUTE allowlists по каталогам. Повторные функциональные JWT/RPC тесты после 0009 ещё не выполнены | Повторить критические GE-013 JWT/RPC сценарии |
 | RLS и права | `partially_implemented` | GE-014 PASS: эффективные grants, default privileges, RLS enabled, column allowlists и SECURITY DEFINER/search_path проверены на локальной БД. Полная JWT/RLS матрица не проверена | Повторить GE-013 JWT сценарии и расширить permission matrix |
 | Supabase CLI / локальный стек | `tested` | Локальный stack запущен; проект Not linked; локальные URL подтверждены; миграция 0009 применена к 127.0.0.1:54322 | Сохранить воспроизводимость запуска; remote/production не проверялись |
@@ -49,8 +49,7 @@
 
 ## Очередь работ
 
-1. Запустить существующий полный SQL regression suite после применения 0009; не выполнять reset базы.
-2. Повторить критические GE-013 JWT-сценарии: signup/profile trigger, campaign RPC, invitation redemption, profile/campaign/settings reads and updates, отказ запрещённых действий.
+1. Повторить критические GE-013 JWT-сценарии: signup/profile trigger, campaign RPC, invitation redemption, profile/campaign/settings reads and updates, отказ запрещённых действий.
 3. Завершить оставшиеся проверки PostgREST: anon business RPC, внутренние app helpers и отсутствие доступа к `token_hash`.
 4. Дополнить RLS матрицу для settings, audit log и owner/GM/player полномочий.
 5. Проверить rate limiting и защиту приглашений от перебора.
@@ -63,6 +62,6 @@
 
 - GE-014 миграция и read-only audit выполнены на локальном Supabase пользователем; ассистент не запускал команды на локальном компьютере.
 - GE-014 audit проверяет эффективные ACL и метаданные безопасности, но не заменяет реальные JWT/RPC/PostgREST тесты.
-- SQL regression suite после 0009 и повторные JWT/RLS сценарии ещё не запускались.
+- Полный SQL regression suite после 0009: PASS (`All database tests passed.`). Повторные JWT/RLS сценарии после 0009 ещё не запускались.
 - Remote/production Supabase, browser/UI, Storage, Realtime, production load и независимый аудит не проверялись.
 - Оригинал ТЗ v2.0 остаётся первичным источником требований.

@@ -17,7 +17,8 @@
 - Выдача роли GM в приглашении доступна только роли с campaign.roles.manage; GM может приглашать игроков, но не других мастеров. Это соответствует миграциям 0004_seed_permissions.sql и 0008_invitation_role_permissions.sql.
 - Улучшены перенос длинных имён/кодов и поведение панели действий на мобильном экране.
 - Добавлена поддержка prefers-reduced-motion.
-- Добавлен unit test для permission RPC и исправлен тестовый mock для boolean-ответа.\n- Добавлен GitHub Actions workflow для автоматической проверки синтаксиса и unit tests на Node.js 22.
+- Добавлен unit test для permission RPC и исправлен тестовый mock для boolean-ответа.
+- Добавлен GitHub Actions workflow для автоматической проверки синтаксиса и unit tests на Node.js 22.
 
 ## Источники ролевой модели
 
@@ -38,7 +39,8 @@ UI только отражает разрешения; серверная про
 | Проверка | Статус |
 |---|---|
 | Анализ SQL permission matrix | PASS, миграции просмотрены |
-| Изменения опубликованы в development | PASS |\n| GitHub Actions workflow | PASS, run 49004783584 |
+| Изменения опубликованы в development | PASS |
+| GitHub Actions workflow | PASS, run 49004783584 |
 | GitHub compare / перечень изменённых файлов | PASS |
 | JS unit tests | PASS, 36/36 в GitHub Actions run 49004783584 |
 | node --check | PASS для всех app/src и app/tests *.mjs в GitHub Actions |

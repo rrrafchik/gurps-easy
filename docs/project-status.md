@@ -12,15 +12,13 @@
 | Legacy v1 | `audit_required` | Исходники сохранены и заморожены; независимый аудит не выполнен | Отдельный аудит при необходимости |
 | Архитектура и ADR | `implemented` | Supabase + PostgreSQL, нативный JS/fetch; GE-015.1 сверена с миграциями | Поддерживать синхронность |
 | PostgreSQL schema | `tested` | Миграции 0001–0009; GE-014 ACL audit PASS; SQL regression runner сообщил PASS на отдельной тестовой БД | Сохранять regression coverage |
-| SQL-функции/RPC | `partially_implemented` | Функции реализованы; GE-013 проверил ограниченный набор сценариев | Проверять контракты по мере UI-интеграции |
+| SQL-функции/RPC | `partially_implemented` | Функции кампаний/участников/приглашений существуют; GE-013 проверил ограниченный набор сценариев | GE-015.4 local Supabase smoke tests |
 | RLS и права | `tested` | Ограниченные GE-013 JWT-сценарии и GE-014 ACL audit PASS; не полный security audit | Не присваивать `audited` |
-| Supabase local | `tested` | Локальный stack и PostgreSQL 17.12 запускались; миграции 0001–0009 синхронизированы | Только адресные smoke tests |
-| Supabase Auth backend | `tested` | Ограниченные signup/login/current user/refresh/logout сценарии проверены в GE-013 | Повторить интеграционные сценарии с новым клиентом |
-| PostgREST | `partially_implemented` | Часть endpoint подтверждена; полная поверхность не проверена | GE-015.4 |
-| Frontend foundation | `tested` | GE-015.2: 14/14 unit tests и 3 syntax checks PASS в локальной Windows рабочей копии | Не повторять без изменений |
-| Auth API/session/profile | `implemented` | Начальная реализация GE-015.3 опубликована; новые тесты ещё не запускались локально | Unit tests и Supabase smoke tests |
-| Auth/profile UI | `implemented` | Формы входа/регистрации/recovery, профиль, выход добавлены; браузерная проверка не выполнена | Локальный запуск и проверка |
-| Кампании/участники/приглашения UI | `not_started` | Только маршруты-заглушки | GE-015.4 |
+| Supabase local | `tested` | Локальный stack и PostgreSQL 17.12 запускались; миграции 0001–0009 синхронизированы | Адресные smoke tests |
+| Supabase Auth backend | `tested` | Ограниченные signup/login/current user/refresh/logout сценарии GE-013 | Регрессионно проверять при изменениях |
+| Frontend foundation | `tested` | GE-015.2: 14/14 unit tests и 3 syntax checks; GE-015.3: 30/30 unit tests и 4 syntax checks PASS | Не повторять без изменений |
+| Auth/session/profile UI | `partially_tested` | Пользователь подтвердил регистрацию, вход и открытие/редактирование профиля в браузере; recovery callback и multi-tab logout не реализованы | Отдельно закрыть recovery flow при необходимости |
+| Campaign/member/invitation API and UI | `implemented_pending_local_tests` | GE-015.4 клиентский API и экраны опубликованы; новые unit tests добавлены, но локально ещё не запускались; Supabase RPC/PostgREST smoke tests не выполнены | Pull, unit tests, локальный smoke test |
 | Персонажи и GURPS 4e engine | `not_started` | Игровые механики не реализованы | После базовых модулей |
 | Storage / Realtime / Edge Functions | `not_started` | Отключены в локальном config | Только при появлении требований |
 | CI | `not_started` | Workflow CI отсутствует | Отдельная задача |
@@ -35,19 +33,19 @@
 4. RLS/ACL/SQL — граница безопасности; скрытие элементов интерфейса не заменяет проверку прав.
 5. Refresh token в localStorage — осознанный текущий компромисс с XSS-риском. Не хранить там access token; применять textContent для пользовательских данных и не выводить токены в логи.
 6. Независимый security audit не выполнен; статус `audited` не присваивался.
+7. Изменения схемы — только append-only миграции. GE-015.4 не добавляет миграций и использует существующие RPC/таблицы.
 
 ## Очередь работ
 
-1. Закрыть GE-015.3: unit tests, локальный Supabase Auth smoke tests и браузерная проверка.
-2. GE-015.4: кампании, участники, приглашения и адресные API tests.
-3. GE-015.5: UX/accessibility hardening и browser tests.
-4. CI, self-hosting и backup/restore — отдельными задачами.
-5. Игровые модули GURPS 4e — отдельный чистый rules engine с проверяемыми источниками правил.
+1. Закрыть GE-015.4: локальные unit tests, реальные Supabase RPC/PostgREST сценарии и браузерные проверки с двумя пользователями.
+2. GE-015.5: UX/accessibility hardening и browser tests.
+3. CI, self-hosting и backup/restore — отдельными задачами.
+4. Игровые модули GURPS 4e — отдельный чистый rules engine с проверяемыми источниками правил.
 
 ## Что пока не подтверждено
 
-- Новые GE-015.3 unit tests не запускались в локальной рабочей копии.
-- Браузерные сценарии и фактическая интеграция с локальным Supabase для нового Auth UI не проверялись.
-- Password recovery email и callback/new-password screen не реализованы полностью.
-- Полная PostgREST/RPC поверхность, rate limiting, production, load tests, Storage, Realtime и независимый аудит не проверены.
+- GE-015.4 unit tests и syntax checks не запускались в локальной Windows рабочей копии после публикации.
+- Полный пользовательский цикл кампании (создание, приглашение, вступление, роли, удаление, архивирование) не проверен на локальном Supabase.
+- Browser checks GE-015.4 не выполнены.
+- Полная PostgREST/RPC поверхность, rate limiting, production HTTPS/redirects, нагрузка и независимый аудит не проверены.
 - Исходное ТЗ v2.0 — историческая база требований; актуальные решения фиксируются в ADR и текущих рабочих документах.

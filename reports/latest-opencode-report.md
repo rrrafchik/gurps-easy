@@ -1,85 +1,73 @@
-# GE-015.3 — начальная реализация Auth, сессии и профиля
+# GE-015.4 — кампании, участники и приглашения
 
-**Статус:** код и unit tests добавлены в `development`; локальные тесты и Supabase/browser smoke tests ожидают запуска в рабочей копии пользователя. Не является независимым аудитом.
+**Статус:** начальный вертикальный срез API и UI опубликован в `development`. Автоматические тесты добавлены, но локально не запускались; Supabase RPC/PostgREST и браузерные smoke tests ожидают проверки в рабочей копии. Не является независимым аудитом.
 
 ## Исходное состояние
 
 - Репозиторий: `rrrafchik/gurps-easy`
 - Ветка: `development`
-- Исходный HEAD: `8762c37b33d0a262f4a9e8805b0f1f5eb6ce9921`
-- База: GE-015.2 foundation, 14/14 локальных unit tests и syntax checks подтверждены пользователем.
-- Миграции БД не менялись; схема Auth/profile и ACL сверялись с опубликованными миграциями 0001–0003 и 0009.
+- Исходный HEAD: `1cd59ef188230be64e1e565d2b468ac3878e6c6a`
+- Предыдущий результат GE-015.3: пользователь подтвердил регистрацию, вход, открытие профиля и работу элементов интерфейса; 30/30 unit tests и четыре syntax checks прошли локально.
+- Существующие миграции: 0001–0009. Новые миграции не создавались.
+- Контракты сверены с `docs/api/README.md`, ADR-0004/0005 и SQL-функциями в миграциях 0001–0009.
 
 ## Реализовано
 
-1. Auth API: signup, password login, refresh, logout, current user, recover password, update password.
-2. Session manager: access token в памяти; refresh token в localStorage; восстановление через refresh при запуске.
-3. Single-flight refresh: конкурентные refresh используют один promise; повторный запрос со старым refresh token после ротации не выполняется.
-4. Защищённые запросы: HTTP 401 вызывает один refresh и максимум один повтор исходного запроса.
-5. Сетевые ошибки refresh не удаляют сохранённый refresh token; недействительный refresh token очищает сессию.
-6. Logout очищает локальную сессию даже при ошибке серверного запроса.
-7. Profile API: фильтрация по id текущего пользователя; PATCH только display_name, locale, avatar_path.
-8. UI: формы входа, регистрации, восстановления пароля, профиль и выход; пользовательские значения выводятся через DOM textContent.
-9. Документация статуса и frontend architecture синхронизирована с опубликованным кодом.
+1. `createCampaignApi` — единый клиентский модуль для кампаний, участников и приглашений.
+2. Список активных кампаний — PostgREST с фильтром `archived_at=is.null`, сортировка по `updated_at.desc`.
+3. Создание кампании — RPC `create_campaign`; локальная валидация названия (1–120), summary (до 280), description (до 10 000).
+4. Чтение и редактирование описательных полей кампании — только `title`, `summary`, `description`; ACL/RLS остаются серверной границей.
+5. Архивирование — RPC `archive_campaign`, физическое удаление не предоставляется.
+6. Список участников — запрос активных `campaign_members`, затем отдельный запрос только безопасных полей профилей `id,display_name,avatar_path`; relationship embedding не предполагается.
+7. Смена роли и удаление — RPC `change_member_role` и `remove_campaign_member`; клиент не может назначить роль owner.
+8. Создание приглашения — RPC `create_campaign_invitation`, роли player/gm, сроки 1/7/30 дней, max uses 1–1000.
+9. Список приглашений читает только безопасные колонки; `token_hash` не выбирается.
+10. Отзыв и погашение приглашений — RPC `revoke_campaign_invitation` и `redeem_campaign_invitation`; ввод кода нормализуется и проверяется на длину/алфавит.
+11. UI: список кампаний, создание, просмотр/редактирование/архивирование, список участников, изменение ролей, удаление, создание/просмотр/отзыв приглашений, вступление по коду.
+12. Навигация после входа расширена пунктами «Кампании», «Создать», «Вступить», «Профиль».
 
 ## Изменённые и добавленные файлы
 
-- `README.md`
-- `app/README.md`
-- `app/index.html`
+- `app/src/api/campaign-api.mjs` (новый)
+- `app/tests/campaign-api.test.mjs` (новый)
 - `app/src/main.mjs`
-- `app/src/api/auth-api.mjs` (новый)
-- `app/src/api/profile-api.mjs` (новый/обновлённый)
-- `app/src/auth/session-manager.mjs` (новый)
 - `app/src/styles/layout.css`
-- `app/tests/auth-api.test.mjs` (новый)
-- `app/tests/session-manager.test.mjs` (новый)
-- `app/tests/profile-api.test.mjs` (новый/обновлённый)
+- `docs/api/README.md`
 - `docs/project-status.md`
-- `docs/architecture/GE-015-frontend-architecture.md`
 - `reports/latest-opencode-report.md`
 
-## Проверки
+## Проверки и точные статусы
 
 | Проверка | Команда/источник | Результат |
 |---|---|---|
-| HEAD перед изменениями | GitHub branch API | PASS, `8762c37b33d0a262f4a9e8805b0f1f5eb6ce9921` |
-| Auth endpoints и формы payload | чтение исходников клиента/миграций | сверено на уровне контракта; runtime не проверен |
-| Profile allowlist | миграция 0009 | PASS на уровне исходников: display_name, locale, avatar_path |
-| Unit tests GE-015.3 | `node --test app/tests/*.test.mjs` | NOT RUN локально — требуется запуск пользователем |
-| Syntax checks | `node --check` для main/auth/profile/session | NOT RUN локально |
-| Browser UI | ручная проверка в браузере | NOT RUN |
-| Supabase Auth smoke tests | локальный Supabase | NOT RUN; требуется пользовательская локальная среда |
+| Исходный HEAD | GitHub branch API | PASS, `1cd59ef188230be64e1e565d2b468ac3878e6c6a` |
+| Сверка API/RPC контрактов | API draft + ADR-0004/0005 + миграции 0001–0009 | сверено по исходникам; runtime не проверен |
+| Клиентские unit tests | `node --test app/tests/*.test.mjs` | NOT RUN локально — требуется запуск в Windows рабочей копии |
+| Syntax checks | `node --check app/src/main.mjs` и `node --check app/src/api/campaign-api.mjs` | NOT RUN локально |
+| Supabase RPC/PostgREST | локальный Supabase | NOT RUN |
+| Browser smoke test | локальный браузер | NOT RUN для GE-015.4 |
+| DB migrations | не требуются | не запускались; схема не менялась |
 
-## Команды локальной проверки
+## Ограничения и известные моменты
 
-Из корня репозитория после `git pull --ff-only origin development`:
+- UI намеренно не считает скрытие кнопок механизмом безопасности: серверные RLS/ACL/RPC остаются окончательной проверкой. Некоторые действия могут быть показаны роли без права и получить отказ сервера; дальнейшая UX-полировка может скрыть их по роли после чтения членства.
+- Передача владения существует на SQL-уровне, но экран передачи владения не входит в текущий срез.
+- Пагинация длинных списков пока не добавлена; для начальной группы это приемлемо, но требуется до масштабирования.
+- Вступление по коду проверяет формат на клиенте, окончательная валидация и атомарное погашение выполняются SQL-функцией.
+- Нужна проверка реального JSON-формата composite/table-returning RPC в локальном Supabase.
+- Не выполнены независимый security review, production/load tests и проверка rate limiting.
 
-```powershell
-node --test app/tests/*.test.mjs
-node --check app/src/main.mjs
-node --check app/src/api/auth-api.mjs
-node --check app/src/api/profile-api.mjs
-node --check app/src/auth/session-manager.mjs
-```
+## Критерии завершения
 
-Запуск интерфейса (если конфигурация уже создана):
+- [ ] Локальный полный JS suite и syntax checks проходят.
+- [ ] Два пользователя: создание кампании и приглашения, вступление второго пользователя.
+- [ ] Проверка ролей owner/GM/player и отказов неавторизованным действиям.
+- [ ] Удаление участника, отзыв и повторное/просроченное приглашение.
+- [ ] Архивирование и отсутствие кампании в активном списке.
 
-```powershell
-py -m http.server 5173 --directory app
-``
+## Результат публикации
 
-## Ограничения и риски
-
-- Refresh token в localStorage доступен JavaScript и подвержен краже при XSS; это текущий архитектурный компромисс.
-- Password recovery email зависит от SMTP/email provider и redirect allowlist конкретного Supabase deployment.
-- Callback-экран установки нового пароля ещё не реализован; сейчас есть только запрос письма и API update password.
-- Не реализована синхронизация logout между вкладками.
-- Новый Auth UI не проверен в реальном браузере или локальном Supabase.
-- Успешный signup может вернуть сессию или только пользователя — UI учитывает оба варианта, но оба сценария должны быть проверены на локальном Supabase.
-
-## Результат
-
-Начальный вертикальный срез GE-015.3 опубликован в `development`. Задача не считается завершённой до прохождения новых unit tests, локальных Auth smoke tests и браузерной проверки.
-
-**Исходный commit:** `8762c37b33d0a262f4a9e8805b0f1f5eb6ce9921`.
+- Коммит: `a5b24eb253055a75921a868f2e81c753cacf815c`
+- Предыдущий HEAD: `1cd59ef188230be64e1e565d2b468ac3878e6c6a`
+- Push в `development`: PASS, обновление ref с проверкой ожидаемого SHA.
+- Изменения опубликованы обычным fast-forward commit; `main` не затронута.

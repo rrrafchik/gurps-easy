@@ -98,3 +98,36 @@ test("requires a base URL and public API key", () => {
   assert.throws(() => createHttpClient({ baseUrl: "", apiKey: "key" }), TypeError);
   assert.throws(() => createHttpClient({ baseUrl: "http://localhost", apiKey: "" }), TypeError);
 });
+
+test("normalizes request timeout", async () => {
+  const client = createHttpClient({
+    baseUrl: "http://localhost:54321",
+    apiKey: "public-key",
+    timeoutMs: 5,
+    fetchImpl: (_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+    })
+  });
+  await assert.rejects(client.get("/slow"), error => {
+    assert.equal(error.code, "TIMEOUT");
+    return true;
+  });
+});
+
+test("supports caller cancellation", async () => {
+  const controller = new AbortController();
+  const client = createHttpClient({
+    baseUrl: "http://localhost:54321",
+    apiKey: "public-key",
+    timeoutMs: 0,
+    fetchImpl: (_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+    })
+  });
+  const pending = client.get("/cancel", { signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pending, error => {
+    assert.equal(error.code, "REQUEST_ABORTED");
+    return true;
+  });
+});

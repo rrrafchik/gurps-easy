@@ -19,6 +19,9 @@ pnpm-debug.log*
 *.temp
 *.bak
 
+# Local Supabase CLI state
+supabase/.branches/
+
 # Local environment and editor files
 .env
 .env.*

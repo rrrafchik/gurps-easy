@@ -17,3 +17,24 @@
   .member-row { align-items: flex-start; flex-direction: column; }
   .member-row .home-actions { width: 100%; }
 }
+
+/* GE-015.5 interaction and responsive hardening */
+.form-feedback:empty { display: none; }
+.form-feedback { margin: 0 0 16px; }
+.form-feedback .form-notice { margin: 0; }
+.form-notice { padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; }
+.notice-error { color: #ffd2cc; border-color: #9c5148; background: rgba(130, 45, 36, .18); }
+.notice-success { color: #d7f4df; border-color: #477b57; background: rgba(39, 110, 63, .16); }
+button:disabled { cursor: wait; opacity: .65; }
+.member-row > * { min-width: 0; overflow-wrap: anywhere; }
+.home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.home-actions > * { max-width: 100%; }
+.invitation-code-value { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .member-row .home-actions { display: grid; grid-template-columns: 1fr; }
+  .member-row .home-actions > * { width: 100%; }
+  .invitation-code-value { letter-spacing: .06em; padding: 14px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

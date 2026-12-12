@@ -199,24 +199,33 @@ async function renderCampaignDetail(id) {
     const links = el("div", "home-actions");
     links.append(link(`/campaigns/${id}/members`, "Участники"), link(`/campaigns/${id}/invitations`, "Приглашения"));
     panel.append(links);
-    const form = el("form", "auth-form");
-    const title = field(form, "title", "Название", { value: campaign.title, maxLength: 120 });
-    const summary = field(form, "summary", "Краткое описание", { value: campaign.summary || "", required: false, maxLength: 280 });
-    const description = field(form, "description", "Описание", { value: campaign.description || "", required: false, maxLength: 10000, rows: 5 });
-    const save = button("Сохранить изменения"); form.append(save); panel.append(form);
-    form.addEventListener("submit", async event => {
-      event.preventDefault(); save.disabled = true;
-      try { await campaignApi.update(id, { title: title.value, summary: summary.value, description: description.value }); notice(panel, "Кампания сохранена.", "success"); panel.querySelector("h1").textContent = title.value.trim(); }
-      catch (error) { notice(panel, errorText(error), "error"); }
-      finally { save.disabled = false; }
-    });
-    const archive = el("button", "button button-secondary", "Архивировать кампанию"); archive.type = "button"; panel.append(archive);
-    archive.addEventListener("click", async () => {
-      if (!globalThis.confirm("Архивировать кампанию? Она исчезнет из активного списка.")) return;
-      archive.disabled = true;
-      try { await campaignApi.archive(id); router.navigate("/"); }
-      catch (error) { notice(panel, errorText(error), "error"); archive.disabled = false; }
-    });
+    const userId = session.getUser()?.id;
+    const [canEdit, canArchive] = await Promise.all([
+      campaignApi.hasPermission(id, userId, "campaign.edit"),
+      campaignApi.hasPermission(id, userId, "campaign.archive")
+    ]);
+    if (canEdit) {
+      const form = el("form", "auth-form");
+      const title = field(form, "title", "Название", { value: campaign.title, maxLength: 120 });
+      const summary = field(form, "summary", "Краткое описание", { value: campaign.summary || "", required: false, maxLength: 280 });
+      const description = field(form, "description", "Описание", { value: campaign.description || "", required: false, maxLength: 10000, rows: 5 });
+      const save = button("Сохранить изменения"); form.append(save); panel.append(form);
+      form.addEventListener("submit", async event => {
+        event.preventDefault(); save.disabled = true;
+        try { await campaignApi.update(id, { title: title.value, summary: summary.value, description: description.value }); notice(panel, "Кампания сохранена.", "success"); panel.querySelector("h1").textContent = title.value.trim(); }
+        catch (error) { notice(panel, errorText(error), "error"); }
+        finally { save.disabled = false; }
+      });
+    }
+    if (canArchive) {
+      const archive = el("button", "button button-secondary", "Архивировать кампанию"); archive.type = "button"; panel.append(archive);
+      archive.addEventListener("click", async () => {
+        if (!globalThis.confirm("Архивировать кампанию? Она исчезнет из активного списка.")) return;
+        archive.disabled = true;
+        try { await campaignApi.archive(id); router.navigate("/"); }
+        catch (error) { notice(panel, errorText(error), "error"); archive.disabled = false; }
+      });
+    }
   } catch (error) { panel.lastChild.textContent = errorText(error); }
 }
 async function renderMembers(id) {
@@ -259,25 +268,35 @@ async function renderMembers(id) {
 async function renderInvitations(id) {
   const panel = card("Приглашения", "Создайте код и передайте его игроку. Полный код показывается только один раз.");
   panel.append(link(`/campaigns/${id}`, "← К кампании"));
-  const form = el("form", "auth-form");
-  const role = selectField(form, "role", "Роль", [["player", "Игрок"], ["gm", "Мастер"]]);
-  const expires = selectField(form, "expires", "Срок действия", [["1 day", "1 день"], ["7 days", "7 дней"], ["30 days", "30 дней"]]);
-  const maxUses = field(form, "maxUses", "Количество использований", { type: "number", value: "1" }); maxUses.min = "1"; maxUses.max = "1000";
-  const submit = button("Создать приглашение"); form.append(submit); panel.append(form);
-  const codeBox = el("div", "invitation-code"); panel.append(codeBox);
-  const list = el("div", "campaign-list"); list.append(el("p", "loading-state", "Загружаем приглашения…")); panel.append(list); root.replaceChildren(panel);
-  form.addEventListener("submit", async event => {
-    event.preventDefault(); submit.disabled = true; codeBox.replaceChildren();
-    try {
-      const result = await campaignApi.createInvitation(id, { role: role.value, expiresIn: expires.value, maxUses: Number(maxUses.value) });
-      const row = Array.isArray(result) ? result[0] : result;
-      codeBox.append(el("p", "lead", "Скопируйте код и отправьте участникам:"), el("code", "invitation-code-value", row.code));
-      const copy = el("button", "button button-secondary", "Копировать код"); copy.type = "button";
-      copy.addEventListener("click", async () => { await navigator.clipboard.writeText(row.code); copy.textContent = "Скопировано"; });
-      codeBox.append(copy); await loadList();
-    } catch (error) { notice(panel, errorText(error), "error"); }
-    finally { submit.disabled = false; }
-  });
+  const userId = session.getUser()?.id;
+  const [canCreate, canRevoke] = await Promise.all([
+    campaignApi.hasPermission(id, userId, "invitation.create"),
+    campaignApi.hasPermission(id, userId, "invitation.revoke")
+  ]);
+  const codeBox = el("div", "invitation-code");
+  if (canCreate) {
+    const form = el("form", "auth-form");
+    const role = selectField(form, "role", "Роль", [["player", "Игрок"], ["gm", "Мастер"]]);
+    const expires = selectField(form, "expires", "Срок действия", [["1 day", "1 день"], ["7 days", "7 дней"], ["30 days", "30 дней"]]);
+    const maxUses = field(form, "maxUses", "Количество использований", { type: "number", value: "1" }); maxUses.min = "1"; maxUses.max = "1000";
+    const submit = button("Создать приглашение"); form.append(submit); panel.append(form);
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); submit.disabled = true; codeBox.replaceChildren();
+      try {
+        const result = await campaignApi.createInvitation(id, { role: role.value, expiresIn: expires.value, maxUses: Number(maxUses.value) });
+        const row = Array.isArray(result) ? result[0] : result;
+        codeBox.append(el("p", "lead", "Скопируйте код и отправьте участникам:"), el("code", "invitation-code-value", row.code));
+        const copy = el("button", "button button-secondary", "Копировать код"); copy.type = "button";
+        copy.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(row.code); copy.textContent = "Скопировано"; }
+          catch { notice(panel, "Не удалось скопировать код. Выделите его и скопируйте вручную.", "error"); }
+        });
+        codeBox.append(copy); await loadList();
+      } catch (error) { notice(panel, errorText(error), "error"); }
+      finally { submit.disabled = false; }
+    });
+  }
+  const list = el("div", "campaign-list"); list.append(el("p", "loading-state", "Загружаем приглашения…")); panel.append(codeBox, list); root.replaceChildren(panel);
   async function loadList() {
     try {
       const items = await campaignApi.listInvitations(id); list.replaceChildren();
@@ -285,7 +304,7 @@ async function renderInvitations(id) {
         const row = el("article", "member-row");
         row.append(el("strong", "", item.role === "gm" ? "Мастер" : "Игрок"));
         row.append(el("span", "", `${item.used_count}/${item.max_uses} · до ${new Date(item.expires_at).toLocaleString("ru-RU")}`));
-        if (!item.revoked_at && item.used_count < item.max_uses && new Date(item.expires_at) > new Date()) {
+        if (canRevoke && !item.revoked_at && item.used_count < item.max_uses && new Date(item.expires_at) > new Date()) {
           const revoke = el("button", "button button-secondary", "Отозвать"); revoke.type = "button";
           revoke.addEventListener("click", async () => { revoke.disabled = true; try { await campaignApi.revokeInvitation(item.id); await loadList(); } catch (error) { notice(panel, errorText(error), "error"); revoke.disabled = false; } });
           row.append(revoke);

@@ -1,7 +1,8 @@
-# Конфигурация Supabase CLI для будущего локального стека.
-# Файл подготовлен заранее: локальный Supabase CLI в этом окружении не
-# использовался, поэтому значения не проверены практикой. Источник истины по
-# схеме — supabase/migrations, они уже проверяются на обычном PostgreSQL.
+# Конфигурация локального Supabase CLI.
+# Проверено с Supabase CLI 3.6.0 и PostgreSQL 17.12.
+# Локальная Analytics отключена: на Windows она требует отдельного доступа
+# к Docker Engine API по TCP 2375; для разработки схемы, Auth и REST API
+# Logflare/Vector не обязательны.
 
 project_id = "gurps-easy"
 
@@ -40,4 +41,7 @@ enable_confirmations = false
 enabled = false
 
 [realtime]
+enabled = false
+
+[analytics]
 enabled = false

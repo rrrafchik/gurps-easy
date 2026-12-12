@@ -1,170 +1,136 @@
-# GE-013 — Локальный Supabase, PostgREST, Auth и проверка RLS/RPC
+# GE-014 — Исправление эффективных прав Supabase и read-only аудит
 
 | Поле | Значение |
 |---|---|
-| ID задачи | `GE-013` |
-| Название | Runtime-проверка локального Supabase, Auth, PostgREST и отдельных сценариев RLS/RPC |
-| Дата | 2026-12-12 |
+| ID задачи | `GE-014` |
+| Название | Аудит и минимизация эффективных ACL для anon/authenticated |
+| Дата подготовки | 2026-12-12 |
 | Ветка | `development` |
-| Исходный HEAD перед обновлением | `2708f8cd737a319687629f3708c5055cab45bad7` |
-| Статус | `partial — обязательные проверки отдельных grants/RPC и полный security scope не закрыты` |
-| Результат GE-013.1 | PASS |
-| Результат GE-013.2 | PASS |
-| Результат GE-013.3 | PASS (smoke subset only) |
-| Результат GE-013.4 | PASS (проверенные операции Auth) |
-| Результат GE-013.5 | PASS (перечисленные сценарии; не полный набор из плана) |
-| Изменённые файлы этим отчётным коммитом | `reports/latest-opencode-report.md`, `docs/project-status.md` |
-| Проверка локально | Выполнена пользователем; ассистент не имеет доступа к локальному терминалу |
+| Исходный HEAD | `940c4f593ec56486568bf5b8405cc946f9f167c9` |
+| Статус | `implementation-published / runtime-pending` |
+| Предыдущий runtime результат | FAIL: `authenticated` имел избыточный DELETE на `public.profiles` |
+| Новая миграция | `supabase/migrations/0009_privilege_hardening.sql` |
+| Обновлённый аудит | `supabase/tests/ge014_effective_privileges.sql` |
+| Локальное применение | NOT RUN — требуется действие пользователя |
+| Независимый аудит | NOT RUN |
 
-## 1. Краткое резюме
+## 1. Резюме
 
-Пользователь проверил локальный Supabase stack и его HTTP API на локальной машине. Миграция 0008 была применена к локальной Supabase DB. PostgREST отвечал, два временных пользователя были зарегистрированы и аутентифицированы. Проверены получение текущего пользователя, обновление сессии, logout и отказ в повторном использовании отозванной сессии. Через реальные JWT проверены выбранные сценарии доступа к профилям, кампаниям, приглашениям и ролям.
+Первый запуск GE-014 на локальном Supabase прошёл проверки ролей, схем, EXECUTE grants и service_role, но остановился на проверке `public.profiles`:
 
-**GE-013 не объявляется полностью завершённой.** План GE-013 включает дополнительные проверки эффективных grants, внутренних функций схемы `app`, anon RPC, сокрытия `token_hash`, полного набора RLS-политик и полномочий GM/owner. Эти проверки в доступном журнале не подтверждены. Поэтому GE-013 остаётся `partial`, несмотря на успешное выполнение описанных ниже подэтапов.
+```text
+ERROR: GE-014 FAIL: authenticated has table DELETE on public.profiles
+```
 
-## 2. Предыдущие этапы
+Последующая read-only диагностика ACL установила, что избыточные права присутствовали не только на profiles, но на всех восьми таблицах приложения. Табличные ACL содержали широкие разрешения для `authenticated`; для большинства таблиц также присутствовал широкий INSERT.
 
-- GE-010/GE-011: предыдущий отчёт фиксирует успешный локальный SQL suite с итогом `All database tests passed.`; изменения включали тестовую JWT compatibility shim, миграцию 0008 и исправление privacy contract в тесте.
-- GE-012: предыдущая версия отчёта фиксирует успешный запуск `supabase/tests/concurrency.ps1` по подтверждению пользователя строкой `All concurrency tests passed.`. Полный консольный лог не сохранён; независимая проверка отдельных конкурентных сценариев не заявляется.
-- Статус `audited` не присваивался.
+Отдельная проверка `pg_default_acl` показала источник: для таблиц, создаваемых ролью `postgres` в схеме `public`, default privileges выдавали все табличные права ролям `anon` и `authenticated`. Это согласуется с фактическими ACL таблиц. Членство ролей не было источником: права были выданы непосредственно ролям в ACL.
 
-## 3. GE-013.1 — Диагностика локального стека
+## 2. Изменения
 
-По предоставленным пользователем результатам:
-- локальный Supabase stack был запущен;
-- Supabase CLI показывал локальные URL и сервисы;
-- проект не был связан с удалённым Supabase-проектом (`Not linked`);
-- API URL: `http://127.0.0.1:54321`;
-- PostgreSQL Supabase: `127.0.0.1:54322`;
-- Mailpit: `127.0.0.1:54324`.
+### `supabase/migrations/0009_privilege_hardening.sql`
 
-**Результат: PASS.** Проверялась локальная среда. Remote/production target не использовался.
+Новая append-only миграция:
 
-## 4. GE-013.2 — История и применение миграций
+1. Отзывает все default table privileges у `anon` и `authenticated` для будущих таблиц, создаваемых ролью `postgres` в `public`.
+2. Отзывает широкие table-level privileges у `anon` и `authenticated` на восьми таблицах приложения.
+3. Восстанавливает предусмотренные grants:
+   - SELECT на profiles, campaigns, campaign_members, permissions, role_permissions, campaign_settings и audit_log;
+   - ограниченный INSERT/UPDATE на разрешённые колонки profiles;
+   - ограниченный UPDATE колонок title/summary/description таблицы campaigns;
+   - UPDATE только колонки settings в campaign_settings;
+   - ограниченный SELECT allowlist колонок campaign_invitations без token_hash.
+4. Не меняет grants `service_role`.
+5. Не меняет default privileges и таблицы схем storage или других системных схем Supabase.
+6. Не меняет данные, функции, RLS policies или историю предыдущих миграций.
 
-Первоначально список показывал, что миграция 0008 ещё не применена к локальной Supabase DB. После проверки команды и target пользователь выполнил:
+Миграция намеренно не расширяет table-level INSERT/UPDATE. Запись должна использовать разрешённые column grants либо предусмотренные RPC; RLS остаётся дополнительным уровнем контроля.
+
+### `supabase/tests/ge014_effective_privileges.sql`
+
+Усилен read-only audit:
+
+- проверяет отсутствие у anon любых table-level privileges на восьми таблицах;
+- проверяет отсутствие у authenticated широких INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN;
+- проверяет ожидаемый table-level SELECT и отсутствие широкого SELECT на invitations;
+- проверяет отсутствие client grants в default table ACL роли postgres для global/public scope;
+- проверяет полные allowlists колонок INSERT/UPDATE для profiles, UPDATE для campaigns/settings и SELECT для invitations;
+- сохраняет прежние проверки RLS, RPC allowlists, service_role, token_hash и SECURITY DEFINER/search_path.
+
+Скрипт остаётся read-only: `BEGIN READ ONLY` и `ROLLBACK`.
+
+## 3. Изменённые файлы
+
+- `supabase/migrations/0009_privilege_hardening.sql` — новая миграция.
+- `supabase/tests/ge014_effective_privileges.sql` — усиленный read-only аудит.
+- `docs/project-status.md` — актуализированы статусы и очередь работ.
+- `reports/latest-opencode-report.md` — этот полный отчёт.
+
+## 4. Результаты проверок
+
+| Проверка | Результат |
+|---|---|
+| Исходный GE-014 до исправления | FAIL, избыточный DELETE на profiles |
+| ACL всех восьми таблиц | Избыточные client table grants подтверждены |
+| Default ACL postgres/public | Широкие default table grants anon/authenticated подтверждены |
+| Источник через членство ролей | Не подтверждён; ACL выданы напрямую |
+| SQL-миграция 0009 | Подготовлена и опубликована; runtime не применялась |
+| Обновлённый GE-014 audit | Подготовлен; runtime после 0009 не запускался |
+| SQL regression suite | NOT RUN после 0009 |
+| JWT/PostgREST regressions | NOT RUN после 0009 |
+| Remote/production Supabase | NOT RUN |
+| Независимый security audit | NOT RUN |
+
+Нельзя считать GE-014 пройденной до применения 0009 и полного успешного выполнения обновлённого read-only audit.
+
+## 5. Команды для локальной проверки
+
+В PowerShell из `R:\vibecode\project\gurps-easy`:
 
 ```powershell
+git pull --ff-only origin development
+if ($LASTEXITCODE -ne 0) { throw "Не удалось обновить development" }
+
 supabase migration up
+if ($LASTEXITCODE -ne 0) { throw "Не удалось применить ожидающие миграции" }
+
+$psql = "$env:LOCALAPPDATA\gurps-easy-dev\pgsql\bin\psql.exe"
+if (!(Test-Path $psql)) { throw "Не найден psql: $psql" }
+
+$env:PGPASSWORD = "postgres"
+try {
+    & $psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres -f ".\supabase\tests\ge014_effective_privileges.sql"
+    $result = $LASTEXITCODE
+}
+finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+}
+if ($result -ne 0) { throw "GE-014 audit завершился ошибкой" }
 ```
 
-Вывод:
+Ожидаемая итоговая строка:
+
 ```text
-Target: local stack (127.0.0.1:54322)
-Applying migration 0008_invitation_role_permissions.sql...
-Local database is up to date.
+GE-014 RESULT: ALL READ-ONLY PRIVILEGE CHECKS PASSED
 ```
 
-Повторный `supabase migration list` показал миграции 0001–0008 согласованными в локальной истории.
+После GE-014 необходимо выполнить SQL regression suite и повторить критические GE-013 JWT-сценарии. Если миграция 0009 применена, не выполнять reset и не удалять volumes.
 
-**Результат: PASS.** Не выполнялись `supabase db reset`, `supabase migration down`, удаление Docker volumes или сброс локальных баз.
+## 6. Ограничения и риски
 
-## 5. GE-013.3 — PostgREST smoke tests
+- Автор миграции и audit не запускал локальные команды; runtime-подтверждение зависит от пользователя.
+- Поведение сохранения ранее выданных column-level grants после REVOKE table-level privileges должно быть подтверждено реальным запуском на локальном PostgreSQL 17.12. Audit проверяет ожидаемые column allowlists.
+- Default privileges очищаются для роли `postgres` в `public`, поскольку именно этот владелец создаёт application tables текущими миграциями. ACL других владельцев и системных схем не меняются.
+- GE-014 audit проверяет каталог/ACL, но не заменяет JWT-тесты фактических запросов и RLS.
+- `audited` не присваивается.
 
-Проверки, подтверждённые пользователем:
-- GET корня REST API с publishable key вернул HTTP 200 и OpenAPI JSON.
-- GET `/rest/v1/profiles?select=*` с anon/publishable key без пользовательского JWT вернул HTTP 401; тело указывало `42501 permission denied for table profiles`.
-- Это согласуется с отзывом доступа anon к таблице profiles и не является ошибкой запуска PostgREST.
-
-**Результат: PASS только для smoke subset.** Не проверены все опубликованные endpoints, полный allowlist RPC, отсутствие публикации внутренних функций и все варианты anon-доступа. Нельзя считать весь PostgREST/RPC surface проверенным.
-
-## 6. GE-013.4 — Auth lifecycle
-
-Созданы два временных Auth-пользователя:
-- User A UUID: `f7811b0a-3088-40bf-9084-5e35623a093e`;
-- User B UUID: `86b43b24-c7f1-46cd-9c16-cb1d273684f3`.
-
-Для обоих signup завершился HTTP 200. Email confirmation в локальной конфигурации отключён. Автоматическое создание профилей подтверждено чтением каждым пользователем собственного профиля (HTTP 200, ожидаемые UUID, display_name и locale).
-
-Дополнительно:
-- User B успешно выполнил password login (HTTP 200).
-- GET `/auth/v1/user` для User A и User B вернул HTTP 200; оба UUID совпали с ожидаемыми.
-- Refresh User B вернул HTTP 200; access token и refresh token присутствовали, user UUID совпал, token type — `bearer`.
-- Новый access token User B был принят GET `/auth/v1/user` (HTTP 200, UUID совпал).
-- Logout User B вернул HTTP 204.
-- Использование access token после logout было отклонено HTTP 403, `session_not_found`.
-- Повторное использование refresh token после logout было отклонено HTTP 400, `refresh_token_not_found`.
-
-**Результат: PASS для проверенных операций Auth.** Не подтверждены в этом запуске: неверный пароль, refresh User A, logout User A, password recovery и полный lifecycle нескольких параллельных сессий.
-
-Токены, refresh tokens, JWT secret, service_role key и пароли не включаются в отчёт.
-
-## 7. GE-013.5 — RLS/RPC через реальные JWT
-
-### Профили
-- Каждый пользователь прочитал собственный профиль — HTTP 200.
-- До вступления в общую кампанию User A и User B не видели профиль друг друга (пустые массивы).
-- После вступления User B прочитал профиль User A — HTTP 200, вернулась ожидаемая запись.
-- User A прочитал профиль User B — HTTP 200, вернулась ожидаемая запись.
-
-Это подтверждает проверенные случаи политики видимости профилей участников общей кампании в обе стороны.
-
-### Кампании и участники
-- До приглашения User B не видел кампанию User A.
-- User A создал тестовую кампанию через RPC.
-- После погашения приглашения User B увидел кампанию и записи членства.
-- Попытка User B изменить название кампании вернула HTTP 200 с пустым результатом; последующая проверка от User A подтвердила, что название не изменилось.
-- User A успешно изменил название кампании.
-
-Оговорка: тест подтверждает фактический отказ изменения в этом сценарии, но не является исчерпывающей проверкой всех условий permission `campaign.edit` или всех полей кампании.
-
-### Полномочия игрока
-- User B (player) не смог создать приглашение: HTTP 403, SQLSTATE `42501`.
-- User B не смог повысить собственную роль до GM: HTTP 403, `42501`; последующая проверка подтвердила, что роль осталась player.
-- User B не смог удалить владельца: HTTP 403, `42501`.
-
-**Результат: PASS для перечисленных сценариев.** Не подтверждены все пункты исходного плана GE-013.5: anon business RPC, вызовы внутренних `app.is_campaign_member` / `app.has_campaign_permission`, недоступность `token_hash` через REST, полный доступ к campaign settings/audit log, полный набор действий владельца и GM, все таблицы и политики. Эти пункты остаются непроверенными, а не PASS.
-
-## 8. Сводка проверок
-
-| Подэтап / проверка | Результат | Ограничение |
-|---|---|---|
-| GE-013.1 локальный stack | PASS | только локальная среда |
-| GE-013.2 миграции 0001–0008 | PASS | миграции применены к локальной Supabase DB |
-| GE-013.3 PostgREST root | PASS | smoke test |
-| GE-013.3 anon read profiles | PASS | ожидаемый отказ; другие endpoints не проверены |
-| GE-013.4 signup A/B и создание профилей | PASS | два временных пользователя |
-| GE-013.4 password login B | PASS | login A в этом журнале отдельно не подтверждён |
-| GE-013.4 current user A/B | PASS | GET /user |
-| GE-013.4 refresh B и новый access token | PASS | User A refresh не проверялся |
-| GE-013.4 logout B и отказ после logout | PASS | logout A не проверялся |
-| GE-013.5 profile sharing | PASS | обе стороны общей кампании |
-| GE-013.5 campaign visibility/mutation | PASS | конкретные сценарии A/B |
-| GE-013.5 ограничения роли player | PASS | invitation, self-promotion, remove owner |
-| Все RLS/RPC grants и endpoints | NOT RUN / PARTIAL | требуется отдельная матрица эффективных прав |
-| Browser/UI integration | NOT RUN | UI v2 отсутствует |
-| Remote Supabase | NOT RUN | вне области GE-013 |
-| Storage / Realtime | OUT OF SCOPE | отключены в config |
-| Production load testing | NOT RUN | не является целью GE-013 |
-| Независимый security audit | NOT RUN | `audited` не присваивать |
-
-## 9. Изменённые файлы
-
-В рамках GE-013.6 обновляются:
-- `reports/latest-opencode-report.md` — этот полный отчёт;
-- `docs/project-status.md` — статусы и очередь работ.
-
-Код, миграции и тестовые скрипты в рамках GE-013.6 не изменялись. Локальные тестовые пользователи и записи не удалялись в рамках этой документационной операции.
-
-## 10. Ограничения и следующие шаги
-
-1. Завершить отдельную проверку эффективных EXECUTE grants для `anon` и `authenticated`, включая внутренние функции схемы `app`.
-2. Проверить anon business RPC и недоступность внутренних функций через PostgREST.
-3. Проверить, что `token_hash` и другие чувствительные поля приглашений не доступны через REST.
-4. Дополнить RLS матрицу для settings, audit log и всех таблиц, опубликованных через `public`.
-5. При необходимости проверить полномочия owner и GM отдельными JWT-сценариями.
-6. Отдельно решить, нужно ли удалять временные GE-013 записи. Удалять только адресно и после подтверждения; автоматическая очистка не выполнялась.
-7. Сохранить GE-010/GE-011 SQL suite и GE-012 concurrency runner как регрессионные проверки.
-8. Не начинать UI acceptance и не заявлять frontend integration до появления приложения.
-
-## 11. Публикация
+## 7. Публикация
 
 - Репозиторий: `rrrafchik/gurps-easy`.
-- Рабочая ветка: `development`.
-- Исходный HEAD перед документационным обновлением: `2708f8cd737a319687629f3708c5055cab45bad7`.
-- Публикуются только два документационных файла.
+- Ветка: `development`.
+- Исходный HEAD перед изменениями: `940c4f593ec56486568bf5b8405cc946f9f167c9`.
 - `main` не изменяется.
 - Force push и переписывание истории не используются.
-- Итоговый commit SHA будет проверен после публикации.
+- Итоговый commit SHA фиксируется после публикации.
 
-**Итог: GE-013 частично пройдена. Подэтапы GE-013.1 и GE-013.2 пройдены; GE-013.3–GE-013.5 имеют успешные результаты в явно перечисленных сценариях, но их полный scope не закрыт. Статус `audited` не присваивался.**
+**Итог:** исправление подготовлено и опубликовано в development. Локальная база не изменялась. GE-014 остаётся runtime-pending до применения миграции 0009 и успешного полного аудита.

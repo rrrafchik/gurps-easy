@@ -35,6 +35,20 @@ declare
     'has_permission',
     'shares_campaign_with'
   ];
+  v_expected_invitation_select text[] := array[
+    'id', 'campaign_id', 'created_by', 'role', 'expires_at',
+    'max_uses', 'used_count', 'revoked_at', 'created_at'
+  ];
+  v_expected_profile_insert text[] := array[
+    'id', 'display_name', 'locale', 'avatar_path'
+  ];
+  v_expected_profile_update text[] := array[
+    'display_name', 'locale', 'avatar_path'
+  ];
+  v_expected_campaign_update text[] := array[
+    'title', 'summary', 'description'
+  ];
+  v_expected_settings_update text[] := array['settings'];
 begin
   -- Roles and schema access.
   if not exists (select 1 from pg_catalog.pg_roles where rolname = 'anon')
@@ -144,30 +158,151 @@ begin
   end if;
   raise notice 'PASS: service_role retains BYPASSRLS and application function EXECUTE';
 
-  -- Every application table has RLS enabled; anon has no table SELECT.
+  -- Verify RLS and effective table-level ACLs for every application table.
   foreach v_table in array v_public_tables loop
     if to_regclass(v_table) is null then
       raise exception 'GE-014 FAIL: expected table % is missing', v_table;
     end if;
+
     if not (select c.relrowsecurity
               from pg_catalog.pg_class c
              where c.oid = to_regclass(v_table)) then
       raise exception 'GE-014 FAIL: RLS is not enabled on %', v_table;
     end if;
-    if has_table_privilege('anon', v_table, 'select') then
-      raise exception 'GE-014 FAIL: anon has table SELECT on %', v_table;
+
+    if has_table_privilege('anon', v_table, 'select')
+       or has_table_privilege('anon', v_table, 'insert')
+       or has_table_privilege('anon', v_table, 'update')
+       or has_table_privilege('anon', v_table, 'delete')
+       or has_table_privilege('anon', v_table, 'truncate')
+       or has_table_privilege('anon', v_table, 'references')
+       or has_table_privilege('anon', v_table, 'trigger')
+       or has_table_privilege('anon', v_table, 'maintain') then
+      raise exception 'GE-014 FAIL: anon has an unexpected table-level privilege on %', v_table;
     end if;
-    if has_table_privilege('authenticated', v_table, 'delete') then
-      raise exception 'GE-014 FAIL: authenticated has table DELETE on %', v_table;
+
+    if has_table_privilege('authenticated', v_table, 'insert')
+       or has_table_privilege('authenticated', v_table, 'update')
+       or has_table_privilege('authenticated', v_table, 'delete')
+       or has_table_privilege('authenticated', v_table, 'truncate')
+       or has_table_privilege('authenticated', v_table, 'references')
+       or has_table_privilege('authenticated', v_table, 'trigger')
+       or has_table_privilege('authenticated', v_table, 'maintain') then
+      raise exception 'GE-014 FAIL: authenticated has an unexpected broad write/admin privilege on %', v_table;
+    end if;
+
+    if v_table = 'public.campaign_invitations' then
+      if has_table_privilege('authenticated', v_table, 'select') then
+        raise exception 'GE-014 FAIL: campaign_invitations has broad table SELECT instead of column allowlist';
+      end if;
+    elsif not has_table_privilege('authenticated', v_table, 'select') then
+      raise exception 'GE-014 FAIL: authenticated is missing table SELECT on %', v_table;
     end if;
   end loop;
-  raise notice 'PASS: RLS is enabled on all eight application tables; anon SELECT and client DELETE are absent';
+  raise notice 'PASS: RLS is enabled; anon has no table privileges; authenticated has only intended table-level SELECT';
+
+  -- No broad default table grants may be inherited by future public application tables.
+  if exists (
+    select 1
+      from pg_catalog.pg_default_acl d
+      cross join lateral pg_catalog.aclexplode(d.defaclacl) a
+     where d.defaclrole = 'postgres'::regrole
+       and d.defaclobjtype = 'r'
+       and (d.defaclnamespace = 0 or d.defaclnamespace = 'public'::regnamespace)
+       and a.grantee in ('anon'::regrole, 'authenticated'::regrole)
+  ) then
+    raise exception 'GE-014 FAIL: postgres default table privileges still grant access to anon/authenticated';
+  end if;
+  raise notice 'PASS: postgres default table privileges do not grant clients access';
 
   -- Verify sensitive and privileged columns are not exposed by column grants.
   if has_column_privilege('authenticated', 'public.campaign_invitations', 'token_hash', 'select')
      or has_column_privilege('anon', 'public.campaign_invitations', 'token_hash', 'select') then
     raise exception 'GE-014 FAIL: token_hash is readable by a client role';
   end if;
+
+  -- Verify the complete intended profile INSERT/UPDATE allowlists.
+  foreach v_column in array v_expected_profile_insert loop
+    if not has_column_privilege('authenticated', 'public.profiles', v_column, 'insert') then
+      raise exception 'GE-014 FAIL: expected profiles INSERT column grant is missing: %', v_column;
+    end if;
+  end loop;
+  foreach v_column in array v_expected_profile_update loop
+    if not has_column_privilege('authenticated', 'public.profiles', v_column, 'update') then
+      raise exception 'GE-014 FAIL: expected profiles UPDATE column grant is missing: %', v_column;
+    end if;
+  end loop;
+
+  if exists (
+    select 1
+      from pg_catalog.pg_attribute a
+     where a.attrelid = 'public.profiles'::regclass
+       and a.attnum > 0
+       and not a.attisdropped
+       and (
+         (has_column_privilege('authenticated', 'public.profiles', a.attname, 'insert')
+           and not (a.attname = any(v_expected_profile_insert)))
+         or
+         (has_column_privilege('authenticated', 'public.profiles', a.attname, 'update')
+           and not (a.attname = any(v_expected_profile_update)))
+       )
+  ) then
+    raise exception 'GE-014 FAIL: profiles has a client INSERT/UPDATE grant outside its column allowlist';
+  end if;
+
+  -- Verify the complete campaign and settings UPDATE allowlists.
+  foreach v_column in array v_expected_campaign_update loop
+    if not has_column_privilege('authenticated', 'public.campaigns', v_column, 'update') then
+      raise exception 'GE-014 FAIL: expected campaigns UPDATE column grant is missing: %', v_column;
+    end if;
+  end loop;
+  if exists (
+    select 1
+      from pg_catalog.pg_attribute a
+     where a.attrelid = 'public.campaigns'::regclass
+       and a.attnum > 0
+       and not a.attisdropped
+       and has_column_privilege('authenticated', 'public.campaigns', a.attname, 'update')
+       and not (a.attname = any(v_expected_campaign_update))
+  ) then
+    raise exception 'GE-014 FAIL: campaigns has an UPDATE grant outside its column allowlist';
+  end if;
+
+  foreach v_column in array v_expected_settings_update loop
+    if not has_column_privilege('authenticated', 'public.campaign_settings', v_column, 'update') then
+      raise exception 'GE-014 FAIL: expected campaign_settings UPDATE column grant is missing: %', v_column;
+    end if;
+  end loop;
+  if exists (
+    select 1
+      from pg_catalog.pg_attribute a
+     where a.attrelid = 'public.campaign_settings'::regclass
+       and a.attnum > 0
+       and not a.attisdropped
+       and has_column_privilege('authenticated', 'public.campaign_settings', a.attname, 'update')
+       and not (a.attname = any(v_expected_settings_update))
+  ) then
+    raise exception 'GE-014 FAIL: campaign_settings has an UPDATE grant outside its column allowlist';
+  end if;
+
+  -- Verify the invitation SELECT allowlist exactly; token_hash remains excluded.
+  foreach v_column in array v_expected_invitation_select loop
+    if not has_column_privilege('authenticated', 'public.campaign_invitations', v_column, 'select') then
+      raise exception 'GE-014 FAIL: expected invitation SELECT column grant is missing: %', v_column;
+    end if;
+  end loop;
+  if exists (
+    select 1
+      from pg_catalog.pg_attribute a
+     where a.attrelid = 'public.campaign_invitations'::regclass
+       and a.attnum > 0
+       and not a.attisdropped
+       and has_column_privilege('authenticated', 'public.campaign_invitations', a.attname, 'select')
+       and not (a.attname = any(v_expected_invitation_select))
+  ) then
+    raise exception 'GE-014 FAIL: campaign_invitations has a SELECT grant outside its column allowlist';
+  end if;
+
   if has_column_privilege('authenticated', 'public.campaigns', 'owner_id', 'update')
      or has_column_privilege('authenticated', 'public.campaigns', 'status', 'update')
      or has_column_privilege('authenticated', 'public.campaign_settings', 'updated_by', 'update')
@@ -176,14 +311,7 @@ begin
      or has_column_privilege('authenticated', 'public.profiles', 'updated_at', 'insert') then
     raise exception 'GE-014 FAIL: a protected column has an unexpected client write grant';
   end if;
-  if not has_column_privilege('authenticated', 'public.campaigns', 'title', 'update')
-     or not has_column_privilege('authenticated', 'public.campaign_settings', 'settings', 'update')
-     or not has_column_privilege('authenticated', 'public.profiles', 'display_name', 'update')
-     or not has_column_privilege('authenticated', 'public.profiles', 'id', 'insert')
-     or not has_column_privilege('authenticated', 'public.profiles', 'display_name', 'insert') then
-    raise exception 'GE-014 FAIL: an expected narrow client column grant is missing';
-  end if;
-  raise notice 'PASS: token_hash and protected columns are not exposed; intended narrow column grants exist';
+  raise notice 'PASS: sensitive fields are hidden and all client column grants match explicit allowlists';
 
   -- SECURITY DEFINER must be owned by a trusted role and use an empty search_path.
   if exists (

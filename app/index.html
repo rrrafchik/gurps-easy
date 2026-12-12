@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171a21">
+    <meta name="description" content="GURPS Easy — платформа для управления кампаниями GURPS 4th Edition.">
+    <title>GURPS Easy</title>
+    <link rel="stylesheet" href="./src/styles/tokens.css">
+    <link rel="stylesheet" href="./src/styles/base.css">
+    <link rel="stylesheet" href="./src/styles/layout.css">
+    <script type="module" src="./src/main.mjs"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Перейти к содержимому</a>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#/" aria-label="GURPS Easy — главная">
+          <span class="brand-mark" aria-hidden="true">G</span>
+          <span>GURPS <strong>Easy</strong></span>
+        </a>
+        <span class="topbar-caption">Платформа кампаний GURPS 4e</span>
+      </header>
+      <main id="main" class="main-content" tabindex="-1">
+        <div class="loading-state" role="status">Загрузка приложения…</div>
+      </main>
+      <footer class="footer">
+        <span>GURPS Easy</span>
+        <span>Рабочая версия · интерфейс на русском языке</span>
+      </footer>
+    </div>
+  </body>
+</html>

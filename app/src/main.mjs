@@ -422,6 +422,8 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       if (!character) throw new Error("Персонаж не найден или недоступен.");
       campaignId = character.campaign_id;
       campaign = await campaignApi.get(campaignId);
+      canEdit = character.owner_id === user.id
+        || await campaignApi.hasPermission(campaignId, user.id, "character.manage");
     }
   } catch (error) {
     panel.querySelector(".loading-state").textContent = errorText(error);
@@ -435,6 +437,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   let activeTab = "general";
   let dirty = false;
   let saving = false;
+  let canEdit = creating;
   const tabNav = el("div", "character-tabs");
   tabNav.setAttribute("role", "tablist");
   tabNav.setAttribute("aria-label", "Разделы листа персонажа");
@@ -496,9 +499,9 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
     if (activeTab === "general") {
       makeInput(content, "Имя персонажа", "characterName", nameValue, { maxLength: 120 });
       makeInput(content, "Краткая концепция", "characterConcept", conceptValue, { maxLength: 500, rows: 2 });
-      makeInput(content, "Возраст", "age", draft.background.age, { maxLength: 40 });
-      makeInput(content, "Внешность", "appearance", draft.background.appearance, { maxLength: 1000, rows: 3 });
-      makeInput(content, "Языки", "languages", draft.background.languages, { maxLength: 500, rows: 2 });
+      makeInput(content, "Возраст", "age", draft.background.age, { maxLength: 40 }).dataset.draftPath = "background.age";
+      makeInput(content, "Внешность", "appearance", draft.background.appearance, { maxLength: 1000, rows: 3 }).dataset.draftPath = "background.appearance";
+      makeInput(content, "Языки", "languages", draft.background.languages, { maxLength: 500, rows: 2 }).dataset.draftPath = "background.languages";
     } else if (activeTab === "attributes") {
       content.append(el("p", "lead", "Базовые характеристики GURPS. Начальные значения указаны как 10; автоматическая стоимость очков будет добавлена отдельным движком правил."));
       for (const [key, label] of [["st","СИЛ (ST)"],["dx","ЛОВ (DX)"],["iq","ИНТ (IQ)"],["ht","ЗДР (HT)"]]) {
@@ -539,6 +542,10 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   };
   const markDirty = () => { dirty = true; status.textContent = "Есть несохранённые изменения"; };
   panel.addEventListener("input", markDirty);
+  if (!canEdit) {
+    save.hidden = true;
+    status.textContent = "Режим просмотра · редактировать может владелец, мастер или владелец кампании";
+  }
   save.addEventListener("click", async () => {
     syncFields();
     if (!nameValue.trim()) {

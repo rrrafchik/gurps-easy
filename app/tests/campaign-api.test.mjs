@@ -6,7 +6,7 @@ function harness() {
   const calls = [];
   const http = {
     get: async (path, options) => { calls.push(["GET", path, options]); return []; },
-    post: async (path, body) => { calls.push(["POST", path, body]); return [{ id: "c1", ...body }]; },
+    post: async (path, body) => { calls.push(["POST", path, body]); return path.endsWith("/has_campaign_permission") ? true : [{ id: "c1", ...body }]; },
     patch: async (path, body, options) => { calls.push(["PATCH", path, body, options]); return [{ id: "c1", ...body }]; }
   };
   const session = { requestWithAuth: fn => fn() };

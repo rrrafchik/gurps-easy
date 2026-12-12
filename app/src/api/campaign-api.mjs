@@ -52,7 +52,7 @@ export function createCampaignApi(http, session) {
       })));
     },
 
-    async update(campaignId, { title, summary, description } = {})
+    async update(campaignId, { title, summary, description } = {}) {
       const id = requireId(campaignId, "идентификатор кампании");
       const patch = {};
       if (title !== undefined) {

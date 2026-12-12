@@ -38,3 +38,73 @@ button:disabled { cursor: wait; opacity: .65; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* GE-016.2 character sheet workspace */
+.character-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 2px 14px;
+  margin: 18px 0 12px;
+  border-bottom: 1px solid var(--color-border);
+  scrollbar-width: thin;
+}
+.character-tab {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 9px 14px;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.character-tab:hover { color: var(--color-text); border-color: var(--color-accent); }
+.character-tab.is-active {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+.character-tab-panel {
+  min-height: 300px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: rgba(26, 30, 38, .72);
+}
+.character-section-title { margin: 0 0 18px; font-size: 20px; }
+.character-tab-panel .form-field { max-width: 720px; }
+.character-tab-panel input[readonly],
+.character-tab-panel textarea[readonly] { opacity: .8; cursor: default; }
+.character-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+.character-editor-footer .button { margin: 0; }
+.character-save-status { margin: 0; color: var(--color-muted); font-size: 14px; }
+.combat-placeholder-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.combat-placeholder {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.combat-placeholder p { margin: 8px 0; color: var(--color-muted); }
+@media (max-width: 640px) {
+  .character-tab-panel { padding: 14px; }
+  .character-editor-footer { align-items: stretch; flex-direction: column; }
+  .character-editor-footer .button { width: 100%; }
+  .combat-placeholder-grid { grid-template-columns: 1fr; }
+}

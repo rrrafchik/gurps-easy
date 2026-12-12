@@ -18,7 +18,7 @@
 | Supabase Auth backend | `tested` | Ограниченные signup/login/current user/refresh/logout сценарии GE-013 | Регрессионно проверять при изменениях |
 | Frontend foundation | `tested` | GE-015.2: 14/14 unit tests и 3 syntax checks; GE-015.3: 30/30 unit tests и 4 syntax checks PASS | Не повторять без изменений |
 | Auth/session/profile UI | `partially_tested` | Пользователь подтвердил регистрацию, вход и открытие/редактирование профиля в браузере; recovery callback и multi-tab logout не реализованы | Отдельно закрыть recovery flow при необходимости |
-| Campaign/member/invitation API and UI | `implemented_pending_local_tests` | GE-015.4 клиентский API и экраны опубликованы; новые unit tests добавлены, но локально ещё не запускались; Supabase RPC/PostgREST smoke tests не выполнены | Pull, unit tests, локальный smoke test |
+| Campaign/member/invitation API and UI | `partially_tested` | GE-015.4: пользователь подтвердил создание кампании/приглашения, вступление второго аккаунта и доступ к разделам; 35/35 JS tests и syntax checks PASS в локальной Windows-среде по пользовательскому выводу. Полная матрица ролей и негативные RPC-сценарии не проверены | GE-015.5: UX и UI permissions |
 | Персонажи и GURPS 4e engine | `not_started` | Игровые механики не реализованы | После базовых модулей |
 | Storage / Realtime / Edge Functions | `not_started` | Отключены в локальном config | Только при появлении требований |
 | CI | `not_started` | Workflow CI отсутствует | Отдельная задача |
@@ -38,14 +38,14 @@
 ## Очередь работ
 
 1. Закрыть GE-015.4: локальные unit tests, реальные Supabase RPC/PostgREST сценарии и браузерные проверки с двумя пользователями.
-2. GE-015.5: UX/accessibility hardening и browser tests.
+2. GE-015.5: UX/accessibility hardening, отображение разрешений по данным БД, browser tests.
 3. CI, self-hosting и backup/restore — отдельными задачами.
 4. Игровые модули GURPS 4e — отдельный чистый rules engine с проверяемыми источниками правил.
 
 ## Что пока не подтверждено
 
-- GE-015.4 unit tests и syntax checks не запускались в локальной Windows рабочей копии после публикации.
-- Полный пользовательский цикл кампании (создание, приглашение, вступление, роли, удаление, архивирование) не проверен на локальном Supabase.
-- Browser checks GE-015.4 не выполнены.
+- GE-015.4: создание кампании, выдача приглашения, вступление второго аккаунта и открытие разделов участников/приглашений подтверждены пользователем; 35/35 JS tests и syntax checks PASS по предоставленному выводу.
+- Полная проверка разрешений owner/GM/player, удаления, отзыва/истечения приглашений и архивирования ещё не подтверждена.
+- Автоматизированные браузерные проверки GE-015.4/015.5 ещё не выполнены.
 - Полная PostgREST/RPC поверхность, rate limiting, production HTTPS/redirects, нагрузка и независимый аудит не проверены.
 - Исходное ТЗ v2.0 — историческая база требований; актуальные решения фиксируются в ADR и текущих рабочих документах.

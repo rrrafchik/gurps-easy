@@ -39,7 +39,20 @@ export function createCampaignApi(http, session) {
       return firstRow(rows);
     },
 
-    async update(campaignId, { title, summary, description } = {}) {
+    async hasPermission(campaignId, userId, permission) {
+      const id = requireId(campaignId, "идентификатор кампании");
+      const uid = requireId(userId, "идентификатор пользователя");
+      if (typeof permission !== "string" || !/^[a-z][a-z._]+$/.test(permission)) {
+        throw new TypeError("Недопустимый код разрешения.");
+      }
+      return Boolean(firstRow(await rpc("has_campaign_permission", {
+        p_campaign_id: decodeURIComponent(id),
+        p_user_id: decodeURIComponent(uid),
+        p_permission: permission
+      })));
+    },
+
+    async update(campaignId, { title, summary, description } = {})
       const id = requireId(campaignId, "идентификатор кампании");
       const patch = {};
       if (title !== undefined) {

@@ -10,7 +10,7 @@
 
 - [Приёмочная матрица первой фазы по исходному ТЗ v2.0](phase1-acceptance-matrix.md) — построчная проверка всех критериев раздела 23.
 - [Исходный документ ТЗ v2.0](PROJECT_SPEC_v2.0.md) — опубликован в репозитории дословно; SHA-256 указан выше.
-- [GE-014 — отчёт аудита эффективных прав Supabase](../reports/latest-opencode-report.md) — выводы, миграция 0009 и runtime evidence.
+- [Последний технический отчёт](../reports/latest-opencode-report.md) — GE-014 privilege audit и GE-013 runtime evidence.
 
 ## Сводка
 
@@ -20,15 +20,15 @@
 | Legacy v1 | `audit_required` | Каталог `legacy/` и отчёты GE-001/GE-002; отчёты заявляют 126/126 тестов, но текущий прогон здесь не выполнялся | Независимо сверить файлы и регрессионные тесты |
 | Структура репозитория | `partially_implemented` | `legacy/`, `supabase/`, `docs/`, `reports/` существуют; приложение v2 и CI в проверенном контексте не подтверждены | Повторно проверить дерево и завершить структуру по фактической необходимости |
 | Архитектура и ADR | `audit_required` | `docs/architecture/`, `docs/adr/`; API и тестовая стратегия имеют статус draft | Сопоставить документы с полным ТЗ и фактическим кодом |
-| PostgreSQL schema | `tested` | Миграции 0001–0009 применены к локальной Supabase DB; GE-014 read-only privilege audit прошёл; полный `supabase/tests/run-tests.ps1` после 0009 завершился `All database tests passed.` на отдельной тестовой БД | Повторить критические GE-013 JWT/RPC сценарии после 0009 |
-| SQL-функции и RPC | `partially_implemented` | GE-010/GE-011 SQL suite ранее проходил; GE-014 подтвердил EXECUTE allowlists по каталогам. Повторные функциональные JWT/RPC тесты после 0009 ещё не выполнены | Повторить критические GE-013 JWT/RPC сценарии |
-| RLS и права | `partially_implemented` | GE-014 PASS: эффективные grants, default privileges, RLS enabled, column allowlists и SECURITY DEFINER/search_path проверены на локальной БД. Полная JWT/RLS матрица не проверена | Повторить GE-013 JWT сценарии и расширить permission matrix |
+| PostgreSQL schema | `tested` | Миграции 0001–0009 применены к локальной Supabase DB; GE-014 read-only privilege audit прошёл; полный `supabase/tests/run-tests.ps1` после 0009 завершился `All database tests passed.` на отдельной тестовой БД | Продолжать адресные runtime-проверки и проверку межкампанейной изоляции |
+| SQL-функции и RPC | `partially_implemented` | GE-014 подтвердил EXECUTE allowlists; после 0009 пользователь проверил отдельные campaign/invitation/role RPC через JWT. Не вся RPC-поверхность проверена | Проверить оставшиеся RPC и негативные сценарии |
+| RLS и права | `partially_implemented` | GE-014 PASS по эффективным ACL; GE-013 подтвердил отдельные JWT-сценарии player/GM/owner и outsider. Две независимые кампании через HTTP отдельно не проверялись | Проверить межкампанейную изоляцию и оставшиеся роли/состояния |
 | Supabase CLI / локальный стек | `tested` | Локальный stack запущен; проект Not linked; локальные URL подтверждены; миграция 0009 применена к 127.0.0.1:54322 | Сохранить воспроизводимость запуска; remote/production не проверялись |
-| Supabase Auth | `tested` | Два временных signup, создание профилей, login B, current user A/B, refresh B, logout B и отказ после logout подтверждены в GE-013; повтор после 0009 ещё не выполнялся | Повторить signup/profile trigger и критические session сценарии после изменения ACL |
-| PostgREST | `partially_implemented` | Root OpenAPI HTTP 200; anon read profiles отклонён ожидаемой permission error. Это только smoke subset | Проверить весь REST surface, anon RPC, внутренние функции и чувствительные поля |
+| Supabase Auth | `tested` | Signup/login, создание профилей, current user, refresh/logout и отказ по отозванной сессии подтверждены в GE-013 после применения 0009 на локальном стеке | Сохранить регрессионные Auth-тесты в автоматическом наборе |
+| PostgREST | `partially_implemented` | Root OpenAPI HTTP 200; anon read profiles отклонён; отдельные JWT PATCH/GET/RPC для кампаний, настроек и ролей проверены. Полная REST/RPC поверхность не проверена | Проверить весь REST surface, anon RPC, внутренние функции и чувствительные поля |
 | Storage / Realtime / Edge Functions | `not_started` | В конфигурации Storage и Realtime отключены; Edge Functions отсутствуют | Реализовывать только в соответствии с полным ТЗ и потребностями MVP |
-| Функции кампаний и участников | `partially_implemented` | SQL/RPC заготовки есть; GE-013 проверил отдельные сценарии; повтор после 0009 ещё не выполнен; приложения нет | Повторить campaign RPC и player-denial сценарии через JWT |
-| Приглашения | `partially_implemented` | SQL lifecycle и отдельные GE-013 сценарии подтверждены до 0009; rate limiting/защита от перебора не подтверждены | Повторить redemption и token_hash exposure checks; проверить rate limiting |
+| Функции кампаний и участников | `partially_implemented` | После 0009 через JWT проверены создание кампании, вступление, player-denial, отдельные GM permissions и редактирование title/settings. Полный сценарный охват не достигнут | Проверить оставшиеся сценарии и межкампанейную изоляцию |
+| Приглашения | `partially_implemented` | SQL lifecycle и отдельные JWT-сценарии создания/redeem/revoke подтверждены; rate limiting/защита от перебора не подтверждены | Проверить rate limiting и token_hash exposure на полной PostgREST поверхности |
 | UI v2 | `not_started` | UI v2 не проверялся; приложение в проверенном дереве не подтверждено | Создать приложение после закрепления проверенного API/Auth контракта |
 | Будущие игровые модули | `not_started` | Есть архитектурные заметки о будущих сущностях; игровая реализация не входит в ближайший этап | Сохранить модульные границы, не начинать преждевременно |
 | CI | `not_started` | Workflow CI не подтверждён | Добавить CI на воспроизводимом локальном/контейнерном тестовом стеке |
@@ -42,16 +42,17 @@
 3. GE-014 выявила, что default table ACL роли `postgres` в схеме `public` выдавали все табличные права ролям `anon` и `authenticated`.
 4. Append-only миграция 0009 отозвала широкие default/table grants и восстановила ожидаемые узкие table/column grants. Пользователь применил миграцию к локальному Supabase PostgreSQL на порту 54322.
 5. Обновлённый read-only audit GE-014 завершился всеми PASS, включая проверку RLS, client table ACL, default privileges, column allowlists, token_hash и SECURITY DEFINER/search_path.
-6. GE-014 PASS относится к privilege audit. Полный SQL regression suite и повторные JWT/RLS проверки после 0009 ещё не выполнены.
+6. GE-014 PASS относится к privilege audit. Полный SQL regression suite после 0009 прошёл на отдельной тестовой БД; отдельные GE-013 JWT/RLS сценарии после 0009 также проверены пользователем. Полная матрица ещё не закрыта.
 7. Статус `audited` не присваивался; независимый security audit не выполнен.
-8. GE-013 подтвердил только перечисленные HTTP-сценарии. Полный набор RLS/RPC не выполнен.
+8. GE-013 подтвердил только перечисленные HTTP-сценарии: campaign lifecycle, ограничения player, отдельные права GM, audit read и редактирование campaign/settings. GE-013.5.4 не подтверждён; multi-campaign HTTP isolation не проверена.
 9. GE-012 отмечен ранее как успешный по сообщённой пользователем итоговой строке runner; полный лог не сохранён.
 
 ## Очередь работ
 
-1. Повторить критические GE-013 JWT-сценарии: signup/profile trigger, campaign RPC, invitation redemption, profile/campaign/settings reads and updates, отказ запрещённых действий.
-3. Завершить оставшиеся проверки PostgREST: anon business RPC, внутренние app helpers и отсутствие доступа к `token_hash`.
-4. Дополнить RLS матрицу для settings, audit log и owner/GM/player полномочий.
+1. Проверить изоляцию двух независимых кампаний через HTTP/JWT и потерю доступа после удаления участника.
+2. Подтвердить отдельный положительный контроль owner (GE-013.5.4), если он нужен как самостоятельный критерий.
+3. Завершить проверки PostgREST: anon business RPC, внутренние app helpers и отсутствие доступа к `token_hash`.
+4. Проверить rate limiting и защиту приглашений от перебора.
 5. Проверить rate limiting и защиту приглашений от перебора.
 6. Закрепить API/Auth контракт и реализовать frontend v2.
 7. Добавить CI на воспроизводимом локальном/контейнерном тестовом стеке.
@@ -62,6 +63,6 @@
 
 - GE-014 миграция и read-only audit выполнены на локальном Supabase пользователем; ассистент не запускал команды на локальном компьютере.
 - GE-014 audit проверяет эффективные ACL и метаданные безопасности, но не заменяет реальные JWT/RPC/PostgREST тесты.
-- Полный SQL regression suite после 0009: PASS (`All database tests passed.`). Повторные JWT/RLS сценарии после 0009 ещё не запускались.
+- Полный SQL regression suite после 0009: PASS (`All database tests passed.`). Отдельные GE-013 JWT/RLS сценарии после 0009 выполнены и описаны в `reports/latest-opencode-report.md`; полная матрица и multi-campaign isolation остаются незакрытыми.
 - Remote/production Supabase, browser/UI, Storage, Realtime, production load и независимый аудит не проверялись.
 - Оригинал ТЗ v2.0 остаётся первичным источником требований.

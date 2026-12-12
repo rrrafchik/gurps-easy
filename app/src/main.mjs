@@ -78,6 +78,16 @@ function updateNavigation() {
     ? [["/", "Кампании"], ["/campaigns/new", "Создать"], ["/join", "Вступить"], ["/profile", "Профиль"]]
     : [["/login", "Войти"], ["/register", "Регистрация"]];
   for (const [path, label] of items) nav.append(link(path, label, "nav-link"));
+  if (authenticated) {
+    const logout = el("button", "button button-secondary nav-logout", "Выйти");
+    logout.type = "button";
+    logout.addEventListener("click", async () => {
+      logout.disabled = true;
+      try { await session.signOut(); } catch { /* локальная сессия очищается менеджером всегда */ }
+      router?.navigate("/login");
+    });
+    nav.append(logout);
+  }
 }
 function rpcErrorMessage(error) {
   const code = error?.code || error?.payload?.code;

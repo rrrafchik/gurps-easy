@@ -1,6 +1,6 @@
 # GE-015.5 — UX hardening (первый пакет)
 
-**Статус:** пакет изменений опубликован в development. Локальный запуск тестов и браузерная проверка не выполнялись; GE-015.5 остаётся открытым.
+**Статус:** пакет изменений опубликован в development. GitHub Actions: синтаксис всех JS-модулей PASS, 36/36 unit tests PASS. Браузерная и Supabase runtime-проверка не выполнялись; GE-015.5 остаётся открытым.
 
 ## Основание
 
@@ -17,7 +17,7 @@
 - Выдача роли GM в приглашении доступна только роли с campaign.roles.manage; GM может приглашать игроков, но не других мастеров. Это соответствует миграциям 0004_seed_permissions.sql и 0008_invitation_role_permissions.sql.
 - Улучшены перенос длинных имён/кодов и поведение панели действий на мобильном экране.
 - Добавлена поддержка prefers-reduced-motion.
-- Добавлен unit test для permission RPC и исправлен тестовый mock для boolean-ответа.
+- Добавлен unit test для permission RPC и исправлен тестовый mock для boolean-ответа.\n- Добавлен GitHub Actions workflow для автоматической проверки синтаксиса и unit tests на Node.js 22.
 
 ## Источники ролевой модели
 
@@ -28,7 +28,7 @@ UI только отражает разрешения; серверная про
 
 ## Ограничения
 
-- Добавленный unit test ещё не запускался.
+- Новый unit test включён в успешный CI-прогон 36/36.
 - Browser tests и реальный runtime вызов has_campaign_permission не проверены.
 - Не проверено поведение всех RLS/RPC операций на живом локальном Supabase.
 - GE-015.5 не завершён: нужны автоматизированные browser tests, проверка мобильного интерфейса и полный регрессионный прогон.
@@ -38,9 +38,9 @@ UI только отражает разрешения; серверная про
 | Проверка | Статус |
 |---|---|
 | Анализ SQL permission matrix | PASS, миграции просмотрены |
-| Изменения опубликованы в development | PASS |
+| Изменения опубликованы в development | PASS |\n| GitHub Actions workflow | PASS, run 49004783584 |
 | GitHub compare / перечень изменённых файлов | PASS |
-| JS unit tests | NOT RUN в этой среде |
-| node --check | NOT RUN в этой среде |
+| JS unit tests | PASS, 36/36 в GitHub Actions run 49004783584 |
+| node --check | PASS для всех app/src и app/tests *.mjs в GitHub Actions |
 | Supabase runtime/RPC | NOT RUN |
 | Browser/mobile | NOT RUN |

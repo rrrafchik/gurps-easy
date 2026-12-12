@@ -505,7 +505,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
     } else if (activeTab === "attributes") {
       content.append(el("p", "lead", "Базовые характеристики GURPS. Начальные значения указаны как 10; автоматическая стоимость очков будет добавлена отдельным движком правил."));
       for (const [key, label] of [["st","СИЛ (ST)"],["dx","ЛОВ (DX)"],["iq","ИНТ (IQ)"],["ht","ЗДР (HT)"]]) {
-        makeInput(content, label, key, draft.attributes[key], { type: "number", min: 1, max: 100 });
+        makeInput(content, label, key, draft.attributes[key], { type: "number" });
         content.lastChild.querySelector("input").dataset.draftPath = `attributes.${key}`;
         content.lastChild.querySelector("input").dataset.valueType = "number";
       }

@@ -202,8 +202,8 @@ select tests.assert(
 
 select tests.assert_raises(
   'select public.revoke_campaign_invitation(gen_random_uuid())',
-  'P0002',
-  'отзыв несуществующего приглашения отклоняется');
+  '42501',
+  'несуществующее приглашение не раскрывает своё отсутствие через RPC');
 
 select set_config('request.jwt.claims', :'stranger', true);
 select tests.assert_raises(

@@ -178,5 +178,6 @@ POST /rest/v1/rpc/redeem_campaign_invitation
 - SQL-сигнатуры и ключевые ACL сверены с миграциями 0001–0009.
 - GE-013 проверил ограниченный набор реальных локальных Auth/PostgREST/RPC сценариев.
 - GE-014 read-only audit проверил эффективные ACL и allowlists.
-- GE-015.4 API wrappers: 35/35 unit tests PASS по пользовательскому выводу; основной сценарий двух аккаунтов подтверждён пользователем.\n- GE-015.5: добавлена клиентская обёртка has_campaign_permission; её новый unit test и runtime-вызов ожидают проверки.
+- GE-015.4 API wrappers: 35/35 unit tests PASS по пользовательскому выводу; основной сценарий двух аккаунтов подтверждён пользователем.
+- GE-015.5: добавлена клиентская обёртка has_campaign_permission; её новый unit test и runtime-вызов ожидают проверки.
 - Не проверены полностью: все RPC сценарии, большие выборки/пагинация, rate limiting, production HTTPS/redirects, полный password recovery flow и relationship embedding.

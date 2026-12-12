@@ -60,7 +60,7 @@ export function createHttpClient({
     }
 
     let requestBody = body;
-    if (body !== undefined && body !== null && typeof body !== "string" && !(body instanceof FormData)) {
+    if (body !== undefined && body !== null && typeof body !== "string" && !(typeof FormData !== "undefined" && body instanceof FormData)) {
       headers.set("Content-Type", "application/json");
       requestBody = JSON.stringify(body);
     } else if (typeof body === "string" && !headers.has("Content-Type")) {

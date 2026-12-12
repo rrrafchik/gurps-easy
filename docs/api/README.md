@@ -6,9 +6,9 @@
 | Транспорт | HTTPS, JSON |
 | Основа | Supabase Auth + PostgREST + RPC |
 | Схема PostgREST | `public` (внутренняя `app` не публикуется) |
-| Источник проверки | миграции `0001`–`0009`, GE-013/GE-014 local evidence, GE-015.4 client tests pending |
+| Источник проверки | миграции `0001`–`0009`, GE-013/GE-014 local evidence, GE-015.4 client tests 35/35 PASS по пользовательскому выводу; GE-015.5 permission helper добавлен, тест pending |
 
-> Важно: документ частично сверён с SQL и эффективными ACL. GE-015.4 добавляет клиентские обёртки для существующих таблиц/RPC, но новые unit tests и интеграционные сценарии ещё должны быть запущены локально. Не считать наличие UI доказательством работы RPC.
+> Важно: документ частично сверён с SQL и эффективными ACL. Пользователь подтвердил 35/35 клиентских unit tests для GE-015.4 и основной сценарий двух аккаунтов. Новая обёртка has_campaign_permission из GE-015.5 ещё требует локального запуска теста и runtime проверки. Не считать наличие UI доказательством работы RPC.
 
 ## 1. Общие правила
 
@@ -178,5 +178,5 @@ POST /rest/v1/rpc/redeem_campaign_invitation
 - SQL-сигнатуры и ключевые ACL сверены с миграциями 0001–0009.
 - GE-013 проверил ограниченный набор реальных локальных Auth/PostgREST/RPC сценариев.
 - GE-014 read-only audit проверил эффективные ACL и allowlists.
-- GE-015.4 API wrappers и unit tests добавлены, локальный запуск ещё ожидается.
+- GE-015.4 API wrappers: 35/35 unit tests PASS по пользовательскому выводу; основной сценарий двух аккаунтов подтверждён пользователем.\n- GE-015.5: добавлена клиентская обёртка has_campaign_permission; её новый unit test и runtime-вызов ожидают проверки.
 - Не проверены полностью: все RPC сценарии, большие выборки/пагинация, rate limiting, production HTTPS/redirects, полный password recovery flow и relationship embedding.

@@ -21,7 +21,7 @@
 | Campaign/member/invitation API and UI | `partially_tested` | GE-015.4: пользователь подтвердил создание кампании/приглашения, вступление второго аккаунта и доступ к разделам; 35/35 JS tests и syntax checks PASS в локальной Windows-среде по пользовательскому выводу. Полная матрица ролей и негативные RPC-сценарии не проверены | GE-015.5: UX и UI permissions |
 | Персонажи и GURPS 4e engine | `not_started` | Игровые механики не реализованы | После базовых модулей |
 | Storage / Realtime / Edge Functions | `not_started` | Отключены в локальном config | Только при появлении требований |
-| CI | `not_started` | Workflow CI отсутствует | Отдельная задача |
+| CI | `partially_tested` | GitHub Actions workflow проверяет синтаксис всех JS-модулей и запускает unit tests; последний прогон 36/36 PASS. Интеграционные тесты Supabase и браузерные тесты не включены | Расширить CI после появления browser test harness |
 | Self-hosting/backup/restore | `partially_implemented` | Локальный стек запускается; production deployment и восстановление не проверены | Отдельная инфраструктурная задача |
 | Документация | `partially_implemented` | Ключевые active docs обновлены; data model и API остаются draft | Обновлять по мере проверки |
 

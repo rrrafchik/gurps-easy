@@ -269,10 +269,11 @@ async function renderInvitations(id) {
   const panel = card("Приглашения", "Создайте код и передайте его игроку. Полный код показывается только один раз.");
   panel.append(link(`/campaigns/${id}`, "← К кампании"));
   const userId = session.getUser()?.id;
-  const [canView, canCreate, canRevoke] = await Promise.all([
+  const [canView, canCreate, canRevoke, canManageRoles] = await Promise.all([
     campaignApi.hasPermission(id, userId, "invitation.view"),
     campaignApi.hasPermission(id, userId, "invitation.create"),
-    campaignApi.hasPermission(id, userId, "invitation.revoke")
+    campaignApi.hasPermission(id, userId, "invitation.revoke"),
+    campaignApi.hasPermission(id, userId, "campaign.roles.manage")
   ]);
   if (!canView) {
     notice(panel, "У вас нет доступа к приглашениям этой кампании.", "error");
@@ -282,7 +283,9 @@ async function renderInvitations(id) {
   const codeBox = el("div", "invitation-code");
   if (canCreate) {
     const form = el("form", "auth-form");
-    const role = selectField(form, "role", "Роль", [["player", "Игрок"], ["gm", "Мастер"]]);
+    const roleOptions = [["player", "Игрок"]];
+    if (canManageRoles) roleOptions.push(["gm", "Мастер"]);
+    const role = selectField(form, "role", "Роль", roleOptions);
     const expires = selectField(form, "expires", "Срок действия", [["1 day", "1 день"], ["7 days", "7 дней"], ["30 days", "30 дней"]]);
     const maxUses = field(form, "maxUses", "Количество использований", { type: "number", value: "1" }); maxUses.min = "1"; maxUses.max = "1000";
     const submit = button("Создать приглашение"); form.append(submit); panel.append(form);

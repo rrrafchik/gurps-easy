@@ -269,10 +269,16 @@ async function renderInvitations(id) {
   const panel = card("Приглашения", "Создайте код и передайте его игроку. Полный код показывается только один раз.");
   panel.append(link(`/campaigns/${id}`, "← К кампании"));
   const userId = session.getUser()?.id;
-  const [canCreate, canRevoke] = await Promise.all([
+  const [canView, canCreate, canRevoke] = await Promise.all([
+    campaignApi.hasPermission(id, userId, "invitation.view"),
     campaignApi.hasPermission(id, userId, "invitation.create"),
     campaignApi.hasPermission(id, userId, "invitation.revoke")
   ]);
+  if (!canView) {
+    notice(panel, "У вас нет доступа к приглашениям этой кампании.", "error");
+    root.replaceChildren(panel);
+    return;
+  }
   const codeBox = el("div", "invitation-code");
   if (canCreate) {
     const form = el("form", "auth-form");

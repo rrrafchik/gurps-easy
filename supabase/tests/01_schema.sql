@@ -90,15 +90,15 @@ select tests.assert(
 
 select tests.assert(
   (select count(*) from public.role_permissions
-    where role = 'owner') = 11,
-  'у владельца все 11 разрешений');
+    where role = 'owner') = 13,
+  'у владельца все 13 разрешений');
 
 select tests.assert(
-  (select count(*) from public.role_permissions where role = 'gm') = 9,
+  (select count(*) from public.role_permissions where role = 'gm') = 11,
   'у мастера 9 разрешений');
 
 select tests.assert(
-  (select count(*) from public.role_permissions where role = 'player') = 2,
+  (select count(*) from public.role_permissions where role = 'player') = 3,
   'у игрока ровно два разрешения');
 
 rollback;

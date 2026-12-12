@@ -1,6 +1,6 @@
 # GE-016 — модуль персонажей: текущий отчёт
 
-**Статус:** GE-016.1 backend foundation и GE-016.2 первый вкладочный UI опубликованы в development. JS CI проходил успешно на коммитах UI (41/41 unit tests, syntax checks). SQL migrations 0010–0011 и SQL regression test 06_characters.sql добавлены, но не исполнялись на локальной БД. Browser runtime test не выполнен.
+**Статус:** GE-016.1 backend foundation и GE-016.2 первый вкладочный UI опубликованы в development. JS CI проходил успешно на коммитах UI (41/41 unit tests, syntax checks). SQL migrations 0010–0011 и полный SQL regression suite 01–06 успешно применены/выполнены в GitHub Actions на чистом PostgreSQL 17. Локальный Supabase и browser runtime test не выполнены.
 
 ## Репозиторий
 - `rrrafchik/gurps-easy`, ветка `development`.
@@ -36,12 +36,12 @@
 | Проверка | Статус |
 |---|---|
 | GitHub Actions JS syntax + unit tests | PASS на UI коммитах, 41/41 tests |
-| SQL migration 0010–0011 | NOT RUN на БД |
-| `supabase/tests/06_characters.sql` | ADDED, NOT RUN |
-| RLS/JWT integration runtime | NOT RUN |
+| SQL migrations 0001–0011 на чистом PostgreSQL 17 | PASS, workflow run 49028621560 |
+| SQL regression suite `01_schema.sql`–`06_characters.sql` | PASS, все 6 файлов выполнены |
+| RLS/JWT SQL integration suite | PASS на PostgreSQL 17 с Supabase compatibility shim; отдельный local Supabase runtime ещё не проверен |
 | Browser/mobile smoke test | NOT RUN |
 
-Подтверждённые JS workflow runs включают:
+Подтверждённые workflow runs включают полный PostgreSQL/JavaScript прогон:\n- https://github.com/rrrafchik/gurps-easy/actions/runs/49028621560\n\nПодтверждённые предыдущие JS workflow runs включают:
 - https://github.com/rrrafchik/gurps-easy/actions/runs/49028122317
 - https://github.com/rrrafchik/gurps-easy/actions/runs/49028183183
 - https://github.com/rrrafchik/gurps-easy/actions/runs/49028222598
@@ -49,7 +49,7 @@
 
 ## Важные ограничения
 - Наличие кода и успешный JS CI не доказывают корректность SQL миграций или RLS runtime.
-- Нужен запуск SQL regression suite на отдельной тестовой БД через существующий защищённый runner. Не использовать `supabase db reset`, `scripts/dev-db.ps1 reset`, удаление Docker volumes или `supabase stop --no-backup`.
+- SQL regression suite прошёл в CI на одноразовой чистой PostgreSQL 17. Для локальной проверки можно использовать существующий защищённый runner на отдельной тестовой БД; не использовать `supabase db reset`, `scripts/dev-db.ps1 reset`, удаление Docker volumes или `supabase stop --no-backup`.
 - Необходимо проверить на браузере: создание, переключение восьми вкладок, редактирование каждого поля, обновление страницы, сохранение, конфликт версии в двух сессиях, read-only листа другого игрока, мобильную ширину.
 - JSONB пока валидируется на верхнем уровне как object; полной JSON schema и серверной проверки разделов ещё нет.
 - Навыки/trait-ы/equipment ещё не имеют структурированного каталога, уровней, стоимости, массы/цен и modifiers.

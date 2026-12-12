@@ -551,7 +551,11 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   };
   const onEditorNavigation = event => {
     const anchor = event.target.closest?.('a[href^="#"]');
-    if (!dirty || !anchor) return;
+    if (!anchor) return;
+    if (!dirty) {
+      globalThis.removeEventListener("beforeunload", onBeforeUnload);
+      return;
+    }
     if (!globalThis.confirm("Есть несохранённые изменения. Покинуть лист без сохранения?")) {
       event.preventDefault();
       event.stopPropagation();
@@ -580,13 +584,14 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
         character = await characterApi.create({
           campaignId, ownerId: user.id, name: nameValue, concept: conceptValue, data: draft
         });
+        dirty = false;
+        globalThis.removeEventListener("beforeunload", onBeforeUnload);
         router.navigate(`/characters/${character.id}`);
       } else {
         character = await characterApi.update(character.id, {
           name: nameValue, concept: conceptValue, data: draft, expectedVersion: character.version
         });
         dirty = false;
-        globalThis.removeEventListener("beforeunload", onBeforeUnload);
         status.textContent = `Сохранено · версия ${character.version}`;
         notice(panel, "Персонаж сохранён.", "success");
       }

@@ -241,10 +241,10 @@ begin
        and not a.attisdropped
        and (
          (has_column_privilege('authenticated', 'public.profiles', a.attname, 'insert')
-           and not (a.attname = any(v_expected_profile_insert)))
+           and not (a.attname::text = any(v_expected_profile_insert)))
          or
          (has_column_privilege('authenticated', 'public.profiles', a.attname, 'update')
-           and not (a.attname = any(v_expected_profile_update)))
+           and not (a.attname::text = any(v_expected_profile_update)))
        )
   ) then
     raise exception 'GE-014 FAIL: profiles has a client INSERT/UPDATE grant outside its column allowlist';
@@ -263,7 +263,7 @@ begin
        and a.attnum > 0
        and not a.attisdropped
        and has_column_privilege('authenticated', 'public.campaigns', a.attname, 'update')
-       and not (a.attname = any(v_expected_campaign_update))
+       and not (a.attname::text = any(v_expected_campaign_update))
   ) then
     raise exception 'GE-014 FAIL: campaigns has an UPDATE grant outside its column allowlist';
   end if;
@@ -280,7 +280,7 @@ begin
        and a.attnum > 0
        and not a.attisdropped
        and has_column_privilege('authenticated', 'public.campaign_settings', a.attname, 'update')
-       and not (a.attname = any(v_expected_settings_update))
+       and not (a.attname::text = any(v_expected_settings_update))
   ) then
     raise exception 'GE-014 FAIL: campaign_settings has an UPDATE grant outside its column allowlist';
   end if;
@@ -298,7 +298,7 @@ begin
        and a.attnum > 0
        and not a.attisdropped
        and has_column_privilege('authenticated', 'public.campaign_invitations', a.attname, 'select')
-       and not (a.attname = any(v_expected_invitation_select))
+       and not (a.attname::text = any(v_expected_invitation_select))
   ) then
     raise exception 'GE-014 FAIL: campaign_invitations has a SELECT grant outside its column allowlist';
   end if;

@@ -67,7 +67,8 @@
 
 ## Результат публикации
 
-- Коммит: `a5b24eb253055a75921a868f2e81c753cacf815c`
+- Коммит реализации: `a5b24eb253055a75921a868f2e81c753cacf815c`
+- Follow-up commit: `de3d1be7c0a6cdbf47c6788da8ac0fe7c249a4d6` — восстановлена кнопка выхода в навигации.
 - Предыдущий HEAD: `1cd59ef188230be64e1e565d2b468ac3878e6c6a`
-- Push в `development`: PASS, обновление ref с проверкой ожидаемого SHA.
+- Push в `development`: PASS, оба обновления выполнены fast-forward с проверкой ожидаемого SHA.
 - Изменения опубликованы обычным fast-forward commit; `main` не затронута.

@@ -23,6 +23,7 @@ pnpm-debug.log*
 supabase/.branches/
 
 # Local environment and editor files
+app/config.mjs
 .env
 .env.*
 !.env.example

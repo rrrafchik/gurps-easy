@@ -539,6 +539,9 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
       content.lastChild.querySelector("textarea").dataset.draftPath = "notes";
     }
+    if (!canEdit) {
+      for (const control of content.querySelectorAll("input, textarea")) control.readOnly = true;
+    }
   };
   const markDirty = () => { dirty = true; status.textContent = "Есть несохранённые изменения"; };
   panel.addEventListener("input", markDirty);

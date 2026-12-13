@@ -32,12 +32,21 @@ select tests.assert(
   (select count(*) from public.permissions where code in ('character.create','character.manage')) = 2,
   'разрешения персонажей зарегистрированы'
 );
+select tests.assert(
+  has_function_privilege('authenticated', 'public.has_campaign_permission(uuid,text)', 'execute')
+  and not has_function_privilege('anon', 'public.has_campaign_permission(uuid,text)', 'execute'),
+  'RPC проверки разрешений доступен только authenticated'
+);
 
 -- Owner creates the first character.
 select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 select tests.assert(app.has_permission(:'campaign_id', 'character.create'), 'owner может создавать персонажей');
 select tests.assert(app.has_permission(:'campaign_id', 'character.manage'), 'owner может управлять персонажами');
+select tests.assert(
+  public.has_campaign_permission(:'campaign_id', 'character.create'),
+  'публичный RPC проверяет разрешение текущего владельца'
+);
 insert into public.characters (campaign_id, owner_id, name, concept, data)
 values (:'campaign_id', '11111111-1111-1111-1111-111111111111',
         'Элара', 'Следопыт', '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":11,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'::jsonb)
@@ -92,6 +101,10 @@ select set_config('request.jwt.claims', :'player', true);
 set local role authenticated;
 select tests.assert(app.has_permission(:'campaign_id', 'character.create'), 'player может создавать персонажей');
 select tests.assert(not app.has_permission(:'campaign_id', 'character.manage'), 'player не имеет character.manage');
+select tests.assert(
+  not public.has_campaign_permission(:'campaign_id', 'character.manage'),
+  'публичный RPC не выдаёт игроку права мастера'
+);
 insert into public.characters (campaign_id, owner_id, name, data)
 values (:'campaign_id', '22222222-2222-2222-2222-222222222222',
         'Бран', '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":12,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'::jsonb)
@@ -149,6 +162,10 @@ set local role authenticated;
 select tests.assert(
   (select count(*) from public.characters) = 0,
   'посторонний не видит персонажей кампании'
+);
+select tests.assert(
+  not public.has_campaign_permission(:'campaign_id', 'character.create'),
+  'публичный RPC возвращает false для постороннего'
 );
 update public.characters set name = 'Взлом'
 where id = :'owner_character_id';

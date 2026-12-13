@@ -95,7 +95,7 @@ select tests.assert_raises(
 );
 
 update public.characters
-set data = jsonb_set(data, '{skills}', '[{"id":"skill-1","name":"Фехтование","notes":"Заметка"}]'::jsonb)
+set data = '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":11,"iq":10,"ht":10},"skills":[{"id":"skill-1","name":"Фехтование","notes":"Заметка"}],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'::jsonb
 where id = :'owner_character_id';
 select tests.assert(
   public.get_character_sheet(:'owner_character_id')->'data'->'skills'->0->>'name' = 'Фехтование',

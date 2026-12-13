@@ -8,7 +8,7 @@ begin;
 \set gm1 '{"sub":"66666666-6666-6666-6666-666666666666"}'
 
 select set_config('request.jwt.claims', :'owner', true);
-set local role authenticated;
+-- Seed fixture as the migration/test owner; access is tested under client roles below.
 insert into public.characters (campaign_id, owner_id, name, concept, data, visible_sections)
 values (
   :'campaign_id', '11111111-1111-1111-1111-111111111111',
@@ -19,7 +19,6 @@ returning id as private_character_id \gset
 update public.characters
    set visible_sections = '{"general":false,"attributes":false,"skills":false,"advantages":false,"disadvantages":false,"combat":false,"equipment":false,"notes":false}'::jsonb
  where id = :'private_character_id';
-reset role;
 
 -- A campaign member receives only visible sections and masked identity.
 select set_config('request.jwt.claims', :'player', true);

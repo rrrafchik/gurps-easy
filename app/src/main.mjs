@@ -213,8 +213,8 @@ async function renderCampaignDetail(id) {
     panel.querySelector("h1").textContent = campaign.title;
     panel.querySelector(".lead").textContent = campaign.summary || campaign.description || "Игровое пространство GURPS Easy.";
     const links = el("div", "home-actions");
-    links.append(link(`/campaigns/${id}/members`, "Участники"));
-    links.append(link(`/campaigns/${id}/characters`, "Персонажи", "button button-secondary"));
+    links.append(link(`/campaigns/${id}/members`, "Участники", "campaign-section-link"));
+    links.append(link(`/campaigns/${id}/characters`, "Персонажи", "campaign-section-link"));
     panel.append(links);
 
     let canEdit = false;

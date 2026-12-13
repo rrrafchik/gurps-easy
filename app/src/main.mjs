@@ -206,11 +206,10 @@ async function renderCampaignDetail(id) {
     const links = el("div", "home-actions");
     links.append(link(`/campaigns/${id}/members`, "Участники"));
     links.append(link(`/campaigns/${id}/characters`, "Персонажи", "button button-secondary"));
-    const userId = session.getUser()?.id;
     const [canEdit, canArchive, canViewInvitations] = await Promise.all([
-      campaignApi.hasPermission(id, userId, "campaign.edit"),
-      campaignApi.hasPermission(id, userId, "campaign.archive"),
-      campaignApi.hasPermission(id, userId, "invitation.view")
+      campaignApi.hasPermission(id, "campaign.edit"),
+      campaignApi.hasPermission(id, "campaign.archive"),
+      campaignApi.hasPermission(id, "invitation.view")
     ]);
     if (canViewInvitations) links.append(link(`/campaigns/${id}/invitations`, "Приглашения"));
     panel.append(links);
@@ -244,10 +243,9 @@ async function renderMembers(id) {
   try {
     const members = await campaignApi.listMembers(id);
     panel.querySelector(".loading-state")?.remove();
-    const userId = session.getUser()?.id;
     const [canManageRoles, canManageMembers] = await Promise.all([
-      campaignApi.hasPermission(id, userId, "campaign.roles.manage"),
-      campaignApi.hasPermission(id, userId, "campaign.members.manage")
+      campaignApi.hasPermission(id, "campaign.roles.manage"),
+      campaignApi.hasPermission(id, "campaign.members.manage")
     ]);
     if (!members.length) panel.append(el("p", "lead", "Участников пока нет."));
     for (const member of members) {
@@ -280,10 +278,10 @@ async function renderInvitations(id) {
   panel.append(link(`/campaigns/${id}`, "← К кампании"));
   const userId = session.getUser()?.id;
   const [canView, canCreate, canRevoke, canManageRoles] = await Promise.all([
-    campaignApi.hasPermission(id, userId, "invitation.view"),
-    campaignApi.hasPermission(id, userId, "invitation.create"),
-    campaignApi.hasPermission(id, userId, "invitation.revoke"),
-    campaignApi.hasPermission(id, userId, "campaign.roles.manage")
+    campaignApi.hasPermission(id, "invitation.view"),
+    campaignApi.hasPermission(id, "invitation.create"),
+    campaignApi.hasPermission(id, "invitation.revoke"),
+    campaignApi.hasPermission(id, "campaign.roles.manage")
   ]);
   if (!canView) {
     notice(panel, "У вас нет доступа к приглашениям этой кампании.", "error");
@@ -391,7 +389,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
     if (creating) {
       campaign = await campaignApi.get(campaignId);
       if (!campaign) throw new Error("Кампания не найдена или недоступна.");
-      const allowed = await campaignApi.hasPermission(campaignId, user.id, "character.create");
+      const allowed = await campaignApi.hasPermission(campaignId, "character.create");
       if (!allowed) throw new Error("У вас нет права создавать персонажей в этой кампании.");
     } else {
       character = await characterApi.get(characterId);
@@ -399,7 +397,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       campaignId = character.campaign_id;
       campaign = await campaignApi.get(campaignId);
       canEdit = character.owner_id === user.id
-        || await campaignApi.hasPermission(campaignId, user.id, "character.manage");
+        || await campaignApi.hasPermission(campaignId, "character.manage");
     }
   } catch (error) {
     panel.querySelector(".loading-state").textContent = errorText(error);

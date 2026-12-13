@@ -8,6 +8,7 @@ import { emptyCharacterData, normalizeCharacterData } from "./character-data.mjs
 import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "./rules/gurps4e-character.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
+import { parseRecoveryRedirect } from "./auth/recovery-flow.mjs";
 
 const root = document.querySelector("#main");
 const nav = document.querySelector("#app-nav");
@@ -16,10 +17,14 @@ let session;
 let profileApi;
 let campaignApi;
 let characterApi;
+let recoveryAccessToken = null;
+let recoveryRedirectError = null;
+let passwordWasReset = false;
 
 const routes = [
   { path: "/", name: "home" }, { path: "/login", name: "login" },
   { path: "/register", name: "register" }, { path: "/recover", name: "recover" },
+  { path: "/reset-password", name: "reset-password" },
   { path: "/profile", name: "profile" }, { path: "/campaigns/new", name: "campaign-create" },
   { path: "/campaigns/:id", name: "campaign-detail" },
   { path: "/campaigns/:id/members", name: "campaign-members" },
@@ -122,6 +127,10 @@ function renderAuth(route) {
   form.append(submit); panel.append(form);
   panel.append(link(isRecover || isRegister ? "/login" : "/recover", isRecover || isRegister ? "Вернуться ко входу" : "Забыли пароль?"));
   if (!isRegister && !isRecover) panel.append(link("/register", "Создать аккаунт"));
+  if (!isRegister && !isRecover && passwordWasReset) {
+    notice(panel, "Пароль успешно изменён. Теперь войдите с новым паролем.", "success");
+    passwordWasReset = false;
+  }
   form.addEventListener("submit", async event => {
     event.preventDefault(); submit.disabled = true;
     try {
@@ -849,7 +858,67 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   renderTab();
 }
 
+function renderPasswordReset() {
+  const panel = card("Задать новый пароль", "Придумайте новый пароль для своего аккаунта.");
+  if (recoveryRedirectError) {
+    notice(panel, "Ссылка восстановления недействительна или устарела. Запросите новое письмо.", "error");
+    panel.append(link("/recover", "Запросить новую ссылку"));
+    root.replaceChildren(panel);
+    return;
+  }
+  if (!recoveryAccessToken) {
+    notice(panel, "Ссылка восстановления не содержит действительного токена. Запросите новое письмо.", "error");
+    panel.append(link("/recover", "Запросить новую ссылку"));
+    root.replaceChildren(panel);
+    return;
+  }
+  const form = el("form", "auth-form");
+  const password = field(form, "password", "Новый пароль", { type: "password" });
+  password.minLength = 8;
+  password.autocomplete = "new-password";
+  const confirmation = field(form, "confirmation", "Повторите новый пароль", { type: "password" });
+  confirmation.minLength = 8;
+  confirmation.autocomplete = "new-password";
+  const submit = button("Сохранить новый пароль");
+  form.append(submit);
+  panel.append(form, link("/login", "Вернуться ко входу"));
+  root.replaceChildren(panel);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (password.value.length < 8) {
+      password.setCustomValidity("Пароль должен содержать не менее 8 символов.");
+      password.reportValidity();
+      return;
+    }
+    password.setCustomValidity("");
+    if (password.value !== confirmation.value) {
+      confirmation.setCustomValidity("Пароли не совпадают.");
+      confirmation.reportValidity();
+      return;
+    }
+    confirmation.setCustomValidity("");
+    submit.disabled = true;
+    try {
+      await authApi.updatePassword(recoveryAccessToken, password.value);
+      recoveryAccessToken = null;
+      recoveryRedirectError = null;
+      passwordWasReset = true;
+      router.navigate("/login");
+    } catch (error) {
+      if (error?.status === 400 || error?.status === 401 || error?.status === 403) {
+        notice(panel, "Ссылка восстановления истекла или уже использована. Запросите новое письмо.", "error");
+        recoveryAccessToken = null;
+      } else {
+        notice(panel, errorText(error), "error");
+      }
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 function renderRoute(route) {
+  if (route.name === "reset-password") return renderPasswordReset();
   if (["login", "register", "recover"].includes(route.name)) {
     if (session.getSnapshot().authenticated && route.name !== "recover") return router.navigate("/");
     return renderAuth(route.name);
@@ -880,6 +949,12 @@ async function start() {
   if (!config.supabaseUrl || !config.supabaseAnonKey) { root.textContent = "Проверьте app/config.mjs."; return; }
   updateNavigation();
   try { await session.initialize(); } catch { /* Сессия сохраняется при временной сетевой ошибке. */ }
+  const recovery = parseRecoveryRedirect(globalThis.location.hash);
+  if (recovery.type === "recovery") {
+    recoveryAccessToken = recovery.accessToken;
+    recoveryRedirectError = recovery.error;
+    globalThis.location.hash = "/reset-password";
+  }
   router = createHashRouter({ routes, onRoute: renderRoute }); router.current();
 }
 start().catch(() => { root.textContent = "Не удалось запустить приложение. Проверьте конфигурацию и обновите страницу."; });

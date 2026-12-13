@@ -95,7 +95,7 @@
 
 | Блок | Документ | Статус | Следующий шаг |
 |---|---|---|---|
-| GE-019 | [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md) | Спецификация согласована; GE-019.3 в работе, первые изменения в development, CI выполняется | Завершить SQL/REST проверки серверной приватности GE-018, затем локальная и браузерная проверка |
+| GE-019 | [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md) | Спецификация согласована; GE-019.3 реализована в development, полный CI #127 успешен | Локальная проверка Supabase/PostgREST и браузерные сценарии owner/GM/player/stranger |
 | GE-020 | Будет создан при старте блока | Не начат | Сначала подготовить и согласовать отдельный план |
 
 При старте GE-021 и следующих блоков добавлять строку в этот реестр и ссылку на отдельный документ.
@@ -116,6 +116,6 @@
 
 ## 8. Текущий прогресс GE-019.3 (2026-12-13)
 
-Ветка `development`: добавлена миграция `0016_secure_character_reads.sql`, чтение листов перенесено на защищённые RPC, клиентский API и тесты обновлены. JavaScript CI для run #119 прошёл; PostgreSQL job на момент записи выполняется. Подробности и SHA коммитов — в [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md), раздел 22.
+Ветка `development`: добавлена миграция `0016_secure_character_reads.sql`, чтение листов перенесено на защищённые RPC, клиентский API и тесты обновлены. Полный GitHub Actions run #127 (`49116414135`) успешно прошёл: JavaScript и PostgreSQL. Подробности и SHA коммитов — в [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md), раздел 22.
 
-Не считать GE-019.3 завершённой до успешного SQL CI, проверки локального Supabase/PostgREST и браузерных сценариев.
+GE-019.3 пока не закрывать: остаются локальная проверка Supabase/PostgREST и браузерные сценарии.

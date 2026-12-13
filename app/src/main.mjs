@@ -478,7 +478,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       makeInput(content, "Внешность", "appearance", draft.background.appearance, { maxLength: 1000, rows: 3 }).dataset.draftPath = "background.appearance";
       makeInput(content, "Языки", "languages", draft.background.languages, { maxLength: 500, rows: 2 }).dataset.draftPath = "background.languages";
     } else if (activeTab === "attributes") {
-      content.append(el("p", "lead", "Базовые характеристики GURPS. Начальные значения указаны как 10; автоматическая стоимость очков будет добавлена отдельным движком правил."));
+      content.append(el("p", "lead", "Базовые характеристики GURPS 4e. Начальные значения указаны как 10; стоимость характеристик и производные показатели пересчитываются автоматически."));
       const attributeInputs = {};
       for (const [key, label] of [["st","СИЛ (ST)"],["dx","ЛОВ (DX)"],["iq","ИНТ (IQ)"],["ht","ЗДР (HT)"]]) {
         makeInput(content, label, key, draft.attributes[key], { type: "number" });

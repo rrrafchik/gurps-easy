@@ -13,10 +13,14 @@ alter table public.characters
   check (
     jsonb_typeof(visible_sections) = 'object'
     and visible_sections ?& array['general','attributes','skills','advantages','disadvantages','combat','equipment','notes']
-    and (
-      select bool_and(jsonb_typeof(value) = 'boolean')
-      from jsonb_each(visible_sections)
-    )
+    and jsonb_typeof(visible_sections->'general') = 'boolean'
+    and jsonb_typeof(visible_sections->'attributes') = 'boolean'
+    and jsonb_typeof(visible_sections->'skills') = 'boolean'
+    and jsonb_typeof(visible_sections->'advantages') = 'boolean'
+    and jsonb_typeof(visible_sections->'disadvantages') = 'boolean'
+    and jsonb_typeof(visible_sections->'combat') = 'boolean'
+    and jsonb_typeof(visible_sections->'equipment') = 'boolean'
+    and jsonb_typeof(visible_sections->'notes') = 'boolean'
   );
 
 grant select (visible_sections) on public.characters to authenticated;

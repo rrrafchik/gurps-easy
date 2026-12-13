@@ -44,7 +44,7 @@ select tests.assert(
          'create_campaign', 'archive_campaign', 'create_campaign_invitation',
          'revoke_campaign_invitation', 'redeem_campaign_invitation',
          'change_member_role', 'remove_campaign_member', 'transfer_campaign_ownership',
-         'has_campaign_permission'
+         'has_campaign_permission', 'list_campaign_characters', 'get_character_sheet'
        )
   ),
   'authenticated имеет EXECUTE только на allowlist бизнес-RPC'

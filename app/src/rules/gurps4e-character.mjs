@@ -188,22 +188,34 @@ export function calculateBasicDamage(st) {
 export function summarizeEquipmentWeight(entries) {
   if (!Array.isArray(entries)) throw new TypeError("equipment must be an array.");
   let totalWeight = 0;
+  let stowedWeight = 0;
   let itemsWithoutWeight = 0;
+  let carriedItems = 0;
+  let stowedItems = 0;
   for (const [index, item] of entries.entries()) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       throw new TypeError(`equipment item ${index + 1} must be an object.`);
     }
+    if (item.carried !== undefined && typeof item.carried !== "boolean") {
+      throw new TypeError(`equipment item ${index + 1} carried must be boolean.`);
+    }
+    const carried = item.carried !== false;
+    if (carried) carriedItems += 1;
+    else stowedItems += 1;
     if (item.weight === undefined || item.weight === null || item.weight === "") {
-      itemsWithoutWeight += 1;
+      if (carried) itemsWithoutWeight += 1;
       continue;
     }
     assertFiniteNumber(item.weight, `equipment item ${index + 1} weight`);
     if (item.weight < 0) throw new RangeError(`equipment item ${index + 1} weight cannot be negative.`);
-    totalWeight += item.weight;
+    if (carried) totalWeight += item.weight;
+    else stowedWeight += item.weight;
   }
-  return Object.freeze({ totalWeight, itemsWithoutWeight, isComplete: itemsWithoutWeight === 0 });
+  return Object.freeze({
+    totalWeight, stowedWeight, itemsWithoutWeight, carriedItems, stowedItems,
+    isComplete: itemsWithoutWeight === 0
+  });
 }
-
 /**
  * Encumbrance from Basic Set: Characters, p. 17.
  * carriedWeight is in pounds; movement and Dodge are floored and cannot fall below 1.

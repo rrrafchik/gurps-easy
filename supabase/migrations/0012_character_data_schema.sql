@@ -40,22 +40,22 @@ where jsonb_typeof(data->'background') is distinct from 'object'
 
 alter table public.characters
   add constraint characters_data_schema_v1 check (
-    data->'schema_version' = '1'::jsonb
-    and jsonb_typeof(data->'background') = 'object'
-    and jsonb_typeof(data#>'{background,concept}') = 'string'
-    and jsonb_typeof(data#>'{background,age}') = 'string'
-    and jsonb_typeof(data#>'{background,appearance}') = 'string'
-    and jsonb_typeof(data#>'{background,languages}') = 'string'
-    and jsonb_typeof(data->'attributes') = 'object'
-    and jsonb_typeof(data#>'{attributes,st}') = 'number'
-    and jsonb_typeof(data#>'{attributes,dx}') = 'number'
-    and jsonb_typeof(data#>'{attributes,iq}') = 'number'
-    and jsonb_typeof(data#>'{attributes,ht}') = 'number'
-    and jsonb_typeof(data->'skills') = 'array'
-    and jsonb_typeof(data->'advantages') = 'array'
-    and jsonb_typeof(data->'disadvantages') = 'array'
-    and jsonb_typeof(data->'equipment') = 'array'
-    and jsonb_typeof(data->'notes') = 'string'
+    data->'schema_version' IS NOT DISTINCT FROM '1'::jsonb
+    and jsonb_typeof(data->'background') IS NOT DISTINCT FROM 'object'
+    and jsonb_typeof(data#>'{background,concept}') IS NOT DISTINCT FROM 'string'
+    and jsonb_typeof(data#>'{background,age}') IS NOT DISTINCT FROM 'string'
+    and jsonb_typeof(data#>'{background,appearance}') IS NOT DISTINCT FROM 'string'
+    and jsonb_typeof(data#>'{background,languages}') IS NOT DISTINCT FROM 'string'
+    and jsonb_typeof(data->'attributes') IS NOT DISTINCT FROM 'object'
+    and jsonb_typeof(data#>'{attributes,st}') IS NOT DISTINCT FROM 'number'
+    and jsonb_typeof(data#>'{attributes,dx}') IS NOT DISTINCT FROM 'number'
+    and jsonb_typeof(data#>'{attributes,iq}') IS NOT DISTINCT FROM 'number'
+    and jsonb_typeof(data#>'{attributes,ht}') IS NOT DISTINCT FROM 'number'
+    and jsonb_typeof(data->'skills') IS NOT DISTINCT FROM 'array'
+    and jsonb_typeof(data->'advantages') IS NOT DISTINCT FROM 'array'
+    and jsonb_typeof(data->'disadvantages') IS NOT DISTINCT FROM 'array'
+    and jsonb_typeof(data->'equipment') IS NOT DISTINCT FROM 'array'
+    and jsonb_typeof(data->'notes') IS NOT DISTINCT FROM 'string'
   );
 
 commit;

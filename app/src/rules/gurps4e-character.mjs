@@ -157,7 +157,7 @@ function roundBasicLift(value) {
 }
 
 function addDice(expression, extraDice) {
-  const match = /^(\\d+)d([+-]\\d+)?$/.exec(expression);
+  const match = /^(\d+)d([+-]\d+)?$/.exec(expression);
   if (!match) throw new Error("Invalid internal damage table entry.");
   return `${Number(match[1]) + extraDice}d${match[2] || ""}`;
 }

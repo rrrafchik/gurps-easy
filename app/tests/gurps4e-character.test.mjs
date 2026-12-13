@@ -5,7 +5,8 @@ import {
   calculateSecondaryCharacteristics,
   calculateSecondaryAdjustmentPointCost,
   calculateBasicDamage,
-  calculateEncumbrance
+  calculateEncumbrance,
+  summarizeEquipmentWeight
 } from "../src/rules/gurps4e-character.mjs";
 
 const average = { st: 10, dx: 10, iq: 10, ht: 10 };
@@ -97,4 +98,19 @@ test("encumbrance uses Basic Lift thresholds and applies move and Dodge penaltie
   assert.throws(() => calculateEncumbrance({
     basicLift: 20, carriedWeight: -1, basicMove: 5, dodge: 8
   }), /negative/);
+});
+
+test("equipment weight aggregation distinguishes zero weight from missing weight", () => {
+  assert.deepEqual(summarizeEquipmentWeight([]), {
+    totalWeight: 0, itemsWithoutWeight: 0, isComplete: true
+  });
+  assert.deepEqual(summarizeEquipmentWeight([
+    { name: "Меч", weight: 3.5 }, { name: "Ключ", weight: 0 }, { name: "Плащ" }
+  ]), { totalWeight: 3.5, itemsWithoutWeight: 1, isComplete: false });
+});
+
+test("equipment weight aggregation rejects malformed and negative weights", () => {
+  assert.throws(() => summarizeEquipmentWeight({}), /array/);
+  assert.throws(() => summarizeEquipmentWeight([{ weight: -1 }]), /negative/);
+  assert.throws(() => summarizeEquipmentWeight([{ weight: "2" }]), /finite number/);
 });

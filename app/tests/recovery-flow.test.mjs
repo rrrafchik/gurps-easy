@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseRecoveryRedirect } from "../src/auth/recovery-flow.mjs";
+
+test("parses a Supabase recovery token from the URL fragment", () => {
+  const result = parseRecoveryRedirect("#access_token=abc123&token_type=bearer&type=recovery&expires_in=3600");
+  assert.deepEqual(result, { type: "recovery", accessToken: "abc123", error: null });
+});
+
+test("recognizes recovery links with an error but no access token", () => {
+  const result = parseRecoveryRedirect("#error=access_denied&error_description=Email+link+is+invalid&type=recovery");
+  assert.equal(result.type, "recovery");
+  assert.equal(result.accessToken, null);
+  assert.equal(result.error, "Email link is invalid");
+});
+
+test("does not interpret ordinary application hash routes as auth callbacks", () => {
+  assert.deepEqual(parseRecoveryRedirect("#/login"), { type: null, accessToken: null, error: null });
+  assert.deepEqual(parseRecoveryRedirect("#/campaigns/123"), { type: null, accessToken: null, error: null });
+});
+
+test("ignores unrelated auth fragments", () => {
+  assert.deepEqual(parseRecoveryRedirect("#access_token=abc&type=signup"), { type: null, accessToken: null, error: null });
+});

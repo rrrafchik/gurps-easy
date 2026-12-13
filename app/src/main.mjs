@@ -139,7 +139,7 @@ function renderAuth(route) {
         if (result?.authenticated) router.navigate("/");
         else notice(panel, "Аккаунт создан. Теперь войдите в систему.", "success");
       } else if (isRecover) {
-        await authApi.recoverPassword(email.value, globalThis.location.origin);
+        await authApi.recoverPassword(email.value, `${globalThis.location.origin}/#/reset-password`);
         notice(panel, "Если аккаунт существует, письмо для восстановления отправлено.", "success");
       } else { await session.signIn({ email: email.value, password: password.value }); router.navigate("/"); }
     } catch (error) { notice(panel, errorText(error), "error"); }

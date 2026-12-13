@@ -181,6 +181,30 @@ export function calculateBasicDamage(st) {
 }
 
 /**
+ * Sum explicitly recorded equipment weights (pounds).
+ * Missing weight is not treated as zero: callers must not show a definitive
+ * encumbrance result while any carried item has unknown weight.
+ */
+export function summarizeEquipmentWeight(entries) {
+  if (!Array.isArray(entries)) throw new TypeError("equipment must be an array.");
+  let totalWeight = 0;
+  let itemsWithoutWeight = 0;
+  for (const [index, item] of entries.entries()) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      throw new TypeError(`equipment item ${index + 1} must be an object.`);
+    }
+    if (item.weight === undefined || item.weight === null || item.weight === "") {
+      itemsWithoutWeight += 1;
+      continue;
+    }
+    assertFiniteNumber(item.weight, `equipment item ${index + 1} weight`);
+    if (item.weight < 0) throw new RangeError(`equipment item ${index + 1} weight cannot be negative.`);
+    totalWeight += item.weight;
+  }
+  return Object.freeze({ totalWeight, itemsWithoutWeight, isComplete: itemsWithoutWeight === 0 });
+}
+
+/**
  * Encumbrance from Basic Set: Characters, p. 17.
  * carriedWeight is in pounds; movement and Dodge are floored and cannot fall below 1.
  */

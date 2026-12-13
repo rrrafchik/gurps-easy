@@ -5,7 +5,7 @@ import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
 import { emptyCharacterData, normalizeCharacterData } from "./character-data.mjs";
-import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage } from "./rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "./rules/gurps4e-character.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 
@@ -527,7 +527,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
         skills: { title: "Навыки", singular: "навык", description: "Записывайте название и произвольные заметки. Уровни и стоимость появятся после внедрения проверенных правил." },
         advantages: { title: "Преимущества", singular: "преимущество", description: "Пока фиксируем название и заметки; очковая стоимость здесь не рассчитывается." },
         disadvantages: { title: "Недостатки", singular: "недостаток", description: "Пока фиксируем название и заметки; очковая стоимость здесь не рассчитывается." },
-        equipment: { title: "Снаряжение", singular: "предмет", description: "Название и заметки о предмете. Масса, цена и нагрузка пока не рассчитываются." }
+        equipment: { title: "Снаряжение", singular: "предмет", description: "Укажите общую массу каждого предмета в фунтах. Если масса хотя бы одного предмета неизвестна, итоговая нагрузка не рассчитывается." }
       }[activeTab];
       const section = activeTab;
       content.append(el("p", "lead", config.description));
@@ -536,6 +536,10 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       editor.hidden = true;
       const nameInput = field(editor, "entryName", "Название", { maxLength: 200 });
       const notesInput = field(editor, "entryNotes", "Заметки", { required: false, maxLength: 2000, rows: 3 });
+      const weightInput = section === "equipment"
+        ? field(editor, "entryWeight", "Общая масса предмета (фунты)", { type: "number", required: false })
+        : null;
+      if (weightInput) { weightInput.min = "0"; weightInput.step = "0.1"; }
       const submitEntry = button("Сохранить запись");
       const cancelEntry = el("button", "button button-secondary", "Отмена");
       cancelEntry.type = "button";
@@ -551,6 +555,11 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
           const title = el("h3", "", entry.name);
           row.append(title);
           if (entry.notes) row.append(el("p", "", entry.notes));
+          if (section === "equipment") {
+            row.append(el("p", "campaign-status", entry.weight === undefined
+              ? "Масса не указана"
+              : `Масса: ${entry.weight} фунт.`));
+          }
           const actions = el("div", "home-actions");
           const edit = el("button", "button button-secondary", "Изменить");
           edit.type = "button";
@@ -558,6 +567,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
             editingId = entry.id;
             nameInput.value = entry.name;
             notesInput.value = entry.notes;
+            if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
             submitEntry.textContent = "Сохранить изменения";
             editor.hidden = false;
             nameInput.focus();
@@ -594,13 +604,28 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
         event.preventDefault();
         const name = nameInput.value.trim();
         const notes = notesInput.value.trim();
+        const weight = weightInput && weightInput.value.trim() !== "" ? Number(weightInput.value) : undefined;
+        if (weightInput && weightInput.value.trim() !== "" && (!Number.isFinite(weight) || weight < 0)) {
+          weightInput.setCustomValidity("Масса должна быть неотрицательным числом в фунтах.");
+          weightInput.reportValidity();
+          return;
+        }
+        if (weightInput) weightInput.setCustomValidity("");
         if (!name) { nameInput.setCustomValidity("Укажите название."); nameInput.reportValidity(); return; }
         nameInput.setCustomValidity("");
         if (editingId) {
           const target = draft[section].find(item => item.id === editingId);
-          if (target) { target.name = name; target.notes = notes; }
+          if (target) {
+            target.name = name; target.notes = notes;
+            if (weightInput) {
+              if (weight === undefined) delete target.weight;
+              else target.weight = weight;
+            }
+          }
         } else {
-          draft[section].push({ id: newId(), name, notes });
+          const entry = { id: newId(), name, notes };
+          if (weightInput && weight !== undefined) entry.weight = weight;
+          draft[section].push(entry);
         }
         markDirty();
         editor.hidden = true;
@@ -617,6 +642,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       try {
         const derived = calculateSecondaryCharacteristics(draft.attributes);
         const damage = calculateBasicDamage(draft.attributes.st);
+        const equipment = summarizeEquipmentWeight(draft.equipment);
         for (const [label, value] of [
           ["Урон Thrust", damage.thrust],
           ["Урон Swing", damage.swing],
@@ -625,7 +651,8 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
           ["Базовая скорость", derived.basicSpeed],
           ["Базовое перемещение", derived.basicMove],
           ["Базовое уклонение", derived.dodge],
-          ["Basic Lift", `${derived.basicLift} lb`]
+          ["Basic Lift", `${derived.basicLift} lb`],
+          ["Масса снаряжения", equipment.isComplete ? `${equipment.totalWeight} lb` : `неполная · без массы у ${equipment.itemsWithoutWeight}`]
         ]) {
           const tile = el("article", "derived-stat");
           tile.append(el("span", "derived-stat-label", label), el("strong", "derived-stat-value", String(value)));
@@ -635,7 +662,31 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
         grid.append(el("p", "notice-error", "Не удалось рассчитать боевые показатели. Проверьте значения характеристик."));
       }
       content.append(grid);
-      content.append(el("p", "campaign-status", "Это базовые значения. Реальное перемещение и Dodge дополнительно зависят от нагрузки; урон оружия — от его характеристик."));
+      try {
+        const derived = calculateSecondaryCharacteristics(draft.attributes);
+        const equipment = summarizeEquipmentWeight(draft.equipment);
+        if (equipment.isComplete) {
+          const load = calculateEncumbrance({
+            basicLift: derived.basicLift,
+            carriedWeight: equipment.totalWeight,
+            basicMove: derived.basicMove,
+            dodge: derived.dodge
+          });
+          const loadNames = ["Без нагрузки", "Лёгкая", "Средняя", "Тяжёлая", "Очень тяжёлая"];
+          const loadCard = el("article", "derived-stat");
+          loadCard.append(
+            el("span", "derived-stat-label", "Текущая нагрузка"),
+            el("strong", "derived-stat-value", loadNames[load.level]),
+            el("p", "campaign-status", `Перемещение: ${load.move} · Уклонение: ${load.dodge}${load.withinMaximum ? "" : " · превышен предел 10×BL"}`)
+          );
+          content.append(loadCard);
+        } else {
+          content.append(el("p", "campaign-status", `Нагрузка не рассчитана: у ${equipment.itemsWithoutWeight} предмет(ов) не указана масса. Заполните массу в разделе «Снаряжение».`));
+        }
+      } catch {
+        content.append(el("p", "notice-error", "Не удалось рассчитать нагрузку. Проверьте массу снаряжения."));
+      }
+      content.append(el("p", "campaign-status", "Масса указана в фунтах (lb). Итоговая нагрузка учитывает только явно записанную массу; неизвестные значения не считаются нулём. Значения не включают экипировку, которую персонаж не несёт."));
     } else if (activeTab === "notes") {
       makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
       content.lastChild.querySelector("textarea").dataset.draftPath = "notes";

@@ -13,7 +13,10 @@ select tests.assert(
   'таблица персонажей существует'
 );
 select tests.assert(
-  has_table_privilege('authenticated', 'public.characters', 'SELECT')
+  not has_table_privilege('authenticated', 'public.characters', 'SELECT')
+  and has_column_privilege('authenticated', 'public.characters', 'id', 'SELECT')
+  and not has_column_privilege('authenticated', 'public.characters', 'data', 'SELECT')
+  and not has_column_privilege('authenticated', 'public.characters', 'name', 'SELECT')
   and has_column_privilege('authenticated', 'public.characters', 'campaign_id', 'INSERT')
   and has_column_privilege('authenticated', 'public.characters', 'owner_id', 'INSERT')
   and has_column_privilege('authenticated', 'public.characters', 'name', 'UPDATE')
@@ -95,10 +98,9 @@ update public.characters
 set data = jsonb_set(data, '{skills}', '[{"id":"skill-1","name":"Фехтование","notes":"Заметка"}]'::jsonb)
 where id = :'owner_character_id';
 select tests.assert(
-  data->'skills'->0->>'name' = 'Фехтование',
-  'БД принимает корректную структурированную запись навыка'
-)
-from public.characters where id = :'owner_character_id';
+  public.get_character_sheet(:'owner_character_id')->'data'->'skills'->0->>'name' = 'Фехтование',
+  'владелец получает данные листа через защищённый RPC'
+);
 
 reset role;
 
@@ -159,8 +161,8 @@ update public.characters
 set visible_sections = jsonb_set(visible_sections, '{equipment}', 'false'::jsonb)
 where id = :'owner_character_id';
 select tests.assert(
-  (select name = 'Элара' and visible_sections->>'equipment' = 'true'
-   from public.characters where id = :'owner_character_id'),
+  (public.get_character_sheet(:'owner_character_id')->>'name' = 'Элара'
+   and public.get_character_sheet(:'owner_character_id')->'visible_sections'->>'equipment' = 'true'),
   'player не может изменить чужого персонажа или его видимость'
 );
 reset role;
@@ -172,7 +174,7 @@ select tests.assert(app.has_permission(:'campaign_id', 'character.manage'), 'GM 
 update public.characters set concept = 'Изменено мастером'
 where id = :'player_character_id';
 select tests.assert(
-  (select concept from public.characters where id = :'player_character_id') = 'Изменено мастером',
+  public.get_character_sheet(:'player_character_id')->>'concept' = 'Изменено мастером',
   'GM может изменить персонажа участника'
 );
 reset role;

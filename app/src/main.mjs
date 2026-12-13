@@ -4,6 +4,7 @@ import { createAuthApi } from "./api/auth-api.mjs";
 import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
+import { emptyCharacterData, normalizeCharacterData, linesToList, listToLines } from "./character-data.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 
@@ -350,33 +351,6 @@ const CHARACTER_TABS = [
   ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
   ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
 ];
-function emptyCharacterData() {
-  return {
-    background: { concept: "", age: "", appearance: "", languages: "", notes: "" },
-    attributes: { st: 10, dx: 10, iq: 10, ht: 10 },
-    skills: [], advantages: [], disadvantages: [],
-    equipment: [], notes: ""
-  };
-}
-function normalizeCharacterData(data) {
-  const base = emptyCharacterData();
-  const source = data && typeof data === "object" && !Array.isArray(data) ? data : {};
-  return {
-    ...base, ...source,
-    background: { ...base.background, ...(source.background || {}) },
-    attributes: { ...base.attributes, ...(source.attributes || {}) },
-    skills: Array.isArray(source.skills) ? source.skills : [],
-    advantages: Array.isArray(source.advantages) ? source.advantages : [],
-    disadvantages: Array.isArray(source.disadvantages) ? source.disadvantages : [],
-    equipment: Array.isArray(source.equipment) ? source.equipment : []
-  };
-}
-function linesToList(value) {
-  return String(value || "").split("\\n").map(item => item.trim()).filter(Boolean);
-}
-function listToLines(value) {
-  return Array.isArray(value) ? value.join("\\n") : "";
-}
 function renderCharacterList(id) {
   const panel = card("Персонажи кампании", "Листы персонажей участников этой кампании.");
   panel.append(link(`/campaigns/${id}`, "← К кампании"));
@@ -411,6 +385,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   const user = session.getUser();
   let character = null;
   let campaign = null;
+  let canEdit = creating;
   try {
     if (creating) {
       campaign = await campaignApi.get(campaignId);
@@ -437,7 +412,6 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   let activeTab = "general";
   let dirty = false;
   let saving = false;
-  let canEdit = creating;
   const tabNav = el("div", "character-tabs");
   tabNav.setAttribute("role", "tablist");
   tabNav.setAttribute("aria-label", "Разделы листа персонажа");

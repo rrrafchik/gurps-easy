@@ -12,6 +12,7 @@ function requiredText(value, label, maxLength) {
   return clean;
 }
 
+const SAFE_RETURN = "id,campaign_id,owner_id,visible_sections,version,created_at,updated_at";
 
 export function createCharacterApi(http, session) {
   const run = request => session.requestWithAuth(request);
@@ -19,16 +20,19 @@ export function createCharacterApi(http, session) {
   return Object.freeze({
     async list(campaignId) {
       if (!campaignId) throw new TypeError("Не указана кампания.");
-      return run(() => http.get(
-        `/rest/v1/characters?campaign_id=eq.${encodeURIComponent(campaignId)}&archived_at=is.null&select=id,campaign_id,owner_id,name,concept,visible_sections,version,created_at,updated_at&order=updated_at.desc`
+      const result = await run(() => http.post(
+        "/rest/v1/rpc/list_campaign_characters",
+        { p_campaign_id: campaignId }
       ));
+      return Array.isArray(result) ? result : [];
     },
 
     async get(characterId) {
       if (!characterId) throw new TypeError("Не указан персонаж.");
-      return firstRow(await run(() => http.get(
-        `/rest/v1/characters?id=eq.${encodeURIComponent(characterId)}&archived_at=is.null&select=id,campaign_id,owner_id,name,concept,data,visible_sections,version,created_at,updated_at`
-      )));
+      return run(() => http.post(
+        "/rest/v1/rpc/get_character_sheet",
+        { p_character_id: characterId }
+      ));
     },
 
     async create({ campaignId, ownerId, name, concept = "", data = {} } = {}) {
@@ -43,13 +47,14 @@ export function createCharacterApi(http, session) {
         concept: cleanConcept,
         data: validateCharacterData(data)
       };
-      return firstRow(await run(() => http.post(
-        "/rest/v1/characters",
+      const inserted = firstRow(await run(() => http.post(
+        `/rest/v1/characters?select=${SAFE_RETURN}`,
         payload,
         { headers: { Prefer: "return=representation" } }
       )));
+      if (!inserted?.id) throw new Error("Сервер не вернул идентификатор созданного персонажа.");
+      return this.get(inserted.id);
     },
-
 
     async updateVisibility(characterId, visibleSections) {
       if (!characterId) throw new TypeError("Не указан персонаж.");
@@ -60,7 +65,7 @@ export function createCharacterApi(http, session) {
       }
       const payload = Object.fromEntries(keys.map(key => [key, visibleSections[key]]));
       const rows = await run(() => http.patch(
-        `/rest/v1/characters?id=eq.${encodeURIComponent(characterId)}&archived_at=is.null`,
+        `/rest/v1/characters?id=eq.${encodeURIComponent(characterId)}&archived_at=is.null&select=id,visible_sections,version`,
         { visible_sections: payload },
         { headers: { Prefer: "return=representation" } }
       ));
@@ -84,7 +89,7 @@ export function createCharacterApi(http, session) {
       if (!Object.keys(patch).length) throw new TypeError("Нет полей для сохранения.");
 
       const rows = await run(() => http.patch(
-        `/rest/v1/characters?id=eq.${encodeURIComponent(characterId)}&version=eq.${expectedVersion}&archived_at=is.null`,
+        `/rest/v1/characters?id=eq.${encodeURIComponent(characterId)}&version=eq.${expectedVersion}&archived_at=is.null&select=id,version`,
         patch,
         { headers: { Prefer: "return=representation" } }
       ));
@@ -94,7 +99,7 @@ export function createCharacterApi(http, session) {
         error.code = "CHARACTER_VERSION_CONFLICT";
         throw error;
       }
-      return updated;
+      return this.get(characterId);
     }
   });
 }

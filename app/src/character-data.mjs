@@ -17,6 +17,27 @@ function isPlainObject(value) {
     && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 }
 
+function legacyEntry(section, item, index) {
+  if (typeof item === "string") {
+    return { id: `legacy-${section}-${index + 1}`, name: item.trim(), notes: "" };
+  }
+  if (!isPlainObject(item)) return item;
+  const name = typeof item.name === "string" ? item.name
+    : typeof item.title === "string" ? item.title
+      : typeof item.label === "string" ? item.label : "";
+  return {
+    ...item,
+    id: typeof item.id === "string" && item.id.trim() ? item.id : `legacy-${section}-${index + 1}`,
+    name,
+    notes: typeof item.notes === "string" ? item.notes : ""
+  };
+}
+
+export function normalizeCharacterEntries(section, entries) {
+  if (!Array.isArray(entries)) return [];
+  return entries.map((item, index) => legacyEntry(section, item, index));
+}
+
 export function normalizeCharacterData(data) {
   const base = emptyCharacterData();
   const source = isPlainObject(data) ? data : {};
@@ -28,20 +49,12 @@ export function normalizeCharacterData(data) {
     schema_version: Number.isInteger(source.schema_version) && source.schema_version >= 1 ? source.schema_version : 1,
     background: { ...base.background, ...background },
     attributes: { ...base.attributes, ...attributes },
-    skills: Array.isArray(source.skills) ? source.skills : [],
-    advantages: Array.isArray(source.advantages) ? source.advantages : [],
-    disadvantages: Array.isArray(source.disadvantages) ? source.disadvantages : [],
-    equipment: Array.isArray(source.equipment) ? source.equipment : [],
+    skills: normalizeCharacterEntries("skills", source.skills),
+    advantages: normalizeCharacterEntries("advantages", source.advantages),
+    disadvantages: normalizeCharacterEntries("disadvantages", source.disadvantages),
+    equipment: normalizeCharacterEntries("equipment", source.equipment),
     notes: typeof source.notes === "string" ? source.notes : ""
   };
-}
-
-export function linesToList(value) {
-  return String(value ?? "").split(/\r?\n/).map(item => item.trim()).filter(Boolean);
-}
-
-export function listToLines(value) {
-  return Array.isArray(value) ? value.join("\n") : "";
 }
 
 export function validateCharacterData(data) {
@@ -58,11 +71,23 @@ export function validateCharacterData(data) {
       throw new TypeError(`Характеристика ${key.toUpperCase()} должна быть числом.`);
     }
   }
-  for (const key of ["skills", "advantages", "disadvantages", "equipment"]) {
-    if (!Array.isArray(data[key])) throw new TypeError(`Раздел ${key} должен быть списком.`);
-    if (data[key].some(item => typeof item !== "string" && !isPlainObject(item))) {
-      throw new TypeError(`Элементы раздела ${key} должны быть текстом или объектами.`);
-    }
+  for (const section of ["skills", "advantages", "disadvantages", "equipment"]) {
+    if (!Array.isArray(data[section])) throw new TypeError(`Раздел ${section} должен быть списком.`);
+    const ids = new Set();
+    data[section].forEach((item, index) => {
+      if (!isPlainObject(item)) throw new TypeError(`Элемент ${section} должен быть объектом.`);
+      if (typeof item.id !== "string" || !item.id.trim() || item.id.length > 100) {
+        throw new TypeError(`Элемент ${section} №${index + 1}: некорректный id.`);
+      }
+      if (ids.has(item.id)) throw new TypeError(`Раздел ${section}: повторяется id записи.`);
+      ids.add(item.id);
+      if (typeof item.name !== "string" || !item.name.trim() || item.name.length > 200) {
+        throw new TypeError(`Элемент ${section} №${index + 1}: название должно содержать от 1 до 200 символов.`);
+      }
+      if (typeof item.notes !== "string" || item.notes.length > 2000) {
+        throw new TypeError(`Элемент ${section} №${index + 1}: заметки должны быть текстом до 2000 символов.`);
+      }
+    });
   }
   if (typeof data.notes !== "string") throw new TypeError("Заметки должны быть текстом.");
   return data;

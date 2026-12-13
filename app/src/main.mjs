@@ -948,8 +948,12 @@ const authApi = (() => {
 async function start() {
   if (!config.supabaseUrl || !config.supabaseAnonKey) { root.textContent = "Проверьте app/config.mjs."; return; }
   updateNavigation();
-  try { await session.initialize(); } catch { /* Сессия сохраняется при временной сетевой ошибке. */ }
-  const recovery = parseRecoveryRedirect(globalThis.location.hash);
+  // Сначала обрабатываем callback: старая сессия не должна вмешиваться
+  // в одноразовый токен восстановления, полученный в URL.
+  const recovery = parseRecoveryRedirect(globalThis.location.href);
+  if (recovery.type !== "recovery") {
+    try { await session.initialize(); } catch { /* Сессия сохраняется при временной сетевой ошибке. */ }
+  }
   if (recovery.type === "recovery") {
     recoveryAccessToken = recovery.accessToken;
     recoveryRedirectError = recovery.error;

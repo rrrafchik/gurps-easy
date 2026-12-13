@@ -1,4 +1,26 @@
-export function createAuthApi(http) {
+const PKCE_VERIFIER_KEY = "gurps-easy.auth.pkce-verifier";
+
+function base64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function createPkcePair(cryptoImpl = globalThis.crypto) {
+  if (!cryptoImpl?.subtle || !cryptoImpl?.getRandomValues) {
+    throw new Error("Браузер не поддерживает безопасное восстановление пароля.");
+  }
+  const random = new Uint8Array(32);
+  cryptoImpl.getRandomValues(random);
+  const verifier = base64Url(random);
+  const digest = await cryptoImpl.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return { verifier, challenge: base64Url(new Uint8Array(digest)) };
+}
+
+export function createAuthApi(http, {
+  storage = globalThis.localStorage,
+  cryptoImpl = globalThis.crypto
+} = {}) {
   const request = (path, options = {}) => http.request(path, { ...options, auth: false });
 
   return Object.freeze({
@@ -35,12 +57,33 @@ export function createAuthApi(http) {
         headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
       });
     },
-    recoverPassword(email, redirectTo) {
+    async recoverPassword(email, redirectTo) {
+      const { verifier, challenge } = await createPkcePair(cryptoImpl);
+      storage?.setItem(PKCE_VERIFIER_KEY, verifier);
       const query = redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : "";
-      return request(`/auth/v1/recover${query}`, {
+      try {
+        return await request(`/auth/v1/recover${query}`, {
+          method: "POST",
+          body: {
+            email: String(email).trim(),
+            code_challenge: challenge,
+            code_challenge_method: "s256"
+          }
+        });
+      } catch (error) {
+        storage?.removeItem(PKCE_VERIFIER_KEY);
+        throw error;
+      }
+    },
+    async exchangeRecoveryCode(code) {
+      const verifier = storage?.getItem(PKCE_VERIFIER_KEY);
+      if (!verifier) throw new Error("Не удалось подтвердить ссылку восстановления. Запросите новое письмо в этом браузере.");
+      const session = await request("/auth/v1/token?grant_type=pkce", {
         method: "POST",
-        body: { email: String(email).trim() }
+        body: { auth_code: code, code_verifier: verifier }
       });
+      storage?.removeItem(PKCE_VERIFIER_KEY);
+      return session;
     },
     updatePassword(accessToken, password) {
       return request("/auth/v1/user", {
@@ -51,3 +94,5 @@ export function createAuthApi(http) {
     }
   });
 }
+
+export { PKCE_VERIFIER_KEY };

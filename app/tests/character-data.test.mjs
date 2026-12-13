@@ -93,3 +93,15 @@ test("validates optional equipment mass and preserves legacy entries without mas
   text.equipment.push({ id: "bad-2", name: "Груз", notes: "", weight: "2" });
   assert.throws(() => validateCharacterData(text), /неотрицательным числом/);
 });
+
+
+test("validates optional carried flag on equipment entries", () => {
+  const valid = emptyCharacterData();
+  valid.equipment.push({ id: "carried-1", name: "Меч", notes: "", weight: 3, carried: true });
+  valid.equipment.push({ id: "stowed-1", name: "Запасной щит", notes: "", weight: 5, carried: false });
+  assert.equal(validateCharacterData(valid), valid);
+
+  const invalid = emptyCharacterData();
+  invalid.equipment.push({ id: "bad-flag", name: "Сундук", notes: "", carried: "no" });
+  assert.throws(() => validateCharacterData(invalid), /признак переносимого предмета/);
+});

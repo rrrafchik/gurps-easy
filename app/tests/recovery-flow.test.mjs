@@ -22,6 +22,11 @@ test("parses recovery parameters from a fragment attached to an application path
   assert.deepEqual(result, { type: "recovery", accessToken: "abc123", code: null, error: null });
 });
 
+test("parses a PKCE recovery code attached to the explicit reset-password hash route", () => {
+  const result = parseRecoveryRedirect("http://127.0.0.1:5173/#/reset-password?code=one-time-code");
+  assert.deepEqual(result, { type: "recovery", accessToken: null, code: "one-time-code", error: null });
+});
+
 test("recognizes recovery links with an error but no access token", () => {
   const result = parseRecoveryRedirect("#error=access_denied&error_description=Email+link+is+invalid&type=recovery");
   assert.equal(result.type, "recovery");

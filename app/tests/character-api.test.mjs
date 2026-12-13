@@ -55,6 +55,26 @@ test("rejects missing ids, blank or oversized names, long concept and non-object
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { ...emptyCharacterData(), attributes: { st: "10" } } }), /должна быть числом/);
 });
 
+test("loads persisted section visibility with the character", async () => {
+  const { api, calls } = harness();
+  await api.get("ch1");
+  assert.match(calls[0][1], /visible_sections/);
+});
+
+test("persists all section visibility flags independently from character version", async () => {
+  const { api, calls } = harness();
+  const visibility = {
+    general: true, attributes: true, skills: false, advantages: true,
+    disadvantages: false, combat: true, equipment: false, notes: true
+  };
+  await api.updateVisibility("ch1", visibility);
+  assert.deepEqual(calls[0][2], { visible_sections: visibility });
+  assert.match(calls[0][1], /id=eq\.ch1/);
+  assert.doesNotMatch(calls[0][1], /version=eq/);
+  await assert.rejects(api.updateVisibility("ch1", { skills: false }), /видимость всех разделов/);
+  await assert.rejects(api.updateVisibility("", visibility), TypeError);
+});
+
 test("updates only supplied fields and requires optimistic version", async () => {
   const { api, calls } = harness();
   const result = await api.update("ch1", {

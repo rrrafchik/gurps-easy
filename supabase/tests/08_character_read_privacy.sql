@@ -9,7 +9,7 @@ begin;
 
 select set_config('request.jwt.claims', :'owner', true);
 -- Seed fixture as the migration/test owner; access is tested under client roles below.
-insert into public.characters (campaign_id, owner_id, name, concept, data, visible_sections)
+insert into public.characters (campaign_id, owner_id, name, concept, data)
 values (
   :'campaign_id', '11111111-1111-1111-1111-111111111111',
   'Секретная Элара', 'Секретная концепция',

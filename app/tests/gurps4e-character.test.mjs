@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   calculateAttributePointCost,
   calculateSecondaryCharacteristics,
-  calculateSecondaryAdjustmentPointCost
+  calculateSecondaryAdjustmentPointCost,
+  calculateBasicDamage,
+  calculateEncumbrance
 } from "../src/rules/gurps4e-character.mjs";
 
 const average = { st: 10, dx: 10, iq: 10, ht: 10 };
@@ -25,7 +27,7 @@ test("secondary characteristics for an average character", () => {
 test("secondary characteristics recalculate from changed basic attributes", () => {
   assert.deepEqual(calculateSecondaryCharacteristics({ st: 14, dx: 12, iq: 11, ht: 8 }), {
     hp: 14, will: 11, per: 11, fp: 8,
-    basicSpeed: 5, basicMove: 5, dodge: 8, basicLift: 39.2
+    basicSpeed: 5, basicMove: 5, dodge: 8, basicLift: 39
   });
 });
 
@@ -55,4 +57,44 @@ test("rejects unknown adjustment fields and invalid Basic Speed increments", () 
   assert.throws(() => calculateSecondaryCharacteristics(average, { hp: 1.5 }), /integer/);
   assert.throws(() => calculateSecondaryAdjustmentPointCost({ basicSpeed: 0.1 }), /0.25/);
   assert.throws(() => calculateSecondaryAdjustmentPointCost({ hp: 1.5 }), /integer/);
+});
+
+
+test("Basic Lift follows Basic Set display rounding", () => {
+  assert.equal(calculateSecondaryCharacteristics({ st: 8, dx: 10, iq: 10, ht: 10 }).basicLift, 13);
+  assert.equal(calculateSecondaryCharacteristics({ st: 3, dx: 10, iq: 10, ht: 10 }).basicLift, 1.8);
+  assert.equal(calculateSecondaryCharacteristics({ st: 14, dx: 10, iq: 10, ht: 10 }).basicLift, 39);
+});
+
+test("Basic damage table includes low, ordinary, high and above-100 ST", () => {
+  assert.deepEqual(calculateBasicDamage(1), { thrust: "1d-6", swing: "1d-5" });
+  assert.deepEqual(calculateBasicDamage(10), { thrust: "1d-2", swing: "1d" });
+  assert.deepEqual(calculateBasicDamage(13), { thrust: "1d", swing: "2d-1" });
+  assert.deepEqual(calculateBasicDamage(42), { thrust: "4d+1", swing: "7d-1" });
+  assert.deepEqual(calculateBasicDamage(100), { thrust: "11d", swing: "13d" });
+  assert.deepEqual(calculateBasicDamage(109), { thrust: "11d", swing: "13d" });
+  assert.deepEqual(calculateBasicDamage(110), { thrust: "12d", swing: "14d" });
+  assert.throws(() => calculateBasicDamage(0), /at least 1/);
+  assert.throws(() => calculateBasicDamage(10.5), /integer/);
+});
+
+test("encumbrance uses Basic Lift thresholds and applies move and Dodge penalties", () => {
+  assert.deepEqual(calculateEncumbrance({
+    basicLift: 20, carriedWeight: 20, basicMove: 5, dodge: 8
+  }), { level: 0, name: "none", move: 5, dodge: 8, withinMaximum: true });
+  assert.deepEqual(calculateEncumbrance({
+    basicLift: 20, carriedWeight: 40, basicMove: 5, dodge: 8
+  }), { level: 1, name: "light", move: 4, dodge: 7, withinMaximum: true });
+  assert.deepEqual(calculateEncumbrance({
+    basicLift: 20, carriedWeight: 60, basicMove: 5, dodge: 8
+  }), { level: 2, name: "medium", move: 3, dodge: 6, withinMaximum: true });
+  assert.deepEqual(calculateEncumbrance({
+    basicLift: 20, carriedWeight: 200, basicMove: 5, dodge: 8
+  }), { level: 4, name: "extra-heavy", move: 1, dodge: 4, withinMaximum: true });
+  assert.deepEqual(calculateEncumbrance({
+    basicLift: 20, carriedWeight: 201, basicMove: 5, dodge: 8
+  }), { level: 4, name: "extra-heavy", move: 1, dodge: 1, withinMaximum: false });
+  assert.throws(() => calculateEncumbrance({
+    basicLift: 20, carriedWeight: -1, basicMove: 5, dodge: 8
+  }), /negative/);
 });

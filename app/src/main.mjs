@@ -206,13 +206,21 @@ async function renderCampaignDetail(id) {
     const links = el("div", "home-actions");
     links.append(link(`/campaigns/${id}/members`, "Участники"));
     links.append(link(`/campaigns/${id}/characters`, "Персонажи", "button button-secondary"));
-    const [canEdit, canArchive, canViewInvitations] = await Promise.all([
-      campaignApi.hasPermission(id, "campaign.edit"),
-      campaignApi.hasPermission(id, "campaign.archive"),
-      campaignApi.hasPermission(id, "invitation.view")
-    ]);
-    if (canViewInvitations) links.append(link(`/campaigns/${id}/invitations`, "Приглашения"));
     panel.append(links);
+
+    let canEdit = false;
+    let canArchive = false;
+    let canViewInvitations = false;
+    try {
+      [canEdit, canArchive, canViewInvitations] = await Promise.all([
+        campaignApi.hasPermission(id, "campaign.edit"),
+        campaignApi.hasPermission(id, "campaign.archive"),
+        campaignApi.hasPermission(id, "invitation.view")
+      ]);
+      if (canViewInvitations) links.append(link(`/campaigns/${id}/invitations`, "Приглашения"));
+    } catch (error) {
+      notice(panel, `Не удалось загрузить дополнительные действия кампании. Основная навигация доступна. ${errorText(error)}`, "error");
+    }
     if (canEdit) {
       const form = el("form", "auth-form");
       const title = field(form, "title", "Название", { value: campaign.title, maxLength: 120 });

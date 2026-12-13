@@ -5,7 +5,7 @@ import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
 import { emptyCharacterData, normalizeCharacterData } from "./character-data.mjs";
-import { calculateAttributePointCost, calculateSecondaryCharacteristics } from "./rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage } from "./rules/gurps4e-character.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 
@@ -612,19 +612,30 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       content.append(list);
       renderEntries();
     } else if (activeTab === "combat") {
-      content.append(el("p", "lead", "Боевые показатели будут вычисляться автоматически движком GURPS 4e. Здесь пока показываем объяснение, а не подставляем неподтверждённые формулы."));
-      const grid = el("div", "combat-placeholder-grid");
-      for (const [label, desc] of [
-        ["Очки здоровья (HP)", "На основе СИЛ и модификаторов."],
-        ["Очки усталости (FP)", "На основе ЗДР и модификаторов."],
-        ["Воля (Will) и Восприятие (Per)", "На основе ИНТ и модификаторов."],
-        ["Basic Speed, Move и Dodge", "На основе ЛОВ, ЗДР и модификаторов."]
-      ]) {
-        const tile = el("article", "combat-placeholder");
-        tile.append(el("strong", "", label), el("p", "", desc), el("span", "campaign-status", "Расчёт появится в GE-017"));
-        grid.append(tile);
+      content.append(el("p", "lead", "Базовые боевые показатели рассчитываются по GURPS 4e. Здесь отображаются значения до учёта оружия, брони, преимуществ и ситуационных модификаторов."));
+      const grid = el("div", "character-derived-grid");
+      try {
+        const derived = calculateSecondaryCharacteristics(draft.attributes);
+        const damage = calculateBasicDamage(draft.attributes.st);
+        for (const [label, value] of [
+          ["Урон Thrust", damage.thrust],
+          ["Урон Swing", damage.swing],
+          ["Очки здоровья (HP)", derived.hp],
+          ["Очки усталости (FP)", derived.fp],
+          ["Базовая скорость", derived.basicSpeed],
+          ["Базовое перемещение", derived.basicMove],
+          ["Базовое уклонение", derived.dodge],
+          ["Basic Lift", `${derived.basicLift} lb`]
+        ]) {
+          const tile = el("article", "derived-stat");
+          tile.append(el("span", "derived-stat-label", label), el("strong", "derived-stat-value", String(value)));
+          grid.append(tile);
+        }
+      } catch {
+        grid.append(el("p", "notice-error", "Не удалось рассчитать боевые показатели. Проверьте значения характеристик."));
       }
       content.append(grid);
+      content.append(el("p", "campaign-status", "Это базовые значения. Реальное перемещение и Dodge дополнительно зависят от нагрузки; урон оружия — от его характеристик."));
     } else if (activeTab === "notes") {
       makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
       content.lastChild.querySelector("textarea").dataset.draftPath = "notes";

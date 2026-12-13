@@ -92,6 +92,9 @@ export function validateCharacterData(data) {
           throw new TypeError(`Предмет снаряжения №${index + 1}: масса должна быть неотрицательным числом в фунтах.`);
         }
       }
+      if (section === "equipment" && item.carried !== undefined && typeof item.carried !== "boolean") {
+        throw new TypeError(`Предмет снаряжения №${index + 1}: признак переносимого предмета должен быть логическим.`);
+      }
     });
   }
   if (typeof data.notes !== "string") throw new TypeError("Заметки должны быть текстом.");

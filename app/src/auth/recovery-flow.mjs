@@ -22,7 +22,7 @@ export function parseRecoveryRedirect(input) {
   const accessToken = params.get("access_token");
   const code = params.get("code");
   const error = params.get("error_description") || params.get("error") || params.get("error_code");
-  if (type !== "recovery" && !accessToken && !code && !error) {
+  if (type !== "recovery" && !code && !error) {
     return { type: null, accessToken: null, code: null, error: null };
   }
   return {

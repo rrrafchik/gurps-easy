@@ -7,6 +7,16 @@ test("parses a Supabase recovery token from the URL fragment", () => {
   assert.deepEqual(result, { type: "recovery", accessToken: "abc123", error: null });
 });
 
+test("parses a recovery callback from the full URL", () => {
+  const result = parseRecoveryRedirect("http://127.0.0.1:5173/?access_token=abc123&type=recovery");
+  assert.deepEqual(result, { type: "recovery", accessToken: "abc123", error: null });
+});
+
+test("parses recovery parameters from a fragment attached to an application path", () => {
+  const result = parseRecoveryRedirect("#/reset-password?access_token=abc123&type=recovery");
+  assert.deepEqual(result, { type: "recovery", accessToken: "abc123", error: null });
+});
+
 test("recognizes recovery links with an error but no access token", () => {
   const result = parseRecoveryRedirect("#error=access_denied&error_description=Email+link+is+invalid&type=recovery");
   assert.equal(result.type, "recovery");

@@ -957,6 +957,15 @@ async function start() {
   if (recovery.type === "recovery") {
     recoveryAccessToken = recovery.accessToken;
     recoveryRedirectError = recovery.error;
+    if (recovery.code && !recovery.error) {
+      try {
+        const exchanged = await authApi.exchangeRecoveryCode(recovery.code);
+        recoveryAccessToken = exchanged?.access_token || null;
+      } catch {
+        recoveryRedirectError = "Не удалось подтвердить ссылку восстановления. Запросите новое письмо в этом браузере.";
+      }
+    }
+    globalThis.history.replaceState(null, "", globalThis.location.pathname + globalThis.location.search);
     globalThis.location.hash = "/reset-password";
   }
   router = createHashRouter({ routes, onRoute: renderRoute }); router.current();

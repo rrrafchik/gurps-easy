@@ -1,3 +1,5 @@
+import { validateCharacterData } from "../character-data.mjs";
+
 function firstRow(value) {
   return Array.isArray(value) ? value[0] ?? null : value;
 }
@@ -10,12 +12,6 @@ function requiredText(value, label, maxLength) {
   return clean;
 }
 
-function validateData(data) {
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new TypeError("Данные персонажа должны быть объектом.");
-  }
-  return data;
-}
 
 export function createCharacterApi(http, session) {
   const run = request => session.requestWithAuth(request);
@@ -45,7 +41,7 @@ export function createCharacterApi(http, session) {
         owner_id: ownerId,
         name: cleanName,
         concept: cleanConcept,
-        data: validateData(data)
+        data: validateCharacterData(data)
       };
       return firstRow(await run(() => http.post(
         "/rest/v1/characters",
@@ -65,7 +61,7 @@ export function createCharacterApi(http, session) {
         patch.concept = String(concept ?? "").trim();
         if (patch.concept.length > 500) throw new TypeError("Концепция не должна превышать 500 символов.");
       }
-      if (data !== undefined) patch.data = validateData(data);
+      if (data !== undefined) patch.data = validateCharacterData(data);
       if (!Object.keys(patch).length) throw new TypeError("Нет полей для сохранения.");
 
       const rows = await run(() => http.patch(

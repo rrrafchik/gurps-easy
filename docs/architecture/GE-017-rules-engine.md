@@ -74,11 +74,25 @@ The 20-page Basic Set preview currently available to this project contains front
 - Basic Lift display rounding follows p. 15: nearest whole pound at 10 lb. or above; values below 10 lb. retain tenths as shown by the p. 17 table.
 - `calculateEncumbrance({basicLift, carriedWeight, basicMove, dodge})` applies the five Basic Set levels, Move multipliers, Dodge penalties, flooring, and minimum 1. Above 10×BL the result marks `withinMaximum: false` and clamps displayed Move/Dodge to 1; the source notes that carrying more than 10×BL is beyond the Extra-Heavy threshold, so this is a UI guard rather than a full lifting rule.
 
-## GE-017.3 — proposed next slices
+## GE-017.3 — equipment weight and automatic encumbrance (implemented slice)
 
-1. Integrate thrust/swing into the character sheet and combat tab.
-2. Add equipment weight aggregation and automatic carried-weight/encumbrance calculation.
-3. Add trait effects and racial templates as explicit modifiers only after each effect has a verified source and tests.
+- Added `summarizeEquipmentWeight(entries)`: sums explicitly recorded equipment weights in pounds and reports entries with no weight.
+- Missing weight is not silently treated as zero. The sheet withholds a definitive encumbrance result until every equipment entry has a recorded weight.
+- Equipment `weight` is an optional non-negative finite number in pounds. It represents the entry's total carried weight, not a per-unit weight. Existing entries without weight remain valid and are not rewritten.
+- The equipment editor accepts mass in pounds; combat parameters show total recorded mass and encumbrance-derived Move/Dodge when all weights are known.
+- No database migration is required: structured entries preserve additional JSON properties.
+- Carried/not-carried toggles, quantity, armor/weapon-specific fields, trait effects, and racial templates remain out of scope pending separate design and source verification.
+
+### GE-017.3 verification status
+
+- [x] Pure equipment-weight aggregation function.
+- [x] Reject malformed entries, negative weights, and non-numeric weights.
+- [x] Distinguish explicit zero weight from omitted weight.
+- [x] Preserve legacy equipment entries with no weight.
+- [x] Connect equipment mass to encumbrance display.
+- [ ] Verify GitHub Actions for this commit.
+- [ ] Browser smoke test on local Supabase.
+- [ ] Decide whether listed items need a carried/not-carried toggle.
 
 ## Acceptance criteria for GE-017.1
 

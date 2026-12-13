@@ -540,6 +540,17 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
         ? field(editor, "entryWeight", "Общая масса предмета (фунты)", { type: "number", required: false })
         : null;
       if (weightInput) { weightInput.min = "0"; weightInput.step = "0.1"; }
+      const carriedInput = section === "equipment" ? document.createElement("input") : null;
+      if (carriedInput) {
+        carriedInput.type = "checkbox";
+        carriedInput.name = "entryCarried";
+        carriedInput.checked = true;
+        carriedInput.defaultChecked = true;
+        carriedInput.disabled = !canEdit;
+        const carriedLabel = el("label", "form-field");
+        carriedLabel.append(carriedInput, el("span", "", "Персонаж несёт этот предмет"));
+        editor.append(carriedLabel);
+      }
       const submitEntry = button("Сохранить запись");
       const cancelEntry = el("button", "button button-secondary", "Отмена");
       cancelEntry.type = "button";
@@ -559,6 +570,9 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
             row.append(el("p", "campaign-status", entry.weight === undefined
               ? "Масса не указана"
               : `Масса: ${entry.weight} фунт.`));
+            row.append(el("p", "campaign-status", entry.carried === false
+              ? "На хранении · не влияет на нагрузку"
+              : "Персонаж несёт · учитывается в нагрузке"));
           }
           const actions = el("div", "home-actions");
           const edit = el("button", "button button-secondary", "Изменить");
@@ -568,6 +582,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
             nameInput.value = entry.name;
             notesInput.value = entry.notes;
             if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
+            if (carriedInput) carriedInput.checked = entry.carried !== false;
             submitEntry.textContent = "Сохранить изменения";
             editor.hidden = false;
             nameInput.focus();
@@ -605,6 +620,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
         const name = nameInput.value.trim();
         const notes = notesInput.value.trim();
         const weight = weightInput && weightInput.value.trim() !== "" ? Number(weightInput.value) : undefined;
+        const carried = carriedInput ? carriedInput.checked : true;
         if (weightInput && weightInput.value.trim() !== "" && (!Number.isFinite(weight) || weight < 0)) {
           weightInput.setCustomValidity("Масса должна быть неотрицательным числом в фунтах.");
           weightInput.reportValidity();
@@ -620,11 +636,13 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
             if (weightInput) {
               if (weight === undefined) delete target.weight;
               else target.weight = weight;
+              target.carried = carried;
             }
           }
         } else {
           const entry = { id: newId(), name, notes };
           if (weightInput && weight !== undefined) entry.weight = weight;
+          if (carriedInput) entry.carried = carried;
           draft[section].push(entry);
         }
         markDirty();
@@ -652,7 +670,8 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
           ["Базовое перемещение", derived.basicMove],
           ["Базовое уклонение", derived.dodge],
           ["Basic Lift", `${derived.basicLift} lb`],
-          ["Масса снаряжения", equipment.isComplete ? `${equipment.totalWeight} lb` : `неполная · без массы у ${equipment.itemsWithoutWeight}`]
+          ["Масса на персонаже", equipment.isComplete ? `${equipment.totalWeight} lb` : `неполная · без массы у ${equipment.itemsWithoutWeight}`],
+          ["Предметы на хранении", `${equipment.stowedItems} шт.`]
         ]) {
           const tile = el("article", "derived-stat");
           tile.append(el("span", "derived-stat-label", label), el("strong", "derived-stat-value", String(value)));
@@ -681,12 +700,12 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
           );
           content.append(loadCard);
         } else {
-          content.append(el("p", "campaign-status", `Нагрузка не рассчитана: у ${equipment.itemsWithoutWeight} предмет(ов) не указана масса. Заполните массу в разделе «Снаряжение».`));
+          content.append(el("p", "campaign-status", `Нагрузка не рассчитана: у ${equipment.itemsWithoutWeight} переносимых предмет(ов) не указана масса. Заполните её в разделе «Снаряжение».`));
         }
       } catch {
         content.append(el("p", "notice-error", "Не удалось рассчитать нагрузку. Проверьте массу снаряжения."));
       }
-      content.append(el("p", "campaign-status", "Масса указана в фунтах (lb). Итоговая нагрузка учитывает только явно записанную массу; неизвестные значения не считаются нулём. Значения не включают экипировку, которую персонаж не несёт."));
+      content.append(el("p", "campaign-status", "Масса указана в фунтах (lb). В нагрузку входят только предметы с отметкой «Персонаж несёт». Старые записи без отдельного признака считаются переносимыми для совместимости; неизвестная масса переносимого предмета блокирует итоговый расчёт."));
     } else if (activeTab === "notes") {
       makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
       content.lastChild.querySelector("textarea").dataset.draftPath = "notes";

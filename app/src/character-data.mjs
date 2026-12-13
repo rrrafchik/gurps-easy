@@ -44,11 +44,6 @@ export function listToLines(value) {
   return Array.isArray(value) ? value.join("\n") : "";
 }
 
-function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
-}
-
 export function validateCharacterData(data) {
   if (!isPlainObject(data)) throw new TypeError("Данные персонажа должны быть объектом.");
   if (data.schema_version !== 1) throw new TypeError("Неподдерживаемая версия структуры листа персонажа.");

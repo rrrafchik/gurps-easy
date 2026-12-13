@@ -135,3 +135,13 @@ button:disabled { cursor: wait; opacity: .65; }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* GE-018 character section visibility */
+.character-visibility-toggle {
+  margin: 0 0 18px;
+}
+.character-visibility-toggle[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent-strong);
+}

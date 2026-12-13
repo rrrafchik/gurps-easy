@@ -61,7 +61,7 @@ test("updates only supplied fields and requires optimistic version", async () =>
     name: "Элара II", expectedVersion: 1, data: { ...emptyCharacterData(), notes: "Обновлено" }
   });
   assert.equal(result.version, 2);
-  assert.deepEqual(calls[0][2], { name: "Элара II", data: { notes: "Обновлено" } });
+  assert.deepEqual(calls[0][2], { name: "Элара II", data: { ...emptyCharacterData(), notes: "Обновлено" } });
   assert.match(calls[0][1], /version=eq\.1/);
   await assert.rejects(api.update("ch1", { name: "x" }), TypeError);
   await assert.rejects(api.update("ch1", { expectedVersion: 1 }), TypeError);

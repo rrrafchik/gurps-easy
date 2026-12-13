@@ -20,7 +20,7 @@ export function createCharacterApi(http, session) {
     async list(campaignId) {
       if (!campaignId) throw new TypeError("Не указана кампания.");
       return run(() => http.get(
-        `/rest/v1/characters?campaign_id=eq.${encodeURIComponent(campaignId)}&archived_at=is.null&select=id,campaign_id,owner_id,name,concept,version,created_at,updated_at&order=updated_at.desc`
+        `/rest/v1/characters?campaign_id=eq.${encodeURIComponent(campaignId)}&archived_at=is.null&select=id,campaign_id,owner_id,name,concept,visible_sections,version,created_at,updated_at&order=updated_at.desc`
       ));
     },
 

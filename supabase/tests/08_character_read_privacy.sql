@@ -13,10 +13,12 @@ insert into public.characters (campaign_id, owner_id, name, concept, data, visib
 values (
   :'campaign_id', '11111111-1111-1111-1111-111111111111',
   'Секретная Элара', 'Секретная концепция',
-  '{"schema_version":1,"background":{"concept":"тайна","age":"99","appearance":"тайна","languages":"тайна"},"attributes":{"st":15,"dx":14,"iq":13,"ht":12},"skills":[{"id":"s1","name":"Скрытый навык","notes":""}],"advantages":[{"id":"a1","name":"Скрытое преимущество","notes":""}],"disadvantages":[{"id":"d1","name":"Скрытый недостаток","notes":""}],"equipment":[{"id":"e1","name":"Скрытый предмет","notes":""}],"notes":"Секретные заметки"}'::jsonb,
-  '{"general":false,"attributes":false,"skills":false,"advantages":false,"disadvantages":false,"combat":false,"equipment":false,"notes":false}'::jsonb
+  '{"schema_version":1,"background":{"concept":"тайна","age":"99","appearance":"тайна","languages":"тайна"},"attributes":{"st":15,"dx":14,"iq":13,"ht":12},"skills":[{"id":"s1","name":"Скрытый навык","notes":""}],"advantages":[{"id":"a1","name":"Скрытое преимущество","notes":""}],"disadvantages":[{"id":"d1","name":"Скрытый недостаток","notes":""}],"equipment":[{"id":"e1","name":"Скрытый предмет","notes":""}],"notes":"Секретные заметки"}'::jsonb
 )
 returning id as private_character_id \gset
+update public.characters
+   set visible_sections = '{"general":false,"attributes":false,"skills":false,"advantages":false,"disadvantages":false,"combat":false,"equipment":false,"notes":false}'::jsonb
+ where id = :'private_character_id';
 reset role;
 
 -- A campaign member receives only visible sections and masked identity.

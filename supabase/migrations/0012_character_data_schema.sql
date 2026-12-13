@@ -17,6 +17,7 @@ set data =
     'notes', ''
   ) || data
   || jsonb_build_object(
+    'schema_version', 1,
     'background', jsonb_build_object('concept', '', 'age', '', 'appearance', '', 'languages', '')
       || case when jsonb_typeof(data->'background') = 'object' then data->'background' else '{}'::jsonb end,
     'attributes', jsonb_build_object('st', 10, 'dx', 10, 'iq', 10, 'ht', 10)
@@ -29,7 +30,15 @@ where data->'schema_version' is distinct from '1'::jsonb
    or jsonb_typeof(data->'advantages') is distinct from 'array'
    or jsonb_typeof(data->'disadvantages') is distinct from 'array'
    or jsonb_typeof(data->'equipment') is distinct from 'array'
-   or jsonb_typeof(data->'notes') is distinct from 'string';
+   or jsonb_typeof(data->'notes') is distinct from 'string'
+   or jsonb_typeof(data#>'{background,concept}') is distinct from 'string'
+   or jsonb_typeof(data#>'{background,age}') is distinct from 'string'
+   or jsonb_typeof(data#>'{background,appearance}') is distinct from 'string'
+   or jsonb_typeof(data#>'{background,languages}') is distinct from 'string'
+   or jsonb_typeof(data#>'{attributes,st}') is distinct from 'number'
+   or jsonb_typeof(data#>'{attributes,dx}') is distinct from 'number'
+   or jsonb_typeof(data#>'{attributes,iq}') is distinct from 'number'
+   or jsonb_typeof(data#>'{attributes,ht}') is distinct from 'number';
 
 alter table public.characters
   add constraint characters_data_schema_v1 check (

@@ -437,7 +437,8 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   const save = el("button", "button button-primary", "Сохранить персонажа");
   save.type = "button";
   const footer = el("div", "character-editor-footer");
-  footer.append(status, save);
+  footer.append(status);
+  if (canEdit) footer.append(save);
   panel.append(tabNav, content, footer);
   const syncFields = () => {
     const name = content.querySelector('[name="characterName"]');
@@ -807,10 +808,9 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
     globalThis.addEventListener("hashchange", stopVisibilityPoll, { once: true });
   }
   if (!canEdit) {
-    save.hidden = true;
     status.textContent = "Режим просмотра · редактировать может владелец, мастер или владелец кампании";
   }
-  save.addEventListener("click", async () => {
+  if (canEdit) save.addEventListener("click", async () => {
     syncFields();
     if (!nameValue.trim()) {
       notice(panel, "Укажите имя персонажа.", "error");

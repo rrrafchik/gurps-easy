@@ -43,7 +43,8 @@ select tests.assert(
        and p.proname not in (
          'create_campaign', 'archive_campaign', 'create_campaign_invitation',
          'revoke_campaign_invitation', 'redeem_campaign_invitation',
-         'change_member_role', 'remove_campaign_member', 'transfer_campaign_ownership'
+         'change_member_role', 'remove_campaign_member', 'transfer_campaign_ownership',
+         'has_campaign_permission'
        )
   ),
   'authenticated имеет EXECUTE только на allowlist бизнес-RPC'

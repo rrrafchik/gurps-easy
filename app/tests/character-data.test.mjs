@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyCharacterData, normalizeCharacterData, linesToList, listToLines, validateCharacterData } from "../src/character-data.mjs";
+import {
+  emptyCharacterData, normalizeCharacterData, normalizeCharacterEntries, validateCharacterData
+} from "../src/character-data.mjs";
 
 test("new character data carries schema version 1 and GURPS attribute defaults", () => {
   const data = emptyCharacterData();
@@ -23,25 +25,55 @@ test("preserves a newer integer schema version for forward compatibility", () =>
   assert.equal(normalizeCharacterData({ schema_version: 3 }).schema_version, 3);
 });
 
-test("converts multiline editor values to and from arrays", () => {
-  const lines = ["Фехтование", "Выживание", "Язык: русский"];
-  assert.deepEqual(linesToList(listToLines(lines)), lines);
-  assert.deepEqual(linesToList("  Фехтование  \r\n\n Выживание "), ["Фехтование", "Выживание"]);
-  assert.equal(listToLines([]), "");
+test("converts legacy strings into stable structured records without losing text", () => {
+  const normalized = normalizeCharacterEntries("skills", [" Фехтование ", "Выживание"]);
+  assert.deepEqual(normalized, [
+    { id: "legacy-skills-1", name: "Фехтование", notes: "" },
+    { id: "legacy-skills-2", name: "Выживание", notes: "" }
+  ]);
 });
 
-test("validates the complete version 1 payload while allowing structured future entries", () => {
+test("normalizes older object entries while preserving unknown properties", () => {
+  const [entry] = normalizeCharacterEntries("equipment", [{ title: "Меч", weight: 2 }]);
+  assert.equal(entry.id, "legacy-equipment-1");
+  assert.equal(entry.name, "Меч");
+  assert.equal(entry.notes, "");
+  assert.equal(entry.weight, 2);
+});
+
+test("validates structured entries in all four sections", () => {
   const data = emptyCharacterData();
-  data.skills.push("Фехтование", { name: "Выживание", relativeLevel: 0 });
+  data.skills.push({ id: "s1", name: "Фехтование", notes: "Учился у мастера" });
+  data.advantages.push({ id: "a1", name: "Обострённый слух", notes: "" });
+  data.disadvantages.push({ id: "d1", name: "Честность", notes: "Всегда держит слово" });
+  data.equipment.push({ id: "e1", name: "Меч", notes: "Потёртые ножны" });
   assert.equal(validateCharacterData(data), data);
 });
 
-test("rejects malformed sections, non-finite attributes and unsupported schema versions", () => {
+test("rejects strings, blank names, duplicate ids and invalid notes in structured sections", () => {
+  const legacy = emptyCharacterData();
+  legacy.skills.push("Фехтование");
+  assert.throws(() => validateCharacterData(legacy), /должен быть объектом/);
+
+  const blank = emptyCharacterData();
+  blank.skills.push({ id: "s1", name: "  ", notes: "" });
+  assert.throws(() => validateCharacterData(blank), /название должно содержать/);
+
+  const duplicate = emptyCharacterData();
+  duplicate.equipment.push({ id: "same", name: "Меч", notes: "" }, { id: "same", name: "Щит", notes: "" });
+  assert.throws(() => validateCharacterData(duplicate), /повторяется id/);
+
+  const badNotes = emptyCharacterData();
+  badNotes.skills.push({ id: "s1", name: "Фехтование", notes: 42 });
+  assert.throws(() => validateCharacterData(badNotes), /заметки должны быть текстом/);
+});
+
+test("rejects malformed envelope, non-finite attributes and unsupported schema versions", () => {
   const malformed = emptyCharacterData();
   malformed.attributes.st = Number.NaN;
   assert.throws(() => validateCharacterData(malformed), /должна быть числом/);
   const wrongList = emptyCharacterData();
-  wrongList.skills = [42];
-  assert.throws(() => validateCharacterData(wrongList), /текстом или объектами/);
+  wrongList.skills = {};
+  assert.throws(() => validateCharacterData(wrongList), /должен быть списком/);
   assert.throws(() => validateCharacterData({ ...emptyCharacterData(), schema_version: 2 }), /версия структуры/);
 });

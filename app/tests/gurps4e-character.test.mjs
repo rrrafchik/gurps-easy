@@ -102,11 +102,15 @@ test("encumbrance uses Basic Lift thresholds and applies move and Dodge penaltie
 
 test("equipment weight aggregation distinguishes zero weight from missing weight", () => {
   assert.deepEqual(summarizeEquipmentWeight([]), {
-    totalWeight: 0, itemsWithoutWeight: 0, isComplete: true
+    totalWeight: 0, stowedWeight: 0, itemsWithoutWeight: 0,
+    carriedItems: 0, stowedItems: 0, isComplete: true
   });
   assert.deepEqual(summarizeEquipmentWeight([
     { name: "Меч", weight: 3.5 }, { name: "Ключ", weight: 0 }, { name: "Плащ" }
-  ]), { totalWeight: 3.5, itemsWithoutWeight: 1, isComplete: false });
+  ]), {
+    totalWeight: 3.5, stowedWeight: 0, itemsWithoutWeight: 1,
+    carriedItems: 3, stowedItems: 0, isComplete: false
+  });
 });
 
 test("equipment weight aggregation rejects malformed and negative weights", () => {

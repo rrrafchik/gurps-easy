@@ -1,13 +1,29 @@
-export function parseRecoveryRedirect(hash) {
-  const raw = String(hash || "").replace(/^#/, "");
-  if (!raw || raw.startsWith("/")) return { type: null, accessToken: null, error: null };
-  const params = new URLSearchParams(raw);
+function readParams(value) {
+  const raw = String(value || "");
+  if (!raw) return new URLSearchParams();
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(raw)) {
+    const url = new URL(raw);
+    const query = new URLSearchParams(url.search);
+    const fragment = url.hash.replace(/^#/, "");
+    const fragmentParams = new URLSearchParams(fragment.includes("?") ? fragment.slice(fragment.indexOf("?") + 1) : fragment.replace(/^\//, ""));
+    for (const [key, value] of fragmentParams) if (!query.has(key)) query.set(key, value);
+    return query;
+  }
+  const normalized = raw.replace(/^#/, "");
+  const paramsPart = normalized.includes("?") && normalized.startsWith("/")
+    ? normalized.slice(normalized.indexOf("?") + 1)
+    : normalized.replace(/^\//, "");
+  return new URLSearchParams(paramsPart);
+}
+
+export function parseRecoveryRedirect(input) {
+  const params = readParams(input);
   const type = params.get("type");
   const accessToken = params.get("access_token");
-  const error = params.get("error_description") || params.get("error");
+  const error = params.get("error_description") || params.get("error") || params.get("error_code");
   if (type !== "recovery" && !error) return { type: null, accessToken: null, error: null };
   return {
-    type: type === "recovery" ? "recovery" : null,
+    type: type === "recovery" || error ? "recovery" : null,
     accessToken: type === "recovery" && accessToken ? accessToken : null,
     error
   };

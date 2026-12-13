@@ -51,7 +51,8 @@ test("rejects fractional basic attributes and non-finite values", () => {
 });
 
 test("rejects unknown adjustment fields and invalid Basic Speed increments", () => {
-  assert.throws(() => calculateSecondaryCharacteristics(average, { dodge: 1 }), /Unknown/);\n  assert.throws(() => calculateSecondaryCharacteristics(average, { hp: 1.5 }), /integer/);
+  assert.throws(() => calculateSecondaryCharacteristics(average, { dodge: 1 }), /Unknown/);
+  assert.throws(() => calculateSecondaryCharacteristics(average, { hp: 1.5 }), /integer/);
   assert.throws(() => calculateSecondaryAdjustmentPointCost({ basicSpeed: 0.1 }), /0.25/);
   assert.throws(() => calculateSecondaryAdjustmentPointCost({ hp: 1.5 }), /integer/);
 });

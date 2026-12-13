@@ -114,3 +114,29 @@ test("equipment weight aggregation rejects malformed and negative weights", () =
   assert.throws(() => summarizeEquipmentWeight([{ weight: -1 }]), /negative/);
   assert.throws(() => summarizeEquipmentWeight([{ weight: "2" }]), /finite number/);
 });
+
+
+test("stowed equipment is excluded from carried load and unknown stowed weight is harmless", () => {
+  assert.deepEqual(summarizeEquipmentWeight([
+    { name: "Меч", weight: 3, carried: true },
+    { name: "Запасная броня", weight: 18, carried: false },
+    { name: "Лагерный сундук", carried: false }
+  ]), {
+    totalWeight: 3, stowedWeight: 18, itemsWithoutWeight: 0,
+    carriedItems: 1, stowedItems: 2, isComplete: true
+  });
+});
+
+test("legacy equipment without carried flag remains carried for compatibility", () => {
+  assert.deepEqual(summarizeEquipmentWeight([
+    { name: "Старый меч", weight: 2 },
+    { name: "Старый плащ" }
+  ]), {
+    totalWeight: 2, stowedWeight: 0, itemsWithoutWeight: 1,
+    carriedItems: 2, stowedItems: 0, isComplete: false
+  });
+});
+
+test("invalid carried flags are rejected", () => {
+  assert.throws(() => summarizeEquipmentWeight([{ weight: 1, carried: "false" }]), /must be boolean/);
+});

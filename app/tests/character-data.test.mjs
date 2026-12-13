@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyCharacterData, normalizeCharacterData, linesToList, listToLines } from "../src/character-data.mjs";
+import { emptyCharacterData, normalizeCharacterData, linesToList, listToLines, validateCharacterData } from "../src/character-data.mjs";
 
 test("new character data carries schema version 1 and GURPS attribute defaults", () => {
   const data = emptyCharacterData();
@@ -28,4 +28,20 @@ test("converts multiline editor values to and from arrays", () => {
   assert.deepEqual(linesToList(listToLines(lines)), lines);
   assert.deepEqual(linesToList("  Фехтование  \r\n\n Выживание "), ["Фехтование", "Выживание"]);
   assert.equal(listToLines([]), "");
+});
+
+test("validates the complete version 1 payload while allowing structured future entries", () => {
+  const data = emptyCharacterData();
+  data.skills.push("Фехтование", { name: "Выживание", relativeLevel: 0 });
+  assert.equal(validateCharacterData(data), data);
+});
+
+test("rejects malformed sections, non-finite attributes and unsupported schema versions", () => {
+  const malformed = emptyCharacterData();
+  malformed.attributes.st = Number.NaN;
+  assert.throws(() => validateCharacterData(malformed), /должна быть числом/);
+  const wrongList = emptyCharacterData();
+  wrongList.skills = [42];
+  assert.throws(() => validateCharacterData(wrongList), /текстом или объектами/);
+  assert.throws(() => validateCharacterData({ ...emptyCharacterData(), schema_version: 2 }), /версия структуры/);
 });

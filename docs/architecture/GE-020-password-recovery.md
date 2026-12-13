@@ -1,6 +1,6 @@
 # GE-020 — Восстановление пароля
 
-**Статус:** согласовано; реализация в работе.
+**Статус:** реализация PKCE callback готова; CI #158 проверяет JS и SQL; ручная проверка ожидается.
 **Дата:** 2026-12-13
 **Ветка:** `development`
 
@@ -74,3 +74,18 @@ GitHub Actions run #142 (`49120034885`) на commit `151d32f2885331e6c40c2040911
 Первая ручная проверка показала, что переход по ссылке из Mailpit возвращает пользователя на экран входа; критерий ручной проверки не выполнен. Изучена фактическая структура письма: Supabase выдаёт промежуточный URL `/auth/v1/verify?token=…&type=recovery&redirect_to=http://127.0.0.1:5173`. Это подтверждает, что письмо содержит verify-ссылку; конечный callback приложения в браузере пока не зафиксирован.
 
 В `app/src/auth/recovery-flow.mjs` расширен разбор: теперь проверяются query и hash полного URL, включая параметры, присоединённые к hash-маршруту. В `app/src/main.mjs` callback разбирается до инициализации старой сессии, чтобы не вмешиваться в одноразовый recovery token. Добавлены тесты для полного URL с query и hash-маршрута. Изменения в `development`: `e16ce97`, `ba1913d`, `d3ba838`. Автотесты и CI для этой корректировки ещё не подтверждены; ручная проверка ожидает нового прогона.
+
+
+### 2026-12-13 — переход на PKCE для восстановления
+
+После второй неудачной ручной проверки обнаружено, что ранее мы не фиксировали конечный callback и не реализовали альтернативный PKCE-путь Supabase. Теперь запрос восстановления создаёт локальный code verifier и отправляет в Auth API `code_challenge` с методом `s256`. Supabase возвращает одноразовый `code`, который приложение обменивает через `POST /auth/v1/token?grant_type=pkce`; полученный access token используется только для смены пароля. Verifier хранится в localStorage до обмена, удаляется после успешного обмена или при ошибке запроса восстановления. Callback code разбирается до запуска Hash Router, query удаляется из адресной строки после обработки.
+
+Изменены:
+- `app/src/api/auth-api.mjs`: генерация PKCE verifier/challenge, запрос восстановления с challenge, обмен кода с verifier.
+- `app/src/auth/recovery-flow.mjs`: распознавание query callback с одноразовым code и фильтрация посторонних auth fragments.
+- `app/src/main.mjs`: обмен code до показа формы сброса пароля.
+- `app/tests/auth-api.test.mjs`, `app/tests/recovery-flow.test.mjs`: тесты challenge, хранения verifier, code exchange и callback.
+
+Коммиты: `540bb9f`, `eace2e9`, `c718693`, `02bb9e7`, `43d33f3`, `603a6a7`, `0d223e1`. CI #157 выявил несовпадение ожидаемого поведения для постороннего auth fragment; исправлено в `0d223e1`. В CI #158 JavaScript syntax и unit tests прошли; database job ещё выполняется. Ручная проверка нового письма после обновления кода обязательна.
+
+Примечание: подход основан на официальном описании Supabase PKCE flow и обмена auth code: https://supabase.com/docs/guides/auth/sessions/pkce-flow и https://supabase.com/docs/reference/javascript/auth-exchangecodeforsession.

@@ -46,6 +46,26 @@ select tests.assert(
   (select version from public.characters where id = :'owner_character_id') = 1,
   'новый персонаж начинается с версии 1'
 );
+select tests.assert_raises(
+  format(
+    'insert into public.characters (campaign_id, owner_id, name, data) values (%L, %L, %L, %L::jsonb)',
+    :'campaign_id', '11111111-1111-1111-1111-111111111111', 'Некорректный лист',
+    '{"schema_version":1,"background":{},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'
+  ),
+  '23514',
+  'БД отклоняет лист без обязательных строковых полей биографии'
+);
+
+select tests.assert_raises(
+  format(
+    'insert into public.characters (campaign_id, owner_id, name, data) values (%L, %L, %L, %L::jsonb)',
+    :'campaign_id', '11111111-1111-1111-1111-111111111111', 'Некорректная характеристика',
+    '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":"10","dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'
+  ),
+  '23514',
+  'БД отклоняет строковое значение характеристики вместо числа'
+);
+
 reset role;
 
 -- Player may create and update their own character, but not another user's.

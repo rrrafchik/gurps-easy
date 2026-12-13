@@ -11,7 +11,7 @@
 | Исходное ТЗ v2.0 | `tested` | Файл сохранён; контрольная сумма зафиксирована | Не изменять оригинал |
 | Legacy v1 | `audit_required` | Исходники сохранены и заморожены; независимый аудит не выполнен | Отдельный аудит при необходимости |
 | Архитектура и ADR | `implemented` | Supabase + PostgreSQL, нативный JS/fetch; GE-015.1 сверена с миграциями | Поддерживать синхронность |
-| PostgreSQL schema | `tested` | Миграции 0001–0009; GE-014 ACL audit PASS; SQL regression runner сообщил PASS на отдельной тестовой БД | Сохранять regression coverage |
+| PostgreSQL schema | `tested` | Миграции 0001–0013; GE-014 ACL audit PASS; CI применяет все миграции по порядку и выполняет SQL regression suite (последний подтверждённый run 49097144450: PASS) | Сохранять regression coverage |
 | SQL-функции/RPC | `partially_implemented` | Функции кампаний/участников/приглашений существуют; GE-013 проверил ограниченный набор сценариев | GE-015.4 local Supabase smoke tests |
 | RLS и права | `tested` | Ограниченные GE-013 JWT-сценарии и GE-014 ACL audit PASS; не полный security audit | Не присваивать `audited` |
 | Supabase local | `tested` | Локальный stack и PostgreSQL 17.12 запускались; миграции 0001–0009 синхронизированы | Адресные smoke tests |
@@ -19,9 +19,9 @@
 | Frontend foundation | `tested` | GE-015.2: 14/14 unit tests и 3 syntax checks; GE-015.3: 30/30 unit tests и 4 syntax checks PASS | Не повторять без изменений |
 | Auth/session/profile UI | `partially_tested` | Пользователь подтвердил регистрацию, вход и открытие/редактирование профиля в браузере; recovery callback и multi-tab logout не реализованы | Отдельно закрыть recovery flow при необходимости |
 | Campaign/member/invitation API and UI | `partially_tested` | GE-015.4: пользователь подтвердил создание кампании/приглашения, вступление второго аккаунта и доступ к разделам; 35/35 JS tests и syntax checks PASS в локальной Windows-среде по пользовательскому выводу. Полная матрица ролей и негативные RPC-сценарии не проверены | GE-015.5: UX и UI permissions |
-| Персонажи | `partially_implemented` | GE-016.1–016.4: таблица, RLS/ACL, API, вкладочный редактор, versioned JSON schema v1, structured entries `{id,name,notes}`, нормализация legacy-строк, клиентская и PostgreSQL-валидация; migration 0013 и тесты добавлены, CI ожидает проверки. Локальный Supabase и браузерный smoke test не выполнены. | Проверить CI и локальное применение 0013; затем GE-017 rules engine |\n| GURPS 4e rules engine | `partially_implemented` | GE-017.1: чистые функции для стоимости базовых характеристик и вторичных параметров, явные модификаторы, unit tests; формулы и ограничения описаны в docs/architecture/GE-017-rules-engine.md. CI текущего HEAD ещё проверяется; полный текст Basic Set pp. 14–17 не доступен в используемом preview, поэтому финальная сверка не завершена. | GE-017.2: таблица урона и Basic Lift/encumbrance после сверки источников; затем UI integration |
+| Персонажи | `partially_implemented` | GE-016.1–016.4: таблица, RLS/ACL, API, вкладочный редактор, versioned JSON schema v1, structured entries `{id,name,notes}`, нормализация legacy-строк, клиентская и PostgreSQL-валидация; migration 0013 проходит CI. Локальное применение миграции и браузерный smoke test отдельно не подтверждены. | Провести браузерный smoke test; продолжать GE-017 |\n| GURPS 4e rules engine | `partially_implemented` | GE-017.1: чистые функции стоимости базовых характеристик и вторичных параметров, явные модификаторы, unit tests; live-пересчёт и карточки вторичных характеристик встроены во вкладку «Характеристики». CI для HEAD `9dc98124` — SUCCESS (run 49097144450: JS syntax, unit tests, PostgreSQL migrations и SQL regression suite). Полная постраничная сверка по Basic Set pp. 14–17 и браузерный smoke test ещё не выполнены. | GE-017.2: сверка таблицы урона, Basic Lift/encumbrance; затем отдельная интеграция боевой вкладки |
 | Storage / Realtime / Edge Functions | `not_started` | Отключены в локальном config | Только при появлении требований |
-| CI | `partially_tested` | GitHub Actions workflow проверяет синтаксис всех JS-модулей и запускает unit tests; последний прогон после добавления GE-016.1: 41/41 PASS (run 49006532821). Интеграционные тесты Supabase и браузерные тесты не включены | Расширить CI после появления browser test harness |
+| CI | `tested` | GitHub Actions проверяет синтаксис JS, unit tests, применение всех SQL migrations и SQL regression suite. Последний прогон для HEAD `9dc98124` — SUCCESS (run 49097144450). Браузерные тесты и полноценный runtime Supabase Auth/PostgREST пока не входят в CI | Добавить browser test harness после отдельного решения по лёгкому инструменту |
 | Self-hosting/backup/restore | `partially_implemented` | Локальный стек запускается; production deployment и восстановление не проверены | Отдельная инфраструктурная задача |
 | Документация | `partially_implemented` | Ключевые active docs обновлены; data model и API остаются draft | Обновлять по мере проверки |
 
@@ -37,15 +37,15 @@
 
 ## Очередь работ
 
-1. Закрыть GE-015.4: локальные unit tests, реальные Supabase RPC/PostgREST сценарии и браузерные проверки с двумя пользователями.
-2. GE-015.5: UX/accessibility hardening, отображение разрешений по данным БД, browser tests.
-3. CI, self-hosting и backup/restore — отдельными задачами.
-4. Игровые модули GURPS 4e — отдельный чистый rules engine с проверяемыми источниками правил.
+1. GE-017: завершить проверку формул и таблиц GURPS 4e по Basic Set, не выдавая неподтверждённые данные за правила.
+2. Провести браузерный smoke test GE-016/017: создание листа, редактирование характеристик, live-пересчёт, сохранение и повторная загрузка.
+3. Расширить браузерное тестирование и проверить полный набор ролей/permissions.
+4. Self-hosting, backup/restore и production hardening — отдельными задачами.
 
 ## Что пока не подтверждено
 
 - GE-015.4: создание кампании, выдача приглашения, вступление второго аккаунта и открытие разделов участников/приглашений подтверждены пользователем; 35/35 JS tests и syntax checks PASS по предоставленному выводу.
 - Полная проверка разрешений owner/GM/player, удаления, отзыва/истечения приглашений и архивирования ещё не подтверждена.
-- Автоматизированные браузерные проверки GE-015.4/015.5 ещё не выполнены.
+- Автоматизированные браузерные проверки GE-015.4/015.5/016/017 ещё не выполнены.
 - Полная PostgREST/RPC поверхность, rate limiting, production HTTPS/redirects, нагрузка и независимый аудит не проверены.
 - Исходное ТЗ v2.0 — историческая база требований; актуальные решения фиксируются в ADR и текущих рабочих документах.

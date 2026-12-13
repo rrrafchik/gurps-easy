@@ -5,11 +5,21 @@ import { emptyCharacterData } from "../src/character-data.mjs";
 
 function harness() {
   const calls = [];
+  const sheet = {
+    id: "ch1", campaign_id: "c1", owner_id: "u1", name: "Элара",
+    concept: "Следопыт", data: emptyCharacterData(),
+    visible_sections: {
+      general: true, attributes: true, skills: true, advantages: true,
+      disadvantages: true, combat: true, equipment: true, notes: true
+    }, version: 1
+  };
   const http = {
     get: async path => { calls.push(["GET", path]); return []; },
     post: async (path, body, options) => {
       calls.push(["POST", path, body, options]);
-      return [{ id: "ch1", ...body, version: 1 }];
+      if (path.includes("list_campaign_characters")) return [sheet];
+      if (path.includes("get_character_sheet")) return sheet;
+      return [{ id: "ch1", campaign_id: body.campaign_id, owner_id: body.owner_id, version: 1 }];
     },
     patch: async (path, body, options) => {
       calls.push(["PATCH", path, body, options]);
@@ -23,28 +33,41 @@ function harness() {
   };
 }
 
-test("lists only active characters in the selected campaign", async () => {
+test("lists campaign characters through the server-filtered RPC", async () => {
   const { api, calls } = harness();
-  await api.list("campaign 1");
-  assert.match(calls[0][1], /campaign_id=eq\.campaign%201/);
-  assert.match(calls[0][1], /archived_at=is\.null/);
+  const result = await api.list("campaign 1");
+  assert.equal(result.length, 1);
+  assert.equal(calls[0][0], "POST");
+  assert.equal(calls[0][1], "/rest/v1/rpc/list_campaign_characters");
+  assert.deepEqual(calls[0][2], { p_campaign_id: "campaign 1" });
 });
 
-test("creates a character with normalized descriptive fields and object data", async () => {
+test("loads a character through the server-filtered RPC", async () => {
+  const { api, calls } = harness();
+  const result = await api.get("ch1");
+  assert.equal(result.id, "ch1");
+  assert.equal(calls[0][1], "/rest/v1/rpc/get_character_sheet");
+  assert.deepEqual(calls[0][2], { p_character_id: "ch1" });
+  await assert.rejects(api.get(""), TypeError);
+});
+
+test("creates a character and then reads its safe server representation", async () => {
   const { api, calls } = harness();
   const result = await api.create({
     campaignId: "c1", ownerId: "u1", name: "  Элара  ",
     concept: " Следопыт ", data: emptyCharacterData()
   });
-  assert.equal(result.name, "Элара");
+  assert.equal(result.id, "ch1");
+  assert.match(calls[0][1], /characters\?select=id,campaign_id,owner_id/);
   assert.deepEqual(calls[0][2], {
     campaign_id: "c1", owner_id: "u1", name: "Элара",
     concept: "Следопыт", data: emptyCharacterData()
   });
   assert.equal(calls[0][3].headers.Prefer, "return=representation");
+  assert.equal(calls[1][1], "/rest/v1/rpc/get_character_sheet");
 });
 
-test("rejects missing ids, blank or oversized names, long concept and non-object data", async () => {
+test("rejects missing ids, blank or oversized names, long concept and invalid data", async () => {
   const { api } = harness();
   await assert.rejects(api.create({ name: "x" }), TypeError);
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: " " }), TypeError);
@@ -53,12 +76,6 @@ test("rejects missing ids, blank or oversized names, long concept and non-object
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: [] }), TypeError);
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { schema_version: 2 } }), /версия структуры/);
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { ...emptyCharacterData(), attributes: { st: "10" } } }), /должна быть числом/);
-});
-
-test("loads persisted section visibility with the character", async () => {
-  const { api, calls } = harness();
-  await api.get("ch1");
-  assert.match(calls[0][1], /visible_sections/);
 });
 
 test("persists all section visibility flags independently from character version", async () => {
@@ -71,18 +88,21 @@ test("persists all section visibility flags independently from character version
   assert.deepEqual(calls[0][2], { visible_sections: visibility });
   assert.match(calls[0][1], /id=eq\.ch1/);
   assert.doesNotMatch(calls[0][1], /version=eq/);
+  assert.match(calls[0][1], /select=id,visible_sections,version/);
   await assert.rejects(api.updateVisibility("ch1", { skills: false }), /видимость всех разделов/);
   await assert.rejects(api.updateVisibility("", visibility), TypeError);
 });
 
-test("updates only supplied fields and requires optimistic version", async () => {
+test("updates only supplied fields and reloads the filtered representation", async () => {
   const { api, calls } = harness();
   const result = await api.update("ch1", {
     name: "Элара II", expectedVersion: 1, data: { ...emptyCharacterData(), notes: "Обновлено" }
   });
-  assert.equal(result.version, 2);
+  assert.equal(result.version, 1);
   assert.deepEqual(calls[0][2], { name: "Элара II", data: { ...emptyCharacterData(), notes: "Обновлено" } });
   assert.match(calls[0][1], /version=eq\.1/);
+  assert.match(calls[0][1], /select=id,version/);
+  assert.equal(calls[1][1], "/rest/v1/rpc/get_character_sheet");
   await assert.rejects(api.update("ch1", { name: "x" }), TypeError);
   await assert.rejects(api.update("ch1", { expectedVersion: 1 }), TypeError);
 });

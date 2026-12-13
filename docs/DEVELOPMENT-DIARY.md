@@ -160,4 +160,4 @@ GE-019.3 пока не закрывать: остаются локальная �
 
 ## 13. GE-020 — реализация восстановления пароля (2026-12-13)
 
-Добавлена обработка Supabase recovery callback и форма смены пароля; токен хранится только в памяти вкладки. Добавлены unit tests для callback и запроса обновления пароля. Коммиты реализации: `881f9b2`, `4fda4c0`, `7a2963f`, `19cae35`. GitHub Actions run #142: JavaScript syntax и unit tests прошли; database job ещё выполнялся на момент записи. Ручная проверка восстановления через Mailpit ожидает пользователя. Подробности — в [GE-020-password-recovery.md](architecture/GE-020-password-recovery.md).
+Добавлена обработка Supabase recovery callback и форма смены пароля; токен хранится только в памяти вкладки. Добавлены unit tests для callback и запроса обновления пароля. Коммиты реализации: `881f9b2`, `4fda4c0`, `7a2963f`, `19cae35`. GitHub Actions run #142 (`49120034885`) завершился success: JavaScript syntax, unit tests и database job прошли. Ручная проверка восстановления через Mailpit ожидает пользователя. Подробности — в [GE-020-password-recovery.md](architecture/GE-020-password-recovery.md).

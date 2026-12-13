@@ -5,6 +5,7 @@ import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
 import { emptyCharacterData, normalizeCharacterData } from "./character-data.mjs";
+import { calculateAttributePointCost, calculateSecondaryCharacteristics } from "./rules/gurps4e-character.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 
@@ -478,11 +479,49 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       makeInput(content, "Языки", "languages", draft.background.languages, { maxLength: 500, rows: 2 }).dataset.draftPath = "background.languages";
     } else if (activeTab === "attributes") {
       content.append(el("p", "lead", "Базовые характеристики GURPS. Начальные значения указаны как 10; автоматическая стоимость очков будет добавлена отдельным движком правил."));
+      const attributeInputs = {};
       for (const [key, label] of [["st","СИЛ (ST)"],["dx","ЛОВ (DX)"],["iq","ИНТ (IQ)"],["ht","ЗДР (HT)"]]) {
         makeInput(content, label, key, draft.attributes[key], { type: "number" });
-        content.lastChild.querySelector("input").dataset.draftPath = `attributes.${key}`;
-        content.lastChild.querySelector("input").dataset.valueType = "number";
+        const input = content.lastChild.querySelector("input");
+        input.step = "1";
+        input.dataset.draftPath = `attributes.${key}`;
+        input.dataset.valueType = "number";
+        attributeInputs[key] = input;
       }
+      const derivedCard = el("section", "feature-card");
+      derivedCard.append(el("h3", "", "Вторичные характеристики"));
+      const derivedGrid = el("div", "character-derived-grid");
+      derivedCard.append(derivedGrid);
+      const cost = el("p", "lead");
+      derivedCard.append(cost);
+      const refreshDerived = () => {
+        const values = Object.fromEntries(Object.entries(attributeInputs).map(([key, input]) => [key, Number(input.value)]));
+        if (Object.values(values).some(value => !Number.isFinite(value) || !Number.isInteger(value))) {
+          derivedGrid.replaceChildren(el("p", "notice-error", "Введите целые числовые значения всех четырёх характеристик."));
+          cost.textContent = "";
+          return;
+        }
+        try {
+          const derived = calculateSecondaryCharacteristics(values);
+          derivedGrid.replaceChildren();
+          for (const [label, value, unit] of [
+            ["HP", derived.hp, ""], ["Воля", derived.will, ""], ["Восприятие", derived.per, ""],
+            ["FP", derived.fp, ""], ["Базовая скорость", derived.basicSpeed, ""],
+            ["Базовое перемещение", derived.basicMove, ""], ["Уклонение", derived.dodge, ""],
+            ["Basic Lift", derived.basicLift, " фунт."]
+          ]) {
+            const item = el("div", "derived-stat");
+            item.append(el("span", "derived-stat-label", label), el("strong", "derived-stat-value", `${value}${unit}`));
+            derivedGrid.append(item);
+          }
+          cost.textContent = `Стоимость базовых характеристик: ${calculateAttributePointCost(values)} оч.`;
+        } catch {
+          derivedGrid.replaceChildren(el("p", "notice-error", "Не удалось рассчитать характеристики."));
+          cost.textContent = "";
+        }
+      };
+      Object.values(attributeInputs).forEach(input => input.addEventListener("input", refreshDerived));
+      refreshDerived();
     } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
       const config = {
         skills: { title: "Навыки", singular: "навык", description: "Записывайте название и произвольные заметки. Уровни и стоимость появятся после внедрения проверенных правил." },

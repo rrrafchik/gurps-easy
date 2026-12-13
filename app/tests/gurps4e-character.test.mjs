@@ -41,7 +41,7 @@ test("purchased secondary adjustments change values independently of base attrib
 test("secondary adjustment point costs use the GURPS 4e rates", () => {
   assert.equal(calculateSecondaryAdjustmentPointCost({
     hp: 2, will: -1, per: 1, fp: -2, basicSpeed: 0.25, basicMove: 1
-  }), 2);
+  }), 8);
   assert.equal(calculateSecondaryAdjustmentPointCost({ basicSpeed: -0.5 }), -10);
 });
 
@@ -51,7 +51,7 @@ test("rejects fractional basic attributes and non-finite values", () => {
 });
 
 test("rejects unknown adjustment fields and invalid Basic Speed increments", () => {
-  assert.throws(() => calculateSecondaryCharacteristics(average, { dodge: 1 }), /Unknown/);
+  assert.throws(() => calculateSecondaryCharacteristics(average, { dodge: 1 }), /Unknown/);\n  assert.throws(() => calculateSecondaryCharacteristics(average, { hp: 1.5 }), /integer/);
   assert.throws(() => calculateSecondaryAdjustmentPointCost({ basicSpeed: 0.1 }), /0.25/);
   assert.throws(() => calculateSecondaryAdjustmentPointCost({ hp: 1.5 }), /integer/);
 });

@@ -17,7 +17,9 @@ select tests.assert(
   and has_column_privilege('authenticated', 'public.characters', 'campaign_id', 'INSERT')
   and has_column_privilege('authenticated', 'public.characters', 'owner_id', 'INSERT')
   and has_column_privilege('authenticated', 'public.characters', 'name', 'UPDATE')
-  and has_column_privilege('authenticated', 'public.characters', 'data', 'UPDATE'),
+  and has_column_privilege('authenticated', 'public.characters', 'data', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.characters', 'visible_sections', 'SELECT')
+  and has_column_privilege('authenticated', 'public.characters', 'visible_sections', 'UPDATE'),
   'authenticated имеет только необходимые колоночные права'
 );
 select tests.assert(
@@ -54,6 +56,10 @@ returning id as owner_character_id \gset
 select tests.assert(
   (select version from public.characters where id = :'owner_character_id') = 1,
   'новый персонаж начинается с версии 1'
+);
+select tests.assert(
+  (select bool_and(value = 'true'::jsonb) from jsonb_each((select visible_sections from public.characters where id = :'owner_character_id'))),
+  'новый персонаж изначально открыт во всех разделах'
 );
 select tests.assert_raises(
   format(
@@ -112,6 +118,13 @@ returning id as player_character_id \gset
 
 update public.characters set name = 'Бран Защитник'
 where id = :'player_character_id';
+update public.characters
+set visible_sections = jsonb_set(visible_sections, '{disadvantages}', 'false'::jsonb)
+where id = :'player_character_id';
+select tests.assert(
+  (select visible_sections->>'disadvantages' = 'false' from public.characters where id = :'player_character_id'),
+  'владелец персонажа может скрыть отдельный раздел'
+);
 select tests.assert(
   (select version from public.characters where id = :'player_character_id') = 2,
   'триггер увеличивает версию при сохранении'
@@ -138,9 +151,13 @@ select tests.assert_raises(
 
 update public.characters set name = 'Подмена'
 where id = :'owner_character_id';
+update public.characters
+set visible_sections = jsonb_set(visible_sections, '{equipment}', 'false'::jsonb)
+where id = :'owner_character_id';
 select tests.assert(
-  (select name from public.characters where id = :'owner_character_id') = 'Элара',
-  'player не может изменить чужого персонажа'
+  (select name = 'Элара' and visible_sections->>'equipment' = 'true'
+   from public.characters where id = :'owner_character_id'),
+  'player не может изменить чужого персонажа или его видимость'
 );
 reset role;
 

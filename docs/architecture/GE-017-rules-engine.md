@@ -76,20 +76,23 @@ The 20-page Basic Set preview currently available to this project contains front
 
 ## GE-017.3 — equipment weight and automatic encumbrance (implemented slice)
 
-- Added `summarizeEquipmentWeight(entries)`: sums explicitly recorded equipment weights in pounds and reports entries with no weight.
-- Missing weight is not silently treated as zero. The sheet withholds a definitive encumbrance result until every equipment entry has a recorded weight.
-- Equipment `weight` is an optional non-negative finite number in pounds. It represents the entry's total carried weight, not a per-unit weight. Existing entries without weight remain valid and are not rewritten.
-- The equipment editor accepts mass in pounds; combat parameters show total recorded mass and encumbrance-derived Move/Dodge when all weights are known.
+- Added `summarizeEquipmentWeight(entries)`: sums explicitly recorded equipment weights in pounds, reports missing carried-item weights, and separates carried from stowed inventory.
+- Equipment `weight` is an optional non-negative finite number in pounds and represents the entry's total mass, not a per-unit value.
+- Equipment `carried` is an optional boolean. `false` means stored/not carried and excludes the item from encumbrance. `true` means carried. Missing `carried` is treated as `true` for compatibility with existing records.
+- Missing weight blocks encumbrance only for carried items. Stowed items may have unknown mass without affecting current load.
+- The equipment editor accepts mass in pounds and provides a «Персонаж несёт этот предмет» checkbox. Combat parameters show carried mass, count of stowed entries, and encumbrance-derived Move/Dodge.
 - No database migration is required: structured entries preserve additional JSON properties.
-- Carried/not-carried toggles, quantity, armor/weapon-specific fields, trait effects, and racial templates remain out of scope pending separate design and source verification.
+- Quantity, armor/weapon-specific fields, trait effects, and racial templates remain out of scope pending separate design and source verification.
 
 ### GE-017.3 verification status
 
 - [x] Pure equipment-weight aggregation function.
 - [x] Reject malformed entries, negative weights, and non-numeric weights.
 - [x] Distinguish explicit zero weight from omitted weight.
-- [x] Preserve legacy equipment entries with no weight.
-- [x] Connect equipment mass to encumbrance display.
+- [x] Preserve legacy equipment entries with no weight or carried flag.
+- [x] Exclude stowed equipment from carried weight; legacy entries default to carried.
+- [x] Permit unknown weight on stowed entries without blocking encumbrance.
+- [x] Connect carried mass to encumbrance display.
 - [ ] Verify GitHub Actions for this commit.
 - [ ] Browser smoke test on local Supabase.
 - [ ] Decide whether listed items need a carried/not-carried toggle.

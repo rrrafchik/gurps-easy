@@ -17,14 +17,12 @@ set data =
     'notes', ''
   ) || data
   || jsonb_build_object(
-    'schema_version', 1,
     'background', jsonb_build_object('concept', '', 'age', '', 'appearance', '', 'languages', '')
       || case when jsonb_typeof(data->'background') = 'object' then data->'background' else '{}'::jsonb end,
     'attributes', jsonb_build_object('st', 10, 'dx', 10, 'iq', 10, 'ht', 10)
       || case when jsonb_typeof(data->'attributes') = 'object' then data->'attributes' else '{}'::jsonb end
   )
-where data->'schema_version' is distinct from '1'::jsonb
-   or jsonb_typeof(data->'background') is distinct from 'object'
+where jsonb_typeof(data->'background') is distinct from 'object'
    or jsonb_typeof(data->'attributes') is distinct from 'object'
    or jsonb_typeof(data->'skills') is distinct from 'array'
    or jsonb_typeof(data->'advantages') is distinct from 'array'

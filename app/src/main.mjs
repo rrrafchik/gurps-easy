@@ -370,7 +370,7 @@ function renderCharacterList(id) {
   characterApi.list(id).then(async items => {
     list.replaceChildren();
     const currentUserId = session.getUser()?.id;
-    const canManageAll = await campaignApi.hasPermission(id, "character.manage");
+    const canManageAll = await campaignApi.hasPermission(id, "character.manage").catch(() => false);
     if (!items.length) {
       list.append(el("p", "lead", "В этой кампании пока нет персонажей."));
       return;

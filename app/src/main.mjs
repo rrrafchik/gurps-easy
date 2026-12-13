@@ -781,6 +781,31 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   panel.addEventListener("input", markDirty);
   panel.addEventListener("click", onEditorNavigation, true);
   globalThis.addEventListener("beforeunload", onBeforeUnload);
+  if (!canEdit && !creating) {
+    const refreshVisibility = async () => {
+      try {
+        const latest = await characterApi.get(character.id);
+        if (!latest?.visible_sections) return;
+        const changed = visibilityKeys.some(key =>
+          (latest.visible_sections[key] !== false) !== visibleSections[key]
+        );
+        if (changed) {
+          visibleSections = Object.fromEntries(visibilityKeys.map(key => [
+            key, latest.visible_sections[key] !== false
+          ]));
+          renderTab();
+        }
+      } catch {
+        // Временная ошибка обновления не должна ломать режим просмотра.
+      }
+    };
+    const visibilityPoll = globalThis.setInterval(refreshVisibility, 3000);
+    const stopVisibilityPoll = () => {
+      globalThis.clearInterval(visibilityPoll);
+      globalThis.removeEventListener("hashchange", stopVisibilityPoll);
+    };
+    globalThis.addEventListener("hashchange", stopVisibilityPoll, { once: true });
+  }
   if (!canEdit) {
     save.hidden = true;
     status.textContent = "Режим просмотра · редактировать может владелец, мастер или владелец кампании";

@@ -64,6 +64,13 @@ export function calculateSecondaryCharacteristics(attributes, adjustments = {}) 
   for (const key of Object.keys(adjustments)) {
     if (!allowed.includes(key)) throw new TypeError(`Unknown secondary adjustment: ${key}`);
     assertFiniteNumber(adjustments[key], `${key} adjustment`);
+    if (key === "basicSpeed") {
+      if (!Number.isInteger(adjustments[key] / 0.25)) {
+        throw new RangeError("basicSpeed adjustment must use 0.25 increments.");
+      }
+    } else {
+      assertInteger(adjustments[key], `${key} adjustment`);
+    }
   }
 
   const st = attributes.st;

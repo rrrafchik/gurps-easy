@@ -40,7 +40,7 @@ select tests.assert(app.has_permission(:'campaign_id', 'character.create'), 'own
 select tests.assert(app.has_permission(:'campaign_id', 'character.manage'), 'owner может управлять персонажами');
 insert into public.characters (campaign_id, owner_id, name, concept, data)
 values (:'campaign_id', '11111111-1111-1111-1111-111111111111',
-        'Элара', 'Следопыт', '{"attributes":{"st":10,"dx":11,"iq":10,"ht":10}}'::jsonb)
+        'Элара', 'Следопыт', '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":11,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'::jsonb)
 returning id as owner_character_id \gset
 select tests.assert(
   (select version from public.characters where id = :'owner_character_id') = 1,
@@ -75,7 +75,7 @@ select tests.assert(app.has_permission(:'campaign_id', 'character.create'), 'pla
 select tests.assert(not app.has_permission(:'campaign_id', 'character.manage'), 'player не имеет character.manage');
 insert into public.characters (campaign_id, owner_id, name, data)
 values (:'campaign_id', '22222222-2222-2222-2222-222222222222',
-        'Бран', '{"attributes":{"st":12}}'::jsonb)
+        'Бран', '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":12,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'::jsonb)
 returning id as player_character_id \gset
 
 update public.characters set name = 'Бран Защитник'

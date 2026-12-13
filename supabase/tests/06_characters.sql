@@ -126,6 +126,10 @@ select tests.assert(
   'владелец персонажа может скрыть отдельный раздел'
 );
 select tests.assert(
+  (select version = 2 from public.characters where id = :'player_character_id'),
+  'изменение видимости не конфликтует с версией игрового листа'
+);
+select tests.assert(
   (select version from public.characters where id = :'player_character_id') = 2,
   'триггер увеличивает версию при сохранении'
 );

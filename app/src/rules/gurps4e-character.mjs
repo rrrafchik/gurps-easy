@@ -92,7 +92,7 @@ export function calculateSecondaryCharacteristics(attributes, adjustments = {}) 
     basicSpeed,
     basicMove,
     dodge: Math.floor(basicSpeed + 3),
-    basicLift: (st * st) / 5
+    basicLift: roundBasicLift((st * st) / 5)
   });
 }
 
@@ -120,4 +120,91 @@ export function calculateSecondaryAdjustmentPointCost(adjustments = {}) {
     }
   }
   return total;
+}
+
+
+const DAMAGE_TABLE = Object.freeze({
+  1: ["1d-6", "1d-5"], 2: ["1d-6", "1d-5"],
+  3: ["1d-5", "1d-4"], 4: ["1d-5", "1d-4"],
+  5: ["1d-4", "1d-3"], 6: ["1d-4", "1d-3"],
+  7: ["1d-3", "1d-2"], 8: ["1d-3", "1d-2"],
+  9: ["1d-2", "1d-1"], 10: ["1d-2", "1d"],
+  11: ["1d-1", "1d+1"], 12: ["1d-1", "1d+2"],
+  13: ["1d", "2d-1"], 14: ["1d", "2d"],
+  15: ["1d+1", "2d+1"], 16: ["1d+1", "2d+2"],
+  17: ["1d+2", "3d-1"], 18: ["1d+2", "3d"],
+  19: ["2d-1", "3d+1"], 20: ["2d-1", "3d+2"],
+  21: ["2d", "4d-1"], 22: ["2d", "4d"],
+  23: ["2d+1", "4d+1"], 24: ["2d+1", "4d+2"],
+  25: ["2d+2", "5d-1"], 26: ["2d+2", "5d"],
+  27: ["3d-1", "5d+1"], 28: ["3d-1", "5d+1"],
+  29: ["3d", "5d+2"], 30: ["3d", "5d+2"],
+  31: ["3d+1", "6d-1"], 32: ["3d+1", "6d-1"],
+  33: ["3d+2", "6d"], 34: ["3d+2", "6d"],
+  35: ["4d-1", "6d+1"], 36: ["4d-1", "6d+1"],
+  37: ["4d", "6d+2"], 38: ["4d", "6d+2"],
+  39: ["4d+1", "7d-1"], 40: ["4d+1", "7d-1"],
+  45: ["5d", "7d+1"], 50: ["5d+2", "8d-1"],
+  55: ["6d", "8d+1"], 60: ["7d-1", "9d"],
+  65: ["7d+1", "9d+2"], 70: ["8d", "10d"],
+  75: ["8d+2", "10d+2"], 80: ["9d", "11d"],
+  85: ["9d+2", "11d+2"], 90: ["10d", "12d"],
+  95: ["10d+2", "12d+2"], 100: ["11d", "13d"]
+});
+
+function roundBasicLift(value) {
+  return value >= 10 ? Math.floor(value + 0.5) : Math.floor(value * 10 + 0.5) / 10;
+}
+
+function addDice(expression, extraDice) {
+  const match = /^(\\d+)d([+-]\\d+)?$/.exec(expression);
+  if (!match) throw new Error("Invalid internal damage table entry.");
+  return `${Number(match[1]) + extraDice}d${match[2] || ""}`;
+}
+
+/**
+ * Basic thrust/swing damage from Basic Set: Characters, p. 16.
+ * Between listed high-ST rows, use the lower listed five-point band.
+ * Above ST 100, add 1d to both values per full 10 ST.
+ */
+export function calculateBasicDamage(st) {
+  assertInteger(st, "ST");
+  if (st < 1) throw new RangeError("ST must be at least 1.");
+  const extraDice = Math.floor(Math.max(0, st - 100) / 10);
+  const lookup = st > 100 ? 100 : st > 40 ? Math.floor(st / 5) * 5 : st;
+  const row = DAMAGE_TABLE[lookup];
+  if (!row) throw new RangeError("No damage table entry for this ST.");
+  return Object.freeze({
+    thrust: addDice(row[0], extraDice),
+    swing: addDice(row[1], extraDice)
+  });
+}
+
+/**
+ * Encumbrance from Basic Set: Characters, p. 17.
+ * carriedWeight is in pounds; movement and Dodge are floored and cannot fall below 1.
+ */
+export function calculateEncumbrance({ basicLift, carriedWeight, basicMove, dodge }) {
+  for (const [value, label] of [
+    [basicLift, "basicLift"], [carriedWeight, "carriedWeight"],
+    [basicMove, "basicMove"], [dodge, "dodge"]
+  ]) assertFiniteNumber(value, label);
+  if (basicLift <= 0) throw new RangeError("basicLift must be greater than zero.");
+  if (carriedWeight < 0) throw new RangeError("carriedWeight cannot be negative.");
+  if (!Number.isInteger(basicMove) || !Number.isInteger(dodge)) {
+    throw new TypeError("basicMove and dodge must be integers.");
+  }
+  const limits = [1, 2, 3, 6, 10].map(multiplier => basicLift * multiplier);
+  const level = limits.findIndex(limit => carriedWeight <= limit);
+  if (level === -1) {
+    return Object.freeze({ level: 4, name: "extra-heavy", move: 1, dodge: 1, withinMaximum: false });
+  }
+  const moveMultiplier = [1, 0.8, 0.6, 0.4, 0.2][level];
+  return Object.freeze({
+    level,
+    name: ["none", "light", "medium", "heavy", "extra-heavy"][level],
+    move: Math.max(1, Math.floor(basicMove * moveMultiplier)),
+    dodge: Math.max(1, dodge - level),
+    withinMaximum: true
+  });
 }

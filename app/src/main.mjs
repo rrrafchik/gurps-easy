@@ -417,6 +417,9 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   let nameValue = character?.name || "";
   let conceptValue = character?.concept || "";
   let activeTab = "general";
+  const visibilityKeys = CHARACTER_TABS.map(([key]) => key);
+  let visibleSections = Object.fromEntries(visibilityKeys.map(key => [key, character?.visible_sections?.[key] !== false]));
+  const canManageVisibility = !creating && character.owner_id === user.id;
   let dirty = false;
   let saving = false;
   const tabNav = el("div", "character-tabs");
@@ -477,6 +480,33 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
     content.setAttribute("aria-labelledby", `character-tab-${activeTab}`);
     const heading = CHARACTER_TABS.find(([key]) => key === activeTab)?.[1];
     content.append(el("h2", "character-section-title", heading));
+    if (canManageVisibility) {
+      const visibilityToggle = el("button", "button button-secondary character-visibility-toggle",
+        visibleSections[activeTab] ? "Скрыть раздел от игроков" : "Открыть раздел для игроков");
+      visibilityToggle.type = "button";
+      visibilityToggle.setAttribute("aria-pressed", String(!visibleSections[activeTab]));
+      visibilityToggle.addEventListener("click", async () => {
+        const next = { ...visibleSections, [activeTab]: !visibleSections[activeTab] };
+        visibilityToggle.disabled = true;
+        try {
+          const updated = await characterApi.updateVisibility(character.id, next);
+          visibleSections = { ...next };
+          character.visible_sections = updated.visible_sections || next;
+          status.textContent = visibleSections[activeTab]
+            ? "Раздел открыт для игроков"
+            : "Раздел скрыт от игроков";
+          renderTab();
+        } catch (error) {
+          notice(panel, errorText(error), "error");
+          visibilityToggle.disabled = false;
+        }
+      });
+      content.append(visibilityToggle);
+    }
+    if (!canEdit && !visibleSections[activeTab]) {
+      content.append(el("p", "empty-state", "Владелец персонажа скрыл этот раздел."));
+      return;
+    }
     if (activeTab === "general") {
       makeInput(content, "Имя персонажа", "characterName", nameValue, { maxLength: 120 });
       makeInput(content, "Краткая концепция", "characterConcept", conceptValue, { maxLength: 500, rows: 2 });
@@ -580,30 +610,31 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
               ? "На хранении · не влияет на нагрузку"
               : "Персонаж несёт · учитывается в нагрузке"));
           }
-          const actions = el("div", "home-actions");
-          const edit = el("button", "button button-secondary", "Изменить");
-          edit.type = "button";
-          edit.addEventListener("click", () => {
-            editingId = entry.id;
-            nameInput.value = entry.name;
-            notesInput.value = entry.notes;
-            if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
-            if (carriedInput) carriedInput.checked = entry.carried !== false;
-            submitEntry.textContent = "Сохранить изменения";
-            editor.hidden = false;
-            nameInput.focus();
-          });
-          const remove = el("button", "button button-secondary", "Удалить");
-          remove.type = "button";
-          remove.addEventListener("click", () => {
-            if (!globalThis.confirm(`Удалить запись «${entry.name}»?`)) return;
-            draft[section] = draft[section].filter(item => item.id !== entry.id);
-            markDirty();
-            renderEntries();
-          });
-          actions.append(edit, remove);
-          if (!canEdit) { edit.hidden = true; remove.hidden = true; }
-          row.append(actions);
+          if (canEdit) {
+            const actions = el("div", "home-actions");
+            const edit = el("button", "button button-secondary", "Изменить");
+            edit.type = "button";
+            edit.addEventListener("click", () => {
+              editingId = entry.id;
+              nameInput.value = entry.name;
+              notesInput.value = entry.notes;
+              if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
+              if (carriedInput) carriedInput.checked = entry.carried !== false;
+              submitEntry.textContent = "Сохранить изменения";
+              editor.hidden = false;
+              nameInput.focus();
+            });
+            const remove = el("button", "button button-secondary", "Удалить");
+            remove.type = "button";
+            remove.addEventListener("click", () => {
+              if (!globalThis.confirm(`Удалить запись «${entry.name}»?`)) return;
+              draft[section] = draft[section].filter(item => item.id !== entry.id);
+              markDirty();
+              renderEntries();
+            });
+            actions.append(edit, remove);
+            row.append(actions);
+          }
           list.append(row);
         }
       };

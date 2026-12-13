@@ -66,6 +66,25 @@ select tests.assert_raises(
   'БД отклоняет строковое значение характеристики вместо числа'
 );
 
+select tests.assert_raises(
+  format(
+    'insert into public.characters (campaign_id, owner_id, name, data) values (%L, %L, %L, %L::jsonb)',
+    :'campaign_id', '11111111-1111-1111-1111-111111111111', 'Некорректная запись',
+    '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[{"id":"s1","name":"","notes":""}],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'
+  ),
+  '23514',
+  'БД отклоняет структурированную запись с пустым названием'
+);
+
+update public.characters
+set data = jsonb_set(data, '{skills}', '[{"id":"skill-1","name":"Фехтование","notes":"Заметка"}]'::jsonb)
+where id = :'owner_character_id';
+select tests.assert(
+  data->'skills'->0->>'name' = 'Фехтование',
+  'БД принимает корректную структурированную запись навыка'
+)
+from public.characters where id = :'owner_character_id';
+
 reset role;
 
 -- Player may create and update their own character, but not another user's.

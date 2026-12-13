@@ -367,15 +367,21 @@ function renderCharacterList(id) {
   const list = el("div", "campaign-list");
   list.append(el("p", "loading-state", "Загружаем персонажей…"));
   panel.append(list); root.replaceChildren(panel);
-  characterApi.list(id).then(items => {
+  characterApi.list(id).then(async items => {
     list.replaceChildren();
+    const currentUserId = session.getUser()?.id;
+    const canManageAll = await campaignApi.hasPermission(id, "character.manage");
     if (!items.length) {
       list.append(el("p", "lead", "В этой кампании пока нет персонажей."));
       return;
     }
     for (const item of items) {
       const row = el("article", "feature-card campaign-card");
-      row.append(el("h2", "", item.name), el("p", "", item.concept || "Концепция не указана"));
+      const canSeeIdentity = item.owner_id === currentUserId || canManageAll || item.visible_sections?.general !== false;
+      row.append(
+        el("h2", "", canSeeIdentity ? item.name : "Персонаж · личность скрыта"),
+        el("p", "", canSeeIdentity ? (item.concept || "Концепция не указана") : "Общая информация скрыта владельцем")
+      );
       row.append(el("span", "campaign-status", `Версия ${item.version}`));
       row.append(link(`/characters/${item.id}`, "Открыть лист", "button button-secondary"));
       list.append(row);

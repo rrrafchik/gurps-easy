@@ -183,7 +183,7 @@ reset role;
 select set_config('request.jwt.claims', :'stranger', true);
 set local role authenticated;
 select tests.assert(
-  (select count(*) from public.characters) = 0,
+  (select count(id) from public.characters) = 0,
   'посторонний не видит персонажей кампании'
 );
 select tests.assert(
@@ -203,7 +203,7 @@ where campaign_id = :'campaign_id'
 select set_config('request.jwt.claims', :'player', true);
 set local role authenticated;
 select tests.assert(
-  (select count(*) from public.characters where id = :'player_character_id') = 0,
+  (select count(id) from public.characters where id = :'player_character_id') = 0,
   'удалённый участник теряет доступ к своему персонажу'
 );
 reset role;

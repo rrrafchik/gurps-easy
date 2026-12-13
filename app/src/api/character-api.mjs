@@ -27,7 +27,7 @@ export function createCharacterApi(http, session) {
     async get(characterId) {
       if (!characterId) throw new TypeError("Не указан персонаж.");
       return firstRow(await run(() => http.get(
-        `/rest/v1/characters?id=eq.${encodeURIComponent(characterId)}&archived_at=is.null&select=id,campaign_id,owner_id,name,concept,data,version,created_at,updated_at`
+        `/rest/v1/characters?id=eq.${encodeURIComponent(characterId)}&archived_at=is.null&select=id,campaign_id,owner_id,name,concept,data,visible_sections,version,created_at,updated_at`
       )));
     },
 
@@ -48,6 +48,25 @@ export function createCharacterApi(http, session) {
         payload,
         { headers: { Prefer: "return=representation" } }
       )));
+    },
+
+
+    async updateVisibility(characterId, visibleSections) {
+      if (!characterId) throw new TypeError("Не указан персонаж.");
+      const keys = ["general", "attributes", "skills", "advantages", "disadvantages", "combat", "equipment", "notes"];
+      if (!visibleSections || typeof visibleSections !== "object" || Array.isArray(visibleSections)
+        || keys.some(key => typeof visibleSections[key] !== "boolean")) {
+        throw new TypeError("Укажите видимость всех разделов персонажа.");
+      }
+      const payload = Object.fromEntries(keys.map(key => [key, visibleSections[key]]));
+      const rows = await run(() => http.patch(
+        `/rest/v1/characters?id=eq.${encodeURIComponent(characterId)}&archived_at=is.null`,
+        { visible_sections: payload },
+        { headers: { Prefer: "return=representation" } }
+      ));
+      const updated = firstRow(rows);
+      if (!updated) throw new Error("Не удалось обновить видимость разделов.");
+      return updated;
     },
 
     async update(characterId, { name, concept, data, expectedVersion } = {}) {

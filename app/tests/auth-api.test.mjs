@@ -49,3 +49,12 @@ test("password update requires explicit access token", async () => {
   assert.equal(http.calls[0].options.method, "PUT");
   assert.equal(http.calls[0].options.headers.Authorization, "Bearer access");
 });
+
+test("password update sends recovery access token as bearer authorization", async () => {
+  const http = fakeHttp();
+  await createAuthApi(http).updatePassword("recovery-access", "new-password-123");
+  assert.equal(http.calls[0].path, "/auth/v1/user");
+  assert.equal(http.calls[0].options.method, "PUT");
+  assert.equal(http.calls[0].options.headers.Authorization, "Bearer recovery-access");
+  assert.deepEqual(http.calls[0].options.body, { password: "new-password-123" });
+});

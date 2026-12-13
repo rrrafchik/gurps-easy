@@ -4,7 +4,7 @@ import { createAuthApi } from "./api/auth-api.mjs";
 import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
-import { emptyCharacterData, normalizeCharacterData, linesToList, listToLines } from "./character-data.mjs";
+import { emptyCharacterData, normalizeCharacterData } from "./character-data.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 
@@ -483,18 +483,95 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
         content.lastChild.querySelector("input").dataset.draftPath = `attributes.${key}`;
         content.lastChild.querySelector("input").dataset.valueType = "number";
       }
-    } else if (["skills","advantages","disadvantages","equipment"].includes(activeTab)) {
-      const meta = {
-        skills: ["Навыки", "Каждый навык — с новой строки. Детальные уровни, атрибуты и модификаторы добавим отдельным шагом."],
-        advantages: ["Преимущества", "Каждое преимущество — с новой строки. Стоимость и условия будут рассчитываться движком правил."],
-        disadvantages: ["Недостатки", "Каждый недостаток — с новой строки. Очковая стоимость будет рассчитываться движком правил."],
-        equipment: ["Снаряжение", "Каждый предмет — с новой строки. Масса и стоимость пока записываются как заметки."]
+    } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
+      const config = {
+        skills: { title: "Навыки", singular: "навык", description: "Записывайте название и произвольные заметки. Уровни и стоимость появятся после внедрения проверенных правил." },
+        advantages: { title: "Преимущества", singular: "преимущество", description: "Пока фиксируем название и заметки; очковая стоимость здесь не рассчитывается." },
+        disadvantages: { title: "Недостатки", singular: "недостаток", description: "Пока фиксируем название и заметки; очковая стоимость здесь не рассчитывается." },
+        equipment: { title: "Снаряжение", singular: "предмет", description: "Название и заметки о предмете. Масса, цена и нагрузка пока не рассчитываются." }
       }[activeTab];
-      content.append(el("p", "lead", meta[1]));
-      const key = activeTab;
-      const area = makeInput(content, meta[0], key, listToLines(draft[key]), { rows: 9, maxLength: 12000 });
-      area.dataset.draftPath = key;
-      area.dataset.valueType = "list";
+      const section = activeTab;
+      content.append(el("p", "lead", config.description));
+      const list = el("div", "character-entry-list");
+      const editor = el("form", "auth-form character-entry-form");
+      editor.hidden = true;
+      const nameInput = field(editor, "entryName", "Название", { maxLength: 200 });
+      const notesInput = field(editor, "entryNotes", "Заметки", { required: false, maxLength: 2000, rows: 3 });
+      const submitEntry = button("Сохранить запись");
+      const cancelEntry = el("button", "button button-secondary", "Отмена");
+      cancelEntry.type = "button";
+      editor.append(submitEntry, cancelEntry);
+      let editingId = null;
+      const newId = () => globalThis.crypto?.randomUUID?.()
+        || `entry-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      const renderEntries = () => {
+        list.replaceChildren();
+        if (!draft[section].length) list.append(el("p", "empty-state", "Пока записей нет."));
+        for (const entry of draft[section]) {
+          const row = el("article", "feature-card character-entry-card");
+          const title = el("h3", "", entry.name);
+          row.append(title);
+          if (entry.notes) row.append(el("p", "", entry.notes));
+          const actions = el("div", "home-actions");
+          const edit = el("button", "button button-secondary", "Изменить");
+          edit.type = "button";
+          edit.addEventListener("click", () => {
+            editingId = entry.id;
+            nameInput.value = entry.name;
+            notesInput.value = entry.notes;
+            submitEntry.textContent = "Сохранить изменения";
+            editor.hidden = false;
+            nameInput.focus();
+          });
+          const remove = el("button", "button button-secondary", "Удалить");
+          remove.type = "button";
+          remove.addEventListener("click", () => {
+            if (!globalThis.confirm(`Удалить запись «${entry.name}»?`)) return;
+            draft[section] = draft[section].filter(item => item.id !== entry.id);
+            markDirty();
+            renderEntries();
+          });
+          actions.append(edit, remove);
+          if (!canEdit) { edit.hidden = true; remove.hidden = true; }
+          row.append(actions);
+          list.append(row);
+        }
+      };
+      const addEntry = el("button", "button button-primary", `Добавить ${config.singular}`);
+      addEntry.type = "button";
+      addEntry.addEventListener("click", () => {
+        editingId = null;
+        editor.reset();
+        submitEntry.textContent = "Добавить запись";
+        editor.hidden = false;
+        nameInput.focus();
+      });
+      cancelEntry.addEventListener("click", () => {
+        editor.hidden = true;
+        editingId = null;
+        editor.reset();
+      });
+      editor.addEventListener("submit", event => {
+        event.preventDefault();
+        const name = nameInput.value.trim();
+        const notes = notesInput.value.trim();
+        if (!name) { nameInput.setCustomValidity("Укажите название."); nameInput.reportValidity(); return; }
+        nameInput.setCustomValidity("");
+        if (editingId) {
+          const target = draft[section].find(item => item.id === editingId);
+          if (target) { target.name = name; target.notes = notes; }
+        } else {
+          draft[section].push({ id: newId(), name, notes });
+        }
+        markDirty();
+        editor.hidden = true;
+        editingId = null;
+        editor.reset();
+        renderEntries();
+      });
+      if (canEdit) content.append(addEntry, editor);
+      content.append(list);
+      renderEntries();
     } else if (activeTab === "combat") {
       content.append(el("p", "lead", "Боевые показатели будут вычисляться автоматически движком GURPS 4e. Здесь пока показываем объяснение, а не подставляем неподтверждённые формулы."));
       const grid = el("div", "combat-placeholder-grid");

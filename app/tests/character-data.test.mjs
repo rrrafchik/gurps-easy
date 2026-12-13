@@ -77,3 +77,19 @@ test("rejects malformed envelope, non-finite attributes and unsupported schema v
   assert.throws(() => validateCharacterData(wrongList), /должен быть списком/);
   assert.throws(() => validateCharacterData({ ...emptyCharacterData(), schema_version: 2 }), /версия структуры/);
 });
+
+
+test("validates optional equipment mass and preserves legacy entries without mass", () => {
+  const legacy = emptyCharacterData();
+  legacy.equipment.push({ id: "old-1", name: "Старый меч", notes: "" });
+  assert.equal(validateCharacterData(legacy), legacy);
+  const valid = emptyCharacterData();
+  valid.equipment.push({ id: "new-1", name: "Щит", notes: "", weight: 4.25 });
+  assert.equal(validateCharacterData(valid), valid);
+  const negative = emptyCharacterData();
+  negative.equipment.push({ id: "bad-1", name: "Груз", notes: "", weight: -0.1 });
+  assert.throws(() => validateCharacterData(negative), /неотрицательным числом/);
+  const text = emptyCharacterData();
+  text.equipment.push({ id: "bad-2", name: "Груз", notes: "", weight: "2" });
+  assert.throws(() => validateCharacterData(text), /неотрицательным числом/);
+});

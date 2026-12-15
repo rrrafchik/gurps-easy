@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  CharacterSchemaError, migrateCharacterData, resolveCharacterSchemaVersion
+  areCharacterDataEqual, CharacterSchemaError, migrateCharacterData, resolveCharacterSchemaVersion
 } from "../src/character/character-migrations.mjs";
 import {
   emptyCharacterData, normalizeCharacterData, validateCharacterData
@@ -83,4 +83,33 @@ test("rejects a failed validation without returning a partial document", () => {
 
 test("requires explicit normalization and validation callbacks", () => {
   assert.throws(() => migrateCharacterData(emptyCharacterData()), /функции нормализации и проверки/);
+});
+
+test("compares character JSON independently of object key order", () => {
+  const stored = {
+    schema_version: 1,
+    background: { concept: "Герой", age: "30" },
+    skills: [{ id: "s1", name: "Фехтование", notes: "" }]
+  };
+  const normalized = {
+    skills: [{ notes: "", name: "Фехтование", id: "s1" }],
+    background: { age: "30", concept: "Герой" },
+    schema_version: 1
+  };
+
+  assert.equal(areCharacterDataEqual(stored, normalized), true);
+});
+
+test("keeps array order significant when comparing character JSON", () => {
+  const first = { skills: [{ id: "s1" }, { id: "s2" }] };
+  const reversed = { skills: [{ id: "s2" }, { id: "s1" }] };
+
+  assert.equal(areCharacterDataEqual(first, reversed), false);
+});
+
+test("detects actual nested field changes while ignoring key order", () => {
+  const first = { background: { age: "30", concept: "Герой" } };
+  const changed = { background: { concept: "Другой герой", age: "30" } };
+
+  assert.equal(areCharacterDataEqual(first, changed), false);
 });

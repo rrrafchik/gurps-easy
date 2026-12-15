@@ -82,3 +82,23 @@ export function migrateCharacterData(data, { normalize, validate } = {}) {
   validate(normalized);
   return normalized;
 }
+
+/**
+ * Compares JSON character documents without treating object key order as meaningful.
+ * Array order remains meaningful because character entries are ordered lists.
+ */
+function stableJsonStringify(value) {
+  if (Array.isArray(value)) {
+    return `[${value.map(stableJsonStringify).join(",")}]`;
+  }
+  if (isPlainObject(value)) {
+    return `{${Object.keys(value).sort().map(key =>
+      `${JSON.stringify(key)}:${stableJsonStringify(value[key])}`
+    ).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function areCharacterDataEqual(left, right) {
+  return stableJsonStringify(left) === stableJsonStringify(right);
+}

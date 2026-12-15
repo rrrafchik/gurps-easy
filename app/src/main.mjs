@@ -4,7 +4,8 @@ import { createAuthApi } from "./api/auth-api.mjs";
 import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
-import { emptyCharacterData, normalizeCharacterData } from "./character-data.mjs";
+import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "./character-data.mjs";
+import { migrateCharacterData } from "./character/character-migrations.mjs";
 import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "./rules/gurps4e-character.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
@@ -427,7 +428,19 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
     return;
   }
   panel.querySelector(".loading-state")?.remove();
-  const initialData = normalizeCharacterData(character?.data);
+  let migrationRequired = false;
+  let initialData;
+  try {
+    initialData = creating ? emptyCharacterData() : migrateCharacterData(character.data, {
+      normalize: normalizeCharacterData,
+      validate: validateCharacterData
+    });
+    migrationRequired = !creating && JSON.stringify(initialData) !== JSON.stringify(character.data);
+  } catch (error) {
+    panel.append(el("p", "notice-error", errorText(error)));
+    panel.append(el("p", "campaign-status", "Карточка не изменена. Обновите приложение или обратитесь к мастеру; исходные данные сохранены без изменений."));
+    return;
+  }
   const draft = structuredClone(initialData);
   let nameValue = character?.name || "";
   let conceptValue = character?.concept || "";
@@ -442,7 +455,9 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
   tabNav.setAttribute("aria-label", "Разделы листа персонажа");
   const content = el("section", "character-tab-panel");
   content.setAttribute("aria-live", "polite");
-  const status = el("p", "character-save-status", "Все изменения сохранены");
+  const status = el("p", "character-save-status", migrationRequired && canEdit
+    ? "Формат карточки подготовлен к обновлению · требуется сохранение"
+    : "Все изменения сохранены");
   const save = el("button", "button button-primary", "Сохранить персонажа");
   save.type = "button";
   const footer = el("div", "character-editor-footer");
@@ -767,6 +782,10 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       for (const control of content.querySelectorAll("input, textarea")) control.readOnly = true;
     }
   };
+  if (migrationRequired && canEdit) {
+    dirty = true;
+    notice(panel, "Формат старой карточки обновлён в памяти. Нажмите «Сохранить», чтобы закрепить обновление. До этого исходная запись в базе не меняется.", "info");
+  }
   const markDirty = () => { dirty = true; status.textContent = "Есть несохранённые изменения"; };
   const onBeforeUnload = event => {
     if (!dirty) return;

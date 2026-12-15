@@ -1,4 +1,12 @@
-import { validateCharacterData } from "../character-data.mjs";
+import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "../character-data.mjs";
+import { migrateCharacterData } from "../character/character-migrations.mjs";
+
+function prepareCharacterData(data) {
+  return migrateCharacterData(data ?? emptyCharacterData(), {
+    normalize: normalizeCharacterData,
+    validate: validateCharacterData
+  });
+}
 
 function firstRow(value) {
   return Array.isArray(value) ? value[0] ?? null : value;
@@ -85,7 +93,7 @@ export function createCharacterApi(http, session) {
         patch.concept = String(concept ?? "").trim();
         if (patch.concept.length > 500) throw new TypeError("Концепция не должна превышать 500 символов.");
       }
-      if (data !== undefined) patch.data = validateCharacterData(data);
+      if (data !== undefined) patch.data = prepareCharacterData(data);
       if (!Object.keys(patch).length) throw new TypeError("Нет полей для сохранения.");
 
       const rows = await run(() => http.patch(

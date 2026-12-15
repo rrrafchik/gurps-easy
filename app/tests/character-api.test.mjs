@@ -115,3 +115,31 @@ test("reports a version conflict when no row matches the expected version", asyn
     error => error.code === "CHARACTER_VERSION_CONFLICT"
   );
 });
+
+
+test("prepares a recognizable legacy character in memory before explicit update", async () => {
+  const { api, calls, http } = harness();
+  const legacy = emptyCharacterData();
+  delete legacy.schema_version;
+  legacy.skills = [" Фехтование "];
+  http.patch = async (path, body, options) => {
+    calls.push(["PATCH", path, body, options]);
+    return [{ id: "ch1", version: 2 }];
+  };
+  await api.update("ch1", { expectedVersion: 1, data: legacy });
+  assert.equal(legacy.schema_version, undefined);
+  assert.equal(calls[0][2].data.schema_version, 1);
+  assert.deepEqual(calls[0][2].data.skills, [
+    { id: "legacy-skills-1", name: "Фехтование", notes: "" }
+  ]);
+});
+
+test("does not send an update for unknown or malformed character schema versions", async () => {
+  const { api, calls } = harness();
+  for (const schema_version of [0, 2, "1", null]) {
+    await assert.rejects(
+      api.update("ch1", { expectedVersion: 1, data: { ...emptyCharacterData(), schema_version } })
+    );
+  }
+  assert.equal(calls.filter(call => call[0] === "PATCH").length, 0);
+});

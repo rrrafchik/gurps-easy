@@ -1,0 +1,84 @@
+const CURRENT_CHARACTER_SCHEMA_VERSION = 1;
+
+function isPlainObject(value) {
+  return value !== null && typeof value === "object"
+    && !Array.isArray(value)
+    && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+}
+
+function isRecognizableLegacyV1(data) {
+  if (!isPlainObject(data)) return false;
+  if (!isPlainObject(data.background) || !isPlainObject(data.attributes)) return false;
+
+  const backgroundKeys = ["concept", "age", "appearance", "languages"];
+  const attributeKeys = ["st", "dx", "iq", "ht"];
+  if (!backgroundKeys.every(key => typeof data.background[key] === "string")) return false;
+  if (!attributeKeys.every(key => typeof data.attributes[key] === "number"
+    && Number.isFinite(data.attributes[key]))) return false;
+
+  return ["skills", "advantages", "disadvantages", "equipment"].every(key => Array.isArray(data[key]))
+    && typeof data.notes === "string";
+}
+
+export class CharacterSchemaError extends TypeError {
+  constructor(message, code) {
+    super(message);
+    this.name = "CharacterSchemaError";
+    this.code = code;
+  }
+}
+
+/**
+ * Resolves the version of a character document.
+ * A missing version is accepted only for the complete, recognizable legacy v1 envelope.
+ */
+export function resolveCharacterSchemaVersion(data) {
+  if (!isPlainObject(data)) {
+    throw new CharacterSchemaError(
+      "Данные персонажа должны быть объектом.",
+      "INVALID_CHARACTER_DATA"
+    );
+  }
+
+  if (!Object.hasOwn(data, "schema_version")) {
+    if (isRecognizableLegacyV1(data)) return CURRENT_CHARACTER_SCHEMA_VERSION;
+    throw new CharacterSchemaError(
+      "Не удалось определить версию старой карточки персонажа.",
+      "INVALID_CHARACTER_DATA"
+    );
+  }
+
+  if (!Number.isInteger(data.schema_version) || data.schema_version < 1) {
+    throw new CharacterSchemaError(
+      "Версия структуры карточки персонажа указана некорректно.",
+      "INVALID_CHARACTER_DATA"
+    );
+  }
+
+  if (data.schema_version > CURRENT_CHARACTER_SCHEMA_VERSION) {
+    throw new CharacterSchemaError(
+      `Версия структуры карточки ${data.schema_version} новее поддерживаемой. Обновите приложение.`,
+      "UNSUPPORTED_CHARACTER_SCHEMA_VERSION"
+    );
+  }
+
+  return data.schema_version;
+}
+
+/**
+ * Prepares a character document in memory. It never writes to storage and never mutates input.
+ * The callbacks keep schema normalization/validation owned by the character-data module.
+ */
+export function migrateCharacterData(data, { normalize, validate } = {}) {
+  if (typeof normalize !== "function" || typeof validate !== "function") {
+    throw new TypeError("Для подготовки карточки нужны функции нормализации и проверки.");
+  }
+
+  const version = resolveCharacterSchemaVersion(data);
+  const input = JSON.parse(JSON.stringify(data));
+  if (!Object.hasOwn(input, "schema_version")) input.schema_version = version;
+
+  const normalized = normalize(input);
+  validate(normalized);
+  return normalized;
+}

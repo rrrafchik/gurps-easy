@@ -5,7 +5,7 @@ import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
 import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "./character-data.mjs";
-import { migrateCharacterData } from "./character/character-migrations.mjs";
+import { areCharacterDataEqual, migrateCharacterData } from "./character/character-migrations.mjs";
 import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "./rules/gurps4e-character.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
@@ -435,7 +435,7 @@ async function renderCharacterEditor({ campaignId = null, characterId = null } =
       normalize: normalizeCharacterData,
       validate: validateCharacterData
     });
-    migrationRequired = !creating && JSON.stringify(initialData) !== JSON.stringify(character.data);
+    migrationRequired = !creating && !areCharacterDataEqual(initialData, character.data);
   } catch (error) {
     panel.append(el("p", "notice-error", errorText(error)));
     panel.append(el("p", "campaign-status", "Карточка не изменена. Обновите приложение или обратитесь к мастеру; исходные данные сохранены без изменений."));

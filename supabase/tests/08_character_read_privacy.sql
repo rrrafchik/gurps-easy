@@ -34,6 +34,7 @@ select tests.assert(
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'skills')
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'advantages')
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'disadvantages')
+  and not (public.get_character_sheet(:'private_character_id')->'data' ? 'combat')
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'equipment')
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'notes'),
   'RPC не возвращает ни один скрытый раздел'

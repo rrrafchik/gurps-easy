@@ -106,7 +106,7 @@ export function calculateSecondaryAdjustmentPointCost(adjustments = {}) {
   }
   let total = 0;
   for (const [key, value] of Object.entries(adjustments)) {
-    if (!(key in SECONDARY_COSTS)) throw new TypeError(`Unknown secondary adjustment: ${key}`);
+    if (!Object.hasOwn(SECONDARY_COSTS, key)) throw new TypeError(`Unknown secondary adjustment: ${key}`);
     assertFiniteNumber(value, `${key} adjustment`);
     if (key === "basicSpeed") {
       const quarterSteps = value / 0.25;

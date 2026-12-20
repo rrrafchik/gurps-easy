@@ -94,7 +94,7 @@ The 20-page Basic Set preview currently available to this project contains front
 - [x] Permit unknown weight on stowed entries without blocking encumbrance.
 - [x] Connect carried mass to encumbrance display.
 - [x] Verify GitHub Actions for published `development` commit `88627176c704267ff5a9fd1171cfa8fc8a45082e` (run 50636102855; JavaScript and database jobs succeeded).
-- [x] Current CI after GE-017.3 acceptance and GE-019 changes: `4fffda4731ac06cd6b8fab07d5f8855852f14ed2`, run 50639166171; JavaScript and database jobs succeeded.
+- [x] Current CI after GE-017.3 acceptance and GE-019 changes: `33b991c9d6a399b1d7d3c3c8f35d9403e35ad3d9`, run 50640127020; JavaScript and database jobs succeeded.
 - [x] Browser smoke test on local Supabase — **PASS, user-confirmed** (2026-12-20). Checked creating and saving the character, carried items, stowed item exclusion, unknown carried weight, combat summary and reopening saved data. Initial observed values included 8 lb carried with Basic Lift 20 lb and no encumbrance. Local test character: `5a7ab171-dd35-47dc-bb88-38f620f04d3f`.
 - [x] Carried/not-carried toggle decision: implemented as an explicit checkbox in the equipment editor; missing `carried` remains `true` for compatibility with existing records.
 

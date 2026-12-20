@@ -448,8 +448,8 @@ GE-019.8 реализует `id`, `campaign_id`, `title`, `status`, `started_at`
 | GE-019.5 | Постепенное разделение UI | Завершено: DOM, character views, Auth/recovery, profile и все campaign route views вынесены с тестами; 114/114 JS tests и CI run 50642999670 PASS; campaign home проверен в Chrome |
 | GE-019.6 | Целостность ссылок и синхронизация предметов | Реализовано; schema v2, quick-access links, SQL privacy filtering, JS/SQL tests; commit 754408e и CI run 50645383858 PASS |
 | GE-019.7 | Модель и API состояния персонажа | Реализовано; schema/API, initial-state trigger/backfill, privacy and optimistic concurrency tests PASS; commit b003940; CI проверяется |
-| GE-019.8 | Модель сессий и событий | Реализованы session lifecycle, append-only event/snapshot, cancellation annotation and privacy RPCs; локальные JS/SQL tests PASS; commit/CI ожидают публикации |
-| GE-019.9 | Интеграционные тесты и проверка совместимости | Не начато |
+| GE-019.8 | Модель сессий и событий | Реализованы session lifecycle, append-only event/snapshot, cancellation annotation and privacy RPCs; commit 3cf4580; CI run 50646770404 PASS |
+| GE-019.9 | Интеграционные тесты и проверка совместимости | Сквозной SQL test подтверждает отделение состояния, сохранность snapshot после удаления предмета и неизменяющую историю отмену; весь JS/SQL regression suite локально PASS; commit/CI ожидают публикации |
 
 Порядок: сначала безопасность и миграции, затем модульное разделение и целостность ссылок, затем состояние и сессии, после чего интеграционные проверки. Параллельное проектирование допускается, но зависимости должны соблюдаться.
 

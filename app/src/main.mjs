@@ -15,6 +15,7 @@ import { createProfileRenderer } from "./profile/profile-view.mjs";
 import { createCampaignDetailRenderer } from "./campaign/campaign-detail.mjs";
 import { createCampaignMembersRenderer } from "./campaign/campaign-members.mjs";
 import { createCampaignInvitationsRenderer } from "./campaign/campaign-invitations.mjs";
+import { createAuthViews } from "./auth/auth-views.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "./core/dom.mjs";
 import { parseRecoveryRedirect } from "./auth/recovery-flow.mjs";
 
@@ -25,9 +26,6 @@ let session;
 let profileApi;
 let campaignApi;
 let characterApi;
-let recoveryAccessToken = null;
-let recoveryRedirectError = null;
-let passwordWasReset = false;
 
 const routes = [
   { path: "/", name: "home" }, { path: "/login", name: "login" },
@@ -61,104 +59,11 @@ function updateNavigation() {
     nav.append(logout);
   }
 }
-function renderAuth(route) {
-  const isRegister = route === "register";
-  const isRecover = route === "recover";
-  const panel = card(isRegister ? "Создать аккаунт" : isRecover ? "Восстановление доступа" : "С возвращением",
-    isRegister ? "Укажите имя, email и пароль." : isRecover ? "Отправим ссылку для восстановления доступа." : "Войдите, чтобы открыть свои кампании.");
-  const form = el("form", "auth-form");
-  if (isRegister) field(form, "displayName", "Имя", { maxLength: 80 });
-  const email = field(form, "email", "Email", { type: "email" });
-  const password = isRecover ? null : field(form, "password", "Пароль", { type: "password" });
-  if (password && isRegister) password.minLength = 8;
-  const submit = button(isRegister ? "Зарегистрироваться" : isRecover ? "Отправить ссылку" : "Войти");
-  form.append(submit); panel.append(form);
-  panel.append(link(isRecover || isRegister ? "/login" : "/recover", isRecover || isRegister ? "Вернуться ко входу" : "Забыли пароль?"));
-  if (!isRegister && !isRecover) panel.append(link("/register", "Создать аккаунт"));
-  if (!isRegister && !isRecover && passwordWasReset) {
-    notice(panel, "Пароль успешно изменён. Теперь войдите с новым паролем.", "success");
-    passwordWasReset = false;
-  }
-  form.addEventListener("submit", async event => {
-    event.preventDefault(); submit.disabled = true;
-    try {
-      if (isRegister) {
-        const result = await session.signUp({ displayName: form.elements.displayName.value, email: email.value, password: password.value });
-        if (result?.authenticated) router.navigate("/");
-        else notice(panel, "Аккаунт создан. Теперь войдите в систему.", "success");
-      } else if (isRecover) {
-        await authApi.recoverPassword(email.value, `${globalThis.location.origin}/#/reset-password`);
-        notice(panel, "Если аккаунт существует, письмо для восстановления отправлено.", "success");
-      } else { await session.signIn({ email: email.value, password: password.value }); router.navigate("/"); }
-    } catch (error) { notice(panel, errorText(error), "error"); }
-    finally { submit.disabled = false; }
-  });
-  root.replaceChildren(panel);
-}
-function renderPasswordReset() {
-  const panel = card("Задать новый пароль", "Придумайте новый пароль для своего аккаунта.");
-  if (recoveryRedirectError) {
-    notice(panel, "Ссылка восстановления недействительна или устарела. Запросите новое письмо.", "error");
-    panel.append(link("/recover", "Запросить новую ссылку"));
-    root.replaceChildren(panel);
-    return;
-  }
-  if (!recoveryAccessToken) {
-    notice(panel, "Ссылка восстановления не содержит действительного токена. Запросите новое письмо.", "error");
-    panel.append(link("/recover", "Запросить новую ссылку"));
-    root.replaceChildren(panel);
-    return;
-  }
-  const form = el("form", "auth-form");
-  const password = field(form, "password", "Новый пароль", { type: "password" });
-  password.minLength = 8;
-  password.autocomplete = "new-password";
-  const confirmation = field(form, "confirmation", "Повторите новый пароль", { type: "password" });
-  confirmation.minLength = 8;
-  confirmation.autocomplete = "new-password";
-  const submit = button("Сохранить новый пароль");
-  form.append(submit);
-  panel.append(form, link("/login", "Вернуться ко входу"));
-  root.replaceChildren(panel);
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (password.value.length < 8) {
-      password.setCustomValidity("Пароль должен содержать не менее 8 символов.");
-      password.reportValidity();
-      return;
-    }
-    password.setCustomValidity("");
-    if (password.value !== confirmation.value) {
-      confirmation.setCustomValidity("Пароли не совпадают.");
-      confirmation.reportValidity();
-      return;
-    }
-    confirmation.setCustomValidity("");
-    submit.disabled = true;
-    try {
-      await authApi.updatePassword(recoveryAccessToken, password.value);
-      recoveryAccessToken = null;
-      recoveryRedirectError = null;
-      passwordWasReset = true;
-      router.navigate("/login");
-    } catch (error) {
-      if (error?.status === 400 || error?.status === 401 || error?.status === 403) {
-        notice(panel, "Ссылка восстановления истекла или уже использована. Запросите новое письмо.", "error");
-        recoveryAccessToken = null;
-      } else {
-        notice(panel, errorText(error), "error");
-      }
-    } finally {
-      submit.disabled = false;
-    }
-  });
-}
-
 function renderRoute(route) {
-  if (route.name === "reset-password") return renderPasswordReset();
+  if (route.name === "reset-password") return authViews.renderPasswordReset();
   if (["login", "register", "recover"].includes(route.name)) {
     if (session.getSnapshot().authenticated && route.name !== "recover") return router.navigate("/");
-    return renderAuth(route.name);
+    return authViews.renderAuth(route.name);
   }
   if (!session.getSnapshot().authenticated) return router.navigate("/login");
   if (route.name === "home") return renderHome();
@@ -191,6 +96,7 @@ const renderProfile = createProfileRenderer({ root, session, profileApi });
 const renderCampaignDetail = createCampaignDetailRenderer({ root, getRouter: () => router, campaignApi });
 const renderMembers = createCampaignMembersRenderer({ root, campaignApi });
 const renderInvitations = createCampaignInvitationsRenderer({ root, campaignApi });
+const authViews = createAuthViews({ root, getRouter: () => router, session, authApi });
 async function start() {
   if (!config.supabaseUrl || !config.supabaseAnonKey) { root.textContent = "Проверьте app/config.mjs."; return; }
   updateNavigation();
@@ -201,16 +107,16 @@ async function start() {
     try { await session.initialize(); } catch { /* Сессия сохраняется при временной сетевой ошибке. */ }
   }
   if (recovery.type === "recovery") {
-    recoveryAccessToken = recovery.accessToken;
-    recoveryRedirectError = recovery.error;
+    let recoveryAccessToken = recovery.accessToken;
     if (recovery.code && !recovery.error) {
       try {
         const exchanged = await authApi.exchangeRecoveryCode(recovery.code);
         recoveryAccessToken = exchanged?.access_token || null;
       } catch {
-        recoveryRedirectError = "Не удалось подтвердить ссылку восстановления. Запросите новое письмо в этом браузере.";
+        recovery.error = "Не удалось подтвердить ссылку восстановления. Запросите новое письмо в этом браузере.";
       }
     }
+    authViews.setRecoveryContext({ accessToken: recoveryAccessToken, error: recovery.error });
     globalThis.history.replaceState(null, "", globalThis.location.pathname);
     globalThis.location.hash = "/reset-password";
   }

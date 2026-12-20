@@ -8,6 +8,7 @@ import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 import { createCharacterEditorRenderer } from "./character/character-editor.mjs";
 import { createCharacterListRenderer } from "./character/character-list.mjs";
+import { createCampaignJoinRenderer } from "./campaign/campaign-join.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "./core/dom.mjs";
 import { parseRecoveryRedirect } from "./auth/recovery-flow.mjs";
 
@@ -53,11 +54,6 @@ function updateNavigation() {
     });
     nav.append(logout);
   }
-}
-function rpcErrorMessage(error) {
-  const code = error?.code || error?.payload?.code;
-  if (code === "P0001" || code === "P0003") return "Код приглашения не подходит, истёк или уже использован.";
-  return errorText(error);
 }
 function renderAuth(route) {
   const isRegister = route === "register";
@@ -296,18 +292,6 @@ async function renderInvitations(id) {
   }
   await loadList();
 }
-function renderJoin() {
-  const panel = card("Вступить в кампанию", "Введите 10-символьный код приглашения.");
-  const form = el("form", "auth-form"); const code = field(form, "code", "Код приглашения", { maxLength: 12 });
-  const submit = button("Вступить"); form.append(submit); panel.append(form); root.replaceChildren(panel);
-  form.addEventListener("submit", async event => {
-    event.preventDefault(); submit.disabled = true;
-    try { const result = await campaignApi.redeemInvitation(code.value); const row = Array.isArray(result) ? result[0] : result; notice(panel, "Вы вступили в кампанию.", "success"); router.navigate(`/campaigns/${row.campaign_id}`); }
-    catch (error) { notice(panel, rpcErrorMessage(error), "error"); }
-    finally { submit.disabled = false; }
-  });
-}
-
 function renderPasswordReset() {
   const panel = card("Задать новый пароль", "Придумайте новый пароль для своего аккаунта.");
   if (recoveryRedirectError) {
@@ -397,6 +381,7 @@ const authApi = (() => {
 })();
 const renderCharacterEditor = createCharacterEditorRenderer({ root, getRouter: () => router, session, campaignApi, characterApi });
 const renderCharacterList = createCharacterListRenderer({ root, session, campaignApi, characterApi });
+const renderJoin = createCampaignJoinRenderer({ root, getRouter: () => router, campaignApi });
 async function start() {
   if (!config.supabaseUrl || !config.supabaseAnonKey) { root.textContent = "Проверьте app/config.mjs."; return; }
   updateNavigation();

@@ -2,14 +2,14 @@
 
 ## Current result
 
-GE-019.6–019.9 are complete on `development`. GE-020 is in progress. The normal click from the local Mailpit recovery email now successfully opens the new-password form after PKCE code exchange.
+GE-019.6–019.9 and GE-020 are complete on `development`. The ordinary click from local Mailpit successfully opened the new-password form after PKCE code exchange; the user confirmed saving a new password and a successful subsequent login.
 
 ## GE-020 browser evidence (2026-12-20)
 
 - Logged out of the test account without saving the in-memory legacy character draft.
 - Requested recovery for `ge0173.test@example.com`; the app confirmed the request and a message appeared in local Mailpit.
 - Clicked the email’s `Reset password` link normally. Supabase `/auth/v1/verify` redirected to `/#/reset-password`; the app exchanged the code and showed both new-password fields.
-- Did not enter or change the password. User must finish the password change and confirm a successful subsequent login before GE-020 can close.
+- User entered and saved the new password, then confirmed successful login (2026-12-20).
 - No campaign or character data was changed.
 
 ## GE-019 evidence
@@ -23,4 +23,4 @@ GE-019.6–019.9 are complete on `development`. GE-020 is in progress. The norma
 
 ## Next
 
-User sets and confirms a new password in the currently open Chrome form, then verifies login. After that, update GE-020 status and proceed to the next planned work.
+GE-020 is closed. Proceed to the next unfinished item in the development diary and architecture roadmap.

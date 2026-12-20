@@ -93,9 +93,9 @@ The 20-page Basic Set preview currently available to this project contains front
 - [x] Exclude stowed equipment from carried weight; legacy entries default to carried.
 - [x] Permit unknown weight on stowed entries without blocking encumbrance.
 - [x] Connect carried mass to encumbrance display.
-- [ ] Verify GitHub Actions for this commit.
-- [ ] Browser smoke test on local Supabase.
-- [ ] Decide whether listed items need a carried/not-carried toggle.
+- [x] Verify GitHub Actions for current `development` HEAD `d7f3fc57b23566254cd560195b73e43f2802cb29` (run 50634972320; JavaScript and database jobs succeeded).
+- [ ] Browser smoke test on local Supabase — **blocked / not run**: Docker Desktop's Linux engine is unavailable in the current environment, so local Supabase is not running. Repeat after Docker is available.
+- [x] Carried/not-carried toggle decision: implemented as an explicit checkbox in the equipment editor; missing `carried` remains `true` for compatibility with existing records.
 
 ## Acceptance criteria for GE-017.1
 

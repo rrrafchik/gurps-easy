@@ -94,7 +94,7 @@ The 20-page Basic Set preview currently available to this project contains front
 - [x] Permit unknown weight on stowed entries without blocking encumbrance.
 - [x] Connect carried mass to encumbrance display.
 - [x] Verify GitHub Actions for published `development` commit `88627176c704267ff5a9fd1171cfa8fc8a45082e` (run 50636102855; JavaScript and database jobs succeeded).
-- [ ] Browser smoke test on local Supabase — **blocked / not run**: Docker Desktop's Linux engine is unavailable in the current environment, so local Supabase is not running. Repeat after Docker is available.
+- [ ] Browser smoke test on local Supabase — **partially run**: local Supabase was available after Docker started. In Chrome, opened a campaign and character, added carried items of 5 lb and 3 lb, and observed the Combat tab earlier showing 8 lb carried (Basic Lift 20 lb; no encumbrance). Added an 18 lb stowed item and an item with omitted weight; the equipment list correctly showed the stowed item excluded and the unknown weight as “Масса не указана”. Browser focus/viewport problems interrupted the final save/reload and recalculation checks, so these two new items' effect on the combat summary and persistence after reload remain unverified. Local test character: `5a7ab171-dd35-47dc-bb88-38f620f04d3f`.
 - [x] Carried/not-carried toggle decision: implemented as an explicit checkbox in the equipment editor; missing `carried` remains `true` for compatibility with existing records.
 
 ## Acceptance criteria for GE-017.1

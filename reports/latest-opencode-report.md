@@ -1,60 +1,30 @@
-# GE-017.3 — продолжение проверки CI и локального smoke test
+# GE-017.3 — локальная проверка правил нагрузки
 
-## Идентификация
+## Контекст
 
-- **ID задачи:** GE-017.3 follow-up
-- **Название:** проверка опубликованного GE-017.3 и готовности локального smoke test
-- **Цель:** сверить актуальное состояние `development`, проверить CI и локальные тесты; честно зафиксировать состояние браузерной проверки.
-- **Репозиторий:** `rrrafchik/gurps-easy`
-- **Ветка:** `development`
-- **Исходный commit SHA:** `d7f3fc57b23566254cd560195b73e43f2802cb29` (последний коммит, поступивший перед этой задачей)
-- **Рабочий commit SHA:** `4bc59eaf4dd7187a142bd0dc2e7d589bd7321ade`
-- **Публикация:** commit `4bc59ea` подготовлен обычным коммитом в `development`; push выполняется после финальной сверки remote HEAD.
+- Репозиторий: `rrrafchik/gurps-easy`, ветка `development`.
+- Исходная задача продолжена с `d7f3fc57b23566254cd560195b73e43f2802cb29`; код продукта не менялся.
+- Ранее опубликованные документационные коммиты: `4bc59eaf4dd7187a142bd0dc2e7d589bd7321ade`, `88627176c704267ff5a9fd1171cfa8fc8a45082e`, `42d104eeccbc5318a329aa46a5acd21ffc1d2ab7`.
 
-## Исходное состояние и решения
+## Результат браузерной проверки
 
-Локальная ветка была чистой, но отставала от `origin/development` на два документационных коммита. Она обновлена fast-forward до `d7f3fc5`. Продолжается GE-017.3: браузерный smoke test персонажа, предметов и переносимой массы оставался незавершённым. Решение о поле carried уже реализовано явным чекбоксом; отсутствие поля в старых данных трактуется как переносимый предмет.
+После запуска Docker локальный Supabase был доступен, приложение открыто в Chrome. На кампании `GE-017.3 Инвентарь` создан тестовый персонаж `GE-017.3 Browser Smoke 2026-12-20`, ID `5a7ab171-dd35-47dc-bb88-38f620f04d3f`.
 
-Изменение правил GURPS, схемы БД, API и продуктовых решений не требовалось. Не добавлялись зависимости.
+- Созданы переносимые предметы 5 lb и 3 lb. Combat UI ранее показывал Basic Lift 20 lb, массу персонажа 8 lb, отсутствие нагрузки, Move 5 и Dodge 8.
+- Добавлен предмет 18 lb со статусом «На хранении · не влияет на нагрузку».
+- Добавлен переносимый предмет без массы; список показывает «Масса не указана».
+- Из-за нестабильного фокуса и прокрутки Chrome не удалось подтвердить сохранение последних изменений, итоговый Combat summary и повторное открытие данных. Поэтому ручной smoke test **частичный**, не PASS. Данные тестового персонажа оставлены в локальной базе.
 
-## Выполнено
+## Автоматические проверки
 
-- Проверены `AGENTS.md`, `docs/DEVELOPMENT-DIARY.md` (включая раздел 20), `docs/project-status.md`, `docs/architecture/GE-017-rules-engine.md`, `reports/README.md` и предыдущий актуальный отчёт.
-- Проверено состояние Git и fast-forward выполнен с `a934cdad4a99a4dbad750267220751601d65c6d2` на `d7f3fc57b23566254cd560195b73e43f2802cb29`.
-- Получен GitHub Actions run 50634972320 для `d7f3fc5`: `javascript` — success; `database` — success, включая применение миграций и SQL regression suite.
-- Локально запущен полный набор JS-тестов: 92/92 прошли.
-- Запущена проверка синтаксиса каждого `.mjs` в `app/src` и `app/tests`: ошибок нет.
-- Уточнены матрица состояния, GE-017 и дневник: CI подтверждён; решение по carried закрыто; браузерная проверка честно отмечена как заблокированная.
-
-## Изменённые файлы
-
-- `docs/architecture/GE-017-rules-engine.md` — обновлены статусы GE-017.3.
-- `docs/project-status.md` — синхронизированы состояние rules engine и результат CI.
-- `docs/DEVELOPMENT-DIARY.md` — добавлена запись о проверке и следующем шаге.
-- `reports/latest-opencode-report.md` — этот полный отчёт.
-
-## Проверки и точные команды
-
-| Команда / источник | Результат |
+| Проверка | Результат |
 |---|---|
-| `git fetch origin development` | Получены два новых коммита; удалённая ветка указывала на `d7f3fc5`. |
-| `git merge --ff-only origin/development` | PASS; безопасный fast-forward с чистого дерева. |
-| GitHub Actions run `50634972320` | PASS; `javascript` и `database` jobs завершены успешно. [Run](https://github.com/rrrafchik/gurps-easy/actions/runs/50634972320) |
-| `node --test app/tests/*.test.mjs` | PASS: 92 tests, 92 pass, 0 fail. Node показал предупреждение ExperimentalWarning о localStorage; тесты успешны. |
-| `Get-ChildItem app/src -Filter *.mjs -Recurse \| ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }; Get-ChildItem app/tests -Filter *.mjs -Recurse \| ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }` | PASS; проверены синтаксис всех модулей источников и тестов, ошибок нет. |
-| `npx supabase status` | НЕ ПРОЙДЕНА: `StatusDbInspectError`, Docker API `dockerDesktopLinuxEngine` отсутствует. CLI не смог проверить контейнеры. |
-| Браузерный smoke test с локальным Supabase | НЕ ВЫПОЛНЕН: Supabase не запущен из-за отсутствующего Docker engine. Никакой браузерный PASS не заявляется. |
+| GitHub Actions для `d7f3fc5`, run 50634972320 | PASS: `javascript` и `database` |
+| GitHub Actions для `8862717`, run 50636102855 | PASS: `javascript` и `database` |
+| GitHub Actions для `42d104e`, run 50636350580 | PASS: `javascript` и `database` |
+| `node --test app/tests/*.test.mjs` | PASS: 92/92 |
+| Синтаксис `.mjs` в `app/src` и `app/tests` | PASS: `node --check` без ошибок |
 
-После публикации GitHub Actions run 50636102855 для commit `88627176c704267ff5a9fd1171cfa8fc8a45082e` завершился успешно: jobs `javascript` и `database` — success.
+## Документы и следующий шаг
 
-## Ограничения и следующий шаг
-
-GE-017.3 остаётся незавершённой до браузерного smoke test. После доступности Docker Desktop/Linux engine запустить локальный Supabase и проверить создание и сохранение персонажа, массу двух переносимых предметов, исключение хранимого предмета, неизвестную массу переносимого предмета и повторное открытие данных. Источники и степень проверки формул Basic Set pp. 14–17 не менялись; publisher-hosted full-text cross-check всё ещё не подтверждён.
-
-## Ссылки
-
-- [Исходный commit `d7f3fc5`](https://github.com/rrrafchik/gurps-easy/commit/d7f3fc57b23566254cd560195b73e43f2802cb29)
-- [Commit задачи `4bc59ea`](https://github.com/rrrafchik/gurps-easy/commit/4bc59eaf4dd7187a142bd0dc2e7d589bd7321ade)
-- [Опубликованный commit с завершившимся CI `8862717`](https://github.com/rrrafchik/gurps-easy/commit/88627176c704267ff5a9fd1171cfa8fc8a45082e)
-- [GitHub Actions run 50636102855](https://github.com/rrrafchik/gurps-easy/actions/runs/50636102855)
-- Изменённые файлы: [GE-017](https://github.com/rrrafchik/gurps-easy/blob/development/docs/architecture/GE-017-rules-engine.md), [матрица проекта](https://github.com/rrrafchik/gurps-easy/blob/development/docs/project-status.md), [дневник](https://github.com/rrrafchik/gurps-easy/blob/development/docs/DEVELOPMENT-DIARY.md), [отчёт](https://github.com/rrrafchik/gurps-easy/blob/development/reports/latest-opencode-report.md).
+Уточнены статусы в `docs/architecture/GE-017-rules-engine.md`, `docs/project-status.md` и `docs/DEVELOPMENT-DIARY.md`. Решения по правилам, формулам и схеме не менялись. Следующий шаг GE-017.3 — повторно открыть тестового персонажа и подтвердить сохранённую массу переносимых вещей, исключение хранимого предмета, блокировку расчёта при неизвестной массе и reload.

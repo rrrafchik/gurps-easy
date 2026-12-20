@@ -1,4 +1,4 @@
-const CURRENT_CHARACTER_SCHEMA_VERSION = 1;
+const CURRENT_CHARACTER_SCHEMA_VERSION = 2;
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object"
@@ -41,7 +41,7 @@ export function resolveCharacterSchemaVersion(data) {
   }
 
   if (!Object.hasOwn(data, "schema_version")) {
-    if (isRecognizableLegacyV1(data)) return CURRENT_CHARACTER_SCHEMA_VERSION;
+    if (isRecognizableLegacyV1(data)) return 1;
     throw new CharacterSchemaError(
       "Не удалось определить версию старой карточки персонажа.",
       "INVALID_CHARACTER_DATA"
@@ -78,9 +78,37 @@ export function migrateCharacterData(data, { normalize, validate } = {}) {
   const input = JSON.parse(JSON.stringify(data));
   if (!Object.hasOwn(input, "schema_version")) input.schema_version = version;
 
-  const normalized = normalize(input);
+  let migrated = input;
+  let currentVersion = version;
+  while (currentVersion < CURRENT_CHARACTER_SCHEMA_VERSION) {
+    if (currentVersion === 1) migrated = migrateCharacterV1ToV2(migrated);
+    else throw new CharacterSchemaError("Не найдена миграция версии карточки.", "MISSING_CHARACTER_MIGRATION");
+    currentVersion++;
+  }
+  const normalized = normalize(migrated);
   validate(normalized);
   return normalized;
+}
+
+export function migrateCharacterV1ToV2(data) {
+  if (!isPlainObject(data) || data.schema_version !== 1) {
+    throw new CharacterSchemaError("Для перехода v1 → v2 нужна карточка версии 1.", "INVALID_CHARACTER_DATA");
+  }
+  if (!Array.isArray(data.equipment)) {
+    throw new CharacterSchemaError("Список снаряжения карточки v1 повреждён.", "INVALID_CHARACTER_DATA");
+  }
+  return {
+    ...data,
+    schema_version: 2,
+    equipment: data.equipment.map(item => isPlainObject(item) && item.kind === undefined ? { ...item, kind: "item" } : item),
+    combat: {
+      ...(isPlainObject(data.combat) ? data.combat : {}),
+      quick_access: {
+        skills: Array.isArray(data.combat?.quick_access?.skills) ? data.combat.quick_access.skills : [],
+        weapons: Array.isArray(data.combat?.quick_access?.weapons) ? data.combat.quick_access.weapons : []
+      }
+    }
+  };
 }
 
 /**

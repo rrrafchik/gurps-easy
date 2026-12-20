@@ -53,7 +53,7 @@ export function createCharacterApi(http, session) {
         owner_id: ownerId,
         name: cleanName,
         concept: cleanConcept,
-        data: validateCharacterData(data)
+        data: prepareCharacterData(data)
       };
       const inserted = firstRow(await run(() => http.post(
         `/rest/v1/characters?select=${SAFE_RETURN}`,

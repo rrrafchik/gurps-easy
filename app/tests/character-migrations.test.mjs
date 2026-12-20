@@ -13,14 +13,15 @@ const prepare = data => migrateCharacterData(data, {
 });
 
 test("resolves the current schema version", () => {
-  assert.equal(resolveCharacterSchemaVersion(emptyCharacterData()), 1);
+  assert.equal(resolveCharacterSchemaVersion(emptyCharacterData()), 2);
 });
 
 test("accepts a recognizable legacy envelope without a version", () => {
   const legacy = emptyCharacterData();
   delete legacy.schema_version;
   assert.equal(resolveCharacterSchemaVersion(legacy), 1);
-  assert.equal(prepare(legacy).schema_version, 1);
+  assert.equal(prepare(legacy).schema_version, 2);
+  assert.deepEqual(prepare(legacy).combat.quick_access, { skills: [], weapons: [] });
 });
 
 test("rejects a versionless object that does not match the known legacy envelope", () => {
@@ -40,7 +41,7 @@ test("rejects malformed explicit versions instead of silently treating them as v
 });
 
 test("rejects unsupported future versions without downgrading them", () => {
-  for (const schema_version of [2, 3, 100]) {
+  for (const schema_version of [3, 4, 100]) {
     assert.throws(
       () => prepare({ ...emptyCharacterData(), schema_version }),
       error => error instanceof CharacterSchemaError
@@ -71,7 +72,26 @@ test("converts known legacy entry shapes in memory without changing the source",
   assert.deepEqual(result.skills, [
     { id: "legacy-skills-1", name: "Фехтование", notes: "" }
   ]);
+  assert.deepEqual(result.equipment, []);
   assert.equal(source.skills[0], " Фехтование ");
+});
+
+test("migrates schema v1 equipment to v2 without guessing item kinds", () => {
+  const source = emptyCharacterData();
+  source.schema_version = 1;
+  delete source.combat;
+  source.equipment = [
+    { id: "old-item", name: "Старый предмет", notes: "", weight: 1, custom: "keep" },
+    { id: "known-weapon", name: "Рапира", notes: "", kind: "weapon" }
+  ];
+  const before = structuredClone(source);
+  const result = prepare(source);
+  assert.equal(result.schema_version, 2);
+  assert.equal(result.equipment[0].kind, "item");
+  assert.equal(result.equipment[0].custom, "keep");
+  assert.equal(result.equipment[1].kind, "weapon");
+  assert.deepEqual(result.combat.quick_access, { skills: [], weapons: [] });
+  assert.deepEqual(source, before);
 });
 
 test("rejects a failed validation without returning a partial document", () => {

@@ -1,12 +1,13 @@
 export function emptyCharacterData() {
   return {
-    schema_version: 1,
+    schema_version: 2,
     background: { concept: "", age: "", appearance: "", languages: "" },
     attributes: { st: 10, dx: 10, iq: 10, ht: 10 },
     skills: [],
     advantages: [],
     disadvantages: [],
     equipment: [],
+    combat: { quick_access: { skills: [], weapons: [] } },
     notes: ""
   };
 }
@@ -46,20 +47,29 @@ export function normalizeCharacterData(data) {
   return {
     ...base,
     ...source,
-    schema_version: Number.isInteger(source.schema_version) && source.schema_version >= 1 ? source.schema_version : 1,
+    schema_version: Number.isInteger(source.schema_version) && source.schema_version >= 1 ? source.schema_version : 2,
     background: { ...base.background, ...background },
     attributes: { ...base.attributes, ...attributes },
     skills: normalizeCharacterEntries("skills", source.skills),
     advantages: normalizeCharacterEntries("advantages", source.advantages),
     disadvantages: normalizeCharacterEntries("disadvantages", source.disadvantages),
-    equipment: normalizeCharacterEntries("equipment", source.equipment),
+    equipment: normalizeCharacterEntries("equipment", source.equipment).map(item =>
+      isPlainObject(item) && item.kind === undefined ? { ...item, kind: "item" } : item
+    ),
+    combat: {
+      ...(isPlainObject(source.combat) ? source.combat : {}),
+      quick_access: {
+        skills: Array.isArray(source.combat?.quick_access?.skills) ? source.combat.quick_access.skills : [],
+        weapons: Array.isArray(source.combat?.quick_access?.weapons) ? source.combat.quick_access.weapons : []
+      }
+    },
     notes: typeof source.notes === "string" ? source.notes : ""
   };
 }
 
 export function validateCharacterData(data) {
   if (!isPlainObject(data)) throw new TypeError("Данные персонажа должны быть объектом.");
-  if (data.schema_version !== 1) throw new TypeError("Неподдерживаемая версия структуры листа персонажа.");
+  if (data.schema_version !== 2) throw new TypeError("Неподдерживаемая версия структуры листа персонажа.");
   if (!isPlainObject(data.background) || !isPlainObject(data.attributes)) {
     throw new TypeError("Разделы биографии и характеристик должны быть объектами.");
   }
@@ -95,7 +105,28 @@ export function validateCharacterData(data) {
       if (section === "equipment" && item.carried !== undefined && typeof item.carried !== "boolean") {
         throw new TypeError(`Предмет снаряжения №${index + 1}: признак переносимого предмета должен быть логическим.`);
       }
+      if (section === "equipment" && !["item", "weapon", "armor", "tool", "consumable"].includes(item.kind)) {
+        throw new TypeError(`Предмет снаряжения №${index + 1}: неизвестный тип.`);
+      }
     });
+  }
+  if (!isPlainObject(data.combat) || !isPlainObject(data.combat.quick_access)) {
+    throw new TypeError("Боевой лист должен содержать быстрый доступ к записям.");
+  }
+  const skillIds = new Set(data.skills.map(item => item.id));
+  const weapons = new Set(data.equipment.filter(item => item.kind === "weapon").map(item => item.id));
+  for (const [section, available] of [["skills", skillIds], ["weapons", weapons]]) {
+    const ids = data.combat.quick_access[section];
+    if (!Array.isArray(ids)) throw new TypeError(`combat.quick_access.${section} должен быть списком.`);
+    const seen = new Set();
+    for (const id of ids) {
+      if (typeof id !== "string" || !id.trim() || id.length > 100) {
+        throw new TypeError(`combat.quick_access.${section}: некорректный id.`);
+      }
+      if (seen.has(id)) throw new TypeError(`combat.quick_access.${section}: повторяется ссылка.`);
+      if (!available.has(id)) throw new TypeError(`combat.quick_access.${section}: ссылка на отсутствующую запись.`);
+      seen.add(id);
+    }
   }
   if (typeof data.notes !== "string") throw new TypeError("Заметки должны быть текстом.");
   return data;

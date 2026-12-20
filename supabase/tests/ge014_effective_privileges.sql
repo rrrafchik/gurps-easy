@@ -36,7 +36,8 @@ declare
   v_expected_app_wrappers text[] := array[
     'is_member',
     'has_permission',
-    'shares_campaign_with'
+    'shares_campaign_with',
+    'is_valid_character_data_v2'
   ];
   v_expected_invitation_select text[] := array[
     'id', 'campaign_id', 'created_by', 'role', 'expires_at',
@@ -115,7 +116,7 @@ begin
   end loop;
   raise notice 'PASS: authenticated public EXECUTE matches the business RPC allowlist';
 
-  -- authenticated may call only wrappers that bind identity to auth.uid().
+  -- authenticated may call identity-bound wrappers and the non-disclosing schema validator.
   if exists (
     select 1
       from pg_catalog.pg_proc p

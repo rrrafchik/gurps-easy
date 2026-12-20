@@ -2,6 +2,7 @@ import { emptyCharacterData, normalizeCharacterData, validateCharacterData } fro
 import { areCharacterDataEqual, migrateCharacterData } from "../character/character-migrations.mjs";
 import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
+import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 
 export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi }) {
   const CHARACTER_TABS = [
@@ -214,6 +215,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         editor.hidden = true;
         const nameInput = field(editor, "entryName", "Название", { maxLength: 200 });
         const notesInput = field(editor, "entryNotes", "Заметки", { required: false, maxLength: 2000, rows: 3 });
+        const kindInput = section === "equipment"
+          ? selectField(editor, "entryKind", "Тип предмета", [["item", "Предмет"], ["weapon", "Оружие"], ["armor", "Броня"], ["tool", "Инструмент"], ["consumable", "Расходуемый предмет"]])
+          : null;
         const weightInput = section === "equipment"
           ? field(editor, "entryWeight", "Общая масса предмета (фунты)", { type: "number", required: false })
           : null;
@@ -245,6 +249,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             row.append(title);
             if (entry.notes) row.append(el("p", "", entry.notes));
             if (section === "equipment") {
+              row.append(el("span", "campaign-status", ({ item: "Предмет", weapon: "Оружие", armor: "Броня", tool: "Инструмент", consumable: "Расходуемое" })[entry.kind] || "Предмет"));
               row.append(el("p", "campaign-status", entry.weight === undefined
                 ? "Масса не указана"
                 : `Масса: ${entry.weight} фунт.`));
@@ -260,6 +265,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 editingId = entry.id;
                 nameInput.value = entry.name;
                 notesInput.value = entry.notes;
+                if (kindInput) kindInput.value = entry.kind || "item";
                 if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
                 if (carriedInput) carriedInput.checked = entry.carried !== false;
                 submitEntry.textContent = "Сохранить изменения";
@@ -269,8 +275,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               const remove = el("button", "button button-secondary", "Удалить");
               remove.type = "button";
               remove.addEventListener("click", () => {
-                if (!globalThis.confirm(`Удалить запись «${entry.name}»?`)) return;
-                draft[section] = draft[section].filter(item => item.id !== entry.id);
+                const references = getCharacterReferenceLabels(draft, section, entry.id);
+                const prompt = references.length
+                  ? `Удаление «${entry.name}» очистит связи: ${references.join(", ")}. Продолжить?`
+                  : `Удалить запись «${entry.name}»?`;
+                if (!globalThis.confirm(prompt)) return;
+                const next = removeCharacterEntryAndReferences(draft, section, entry.id);
+                Object.assign(draft, next);
                 markDirty();
                 renderEntries();
               });
@@ -298,6 +309,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           event.preventDefault();
           const name = nameInput.value.trim();
           const notes = notesInput.value.trim();
+          const kind = kindInput?.value || "item";
           const weight = weightInput && weightInput.value.trim() !== "" ? Number(weightInput.value) : undefined;
           const carried = carriedInput ? carriedInput.checked : true;
           if (weightInput && weightInput.value.trim() !== "" && (!Number.isFinite(weight) || weight < 0)) {
@@ -312,6 +324,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const target = draft[section].find(item => item.id === editingId);
             if (target) {
               target.name = name; target.notes = notes;
+              if (kindInput) target.kind = kind;
               if (weightInput) {
                 if (weight === undefined) delete target.weight;
                 else target.weight = weight;
@@ -320,6 +333,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             }
           } else {
             const entry = { id: newId(), name, notes };
+            if (kindInput) entry.kind = kind;
             if (weightInput && weight !== undefined) entry.weight = weight;
             if (carriedInput) entry.carried = carried;
             draft[section].push(entry);
@@ -385,6 +399,36 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           content.append(el("p", "notice-error", "Не удалось рассчитать нагрузку. Проверьте массу снаряжения."));
         }
         content.append(el("p", "campaign-status", "Масса указана в фунтах (lb). В нагрузку входят только предметы с отметкой «Персонаж несёт». Старые записи без отдельного признака считаются переносимыми для совместимости; неизвестная масса переносимого предмета блокирует итоговый расчёт."));
+        const quickAccess = el("section", "feature-card");
+        quickAccess.append(el("h3", "", "Быстрый доступ"));
+        const appendQuickList = (label, key, entries) => {
+          const group = el("div", "character-quick-access-group");
+          group.append(el("h4", "", label));
+          if (!entries.length) group.append(el("p", "empty-state", "Нет записей для быстрого доступа."));
+          for (const entry of entries) {
+            const row = el("div", "member-row");
+            row.append(el("span", "", entry.name));
+            if (key === "weapons" && entry.carried === false) row.append(el("span", "campaign-status", "На хранении · недоступно"));
+            const included = draft.combat.quick_access[key].includes(entry.id);
+            if (canEdit) {
+              const toggle = el("button", "button button-secondary", included ? "Убрать из быстрого доступа" : "Добавить в быстрый доступ");
+              toggle.type = "button";
+              toggle.disabled = !included && key === "weapons" && entry.carried === false;
+              toggle.addEventListener("click", () => {
+                const ids = draft.combat.quick_access[key];
+                draft.combat.quick_access[key] = included ? ids.filter(id => id !== entry.id) : [...ids, entry.id];
+                markDirty();
+                renderTab();
+              });
+              row.append(toggle);
+            }
+            group.append(row);
+          }
+          quickAccess.append(group);
+        };
+        appendQuickList("Навыки", "skills", draft.skills);
+        appendQuickList("Оружие", "weapons", draft.equipment.filter(item => item.kind === "weapon"));
+        content.append(quickAccess);
       } else if (activeTab === "notes") {
         makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
         content.lastChild.querySelector("textarea").dataset.draftPath = "notes";

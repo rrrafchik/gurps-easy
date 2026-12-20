@@ -4,11 +4,12 @@ import {
   emptyCharacterData, normalizeCharacterData, normalizeCharacterEntries, validateCharacterData
 } from "../src/character-data.mjs";
 
-test("new character data carries schema version 1 and GURPS attribute defaults", () => {
+test("new character data carries schema version 2 and GURPS attribute defaults", () => {
   const data = emptyCharacterData();
-  assert.equal(data.schema_version, 1);
+  assert.equal(data.schema_version, 2);
   assert.deepEqual(data.attributes, { st: 10, dx: 10, iq: 10, ht: 10 });
   assert.deepEqual(data.skills, []);
+  assert.deepEqual(data.combat.quick_access, { skills: [], weapons: [] });
 });
 
 test("normalizes missing and malformed sections without discarding valid sections", () => {
@@ -18,7 +19,7 @@ test("normalizes missing and malformed sections without discarding valid section
   assert.deepEqual(data.skills, []);
   assert.equal(data.notes, "");
   assert.equal(data.custom, true);
-  assert.equal(data.schema_version, 1);
+  assert.equal(data.schema_version, 2);
 });
 
 test("preserves a newer integer schema version for forward compatibility", () => {
@@ -46,7 +47,7 @@ test("validates structured entries in all four sections", () => {
   data.skills.push({ id: "s1", name: "Фехтование", notes: "Учился у мастера" });
   data.advantages.push({ id: "a1", name: "Обострённый слух", notes: "" });
   data.disadvantages.push({ id: "d1", name: "Честность", notes: "Всегда держит слово" });
-  data.equipment.push({ id: "e1", name: "Меч", notes: "Потёртые ножны" });
+  data.equipment.push({ id: "e1", name: "Меч", notes: "Потёртые ножны", kind: "item" });
   assert.equal(validateCharacterData(data), data);
 });
 
@@ -60,7 +61,7 @@ test("rejects strings, blank names, duplicate ids and invalid notes in structure
   assert.throws(() => validateCharacterData(blank), /название должно содержать/);
 
   const duplicate = emptyCharacterData();
-  duplicate.equipment.push({ id: "same", name: "Меч", notes: "" }, { id: "same", name: "Щит", notes: "" });
+  duplicate.equipment.push({ id: "same", name: "Меч", notes: "", kind: "item" }, { id: "same", name: "Щит", notes: "", kind: "item" });
   assert.throws(() => validateCharacterData(duplicate), /повторяется id/);
 
   const badNotes = emptyCharacterData();
@@ -75,33 +76,54 @@ test("rejects malformed envelope, non-finite attributes and unsupported schema v
   const wrongList = emptyCharacterData();
   wrongList.skills = {};
   assert.throws(() => validateCharacterData(wrongList), /должен быть списком/);
-  assert.throws(() => validateCharacterData({ ...emptyCharacterData(), schema_version: 2 }), /версия структуры/);
+  assert.throws(() => validateCharacterData({ ...emptyCharacterData(), schema_version: 1 }), /версия структуры/);
 });
 
 
 test("validates optional equipment mass and preserves legacy entries without mass", () => {
   const legacy = emptyCharacterData();
-  legacy.equipment.push({ id: "old-1", name: "Старый меч", notes: "" });
+  legacy.equipment.push({ id: "old-1", name: "Старый меч", notes: "", kind: "item" });
   assert.equal(validateCharacterData(legacy), legacy);
   const valid = emptyCharacterData();
-  valid.equipment.push({ id: "new-1", name: "Щит", notes: "", weight: 4.25 });
+  valid.equipment.push({ id: "new-1", name: "Щит", notes: "", kind: "armor", weight: 4.25 });
   assert.equal(validateCharacterData(valid), valid);
   const negative = emptyCharacterData();
-  negative.equipment.push({ id: "bad-1", name: "Груз", notes: "", weight: -0.1 });
+  negative.equipment.push({ id: "bad-1", name: "Груз", notes: "", kind: "item", weight: -0.1 });
   assert.throws(() => validateCharacterData(negative), /неотрицательным числом/);
   const text = emptyCharacterData();
-  text.equipment.push({ id: "bad-2", name: "Груз", notes: "", weight: "2" });
+  text.equipment.push({ id: "bad-2", name: "Груз", notes: "", kind: "item", weight: "2" });
   assert.throws(() => validateCharacterData(text), /неотрицательным числом/);
 });
 
 
 test("validates optional carried flag on equipment entries", () => {
   const valid = emptyCharacterData();
-  valid.equipment.push({ id: "carried-1", name: "Меч", notes: "", weight: 3, carried: true });
-  valid.equipment.push({ id: "stowed-1", name: "Запасной щит", notes: "", weight: 5, carried: false });
+  valid.equipment.push({ id: "carried-1", name: "Меч", notes: "", kind: "weapon", weight: 3, carried: true });
+  valid.equipment.push({ id: "stowed-1", name: "Запасной щит", notes: "", kind: "armor", weight: 5, carried: false });
   assert.equal(validateCharacterData(valid), valid);
 
   const invalid = emptyCharacterData();
-  invalid.equipment.push({ id: "bad-flag", name: "Сундук", notes: "", carried: "no" });
+  invalid.equipment.push({ id: "bad-flag", name: "Сундук", notes: "", kind: "item", carried: "no" });
   assert.throws(() => validateCharacterData(invalid), /признак переносимого предмета/);
+});
+
+test("validates equipment kinds and quick access references", () => {
+  const data = emptyCharacterData();
+  data.skills.push({ id: "skill-1", name: "Фехтование", notes: "" });
+  data.equipment.push({ id: "weapon-1", name: "Рапира", notes: "", kind: "weapon" });
+  data.combat.quick_access.skills.push("skill-1");
+  data.combat.quick_access.weapons.push("weapon-1");
+  assert.equal(validateCharacterData(data), data);
+
+  const dangling = structuredClone(data);
+  dangling.combat.quick_access.skills.push("missing");
+  assert.throws(() => validateCharacterData(dangling), /ссылка на отсутствующую запись/);
+
+  const wrongKind = structuredClone(data);
+  wrongKind.equipment[0].kind = "item";
+  assert.throws(() => validateCharacterData(wrongKind), /ссылка на отсутствующую запись/);
+
+  const duplicate = structuredClone(data);
+  duplicate.combat.quick_access.weapons.push("weapon-1");
+  assert.throws(() => validateCharacterData(duplicate), /повторяется ссылка/);
 });

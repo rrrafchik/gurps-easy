@@ -74,7 +74,7 @@ test("rejects missing ids, blank or oversized names, long concept and invalid da
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x".repeat(121) }), TypeError);
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", concept: "x".repeat(501) }), TypeError);
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: [] }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { schema_version: 2 } }), /версия структуры/);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { schema_version: 3 } }), /Версия структуры/);
   await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { ...emptyCharacterData(), attributes: { st: "10" } } }), /должна быть числом/);
 });
 
@@ -128,15 +128,16 @@ test("prepares a recognizable legacy character in memory before explicit update"
   };
   await api.update("ch1", { expectedVersion: 1, data: legacy });
   assert.equal(legacy.schema_version, undefined);
-  assert.equal(calls[0][2].data.schema_version, 1);
+  assert.equal(calls[0][2].data.schema_version, 2);
   assert.deepEqual(calls[0][2].data.skills, [
     { id: "legacy-skills-1", name: "Фехтование", notes: "" }
   ]);
+  assert.deepEqual(calls[0][2].data.combat.quick_access, { skills: [], weapons: [] });
 });
 
 test("does not send an update for unknown or malformed character schema versions", async () => {
   const { api, calls } = harness();
-  for (const schema_version of [0, 2, "1", null]) {
+  for (const schema_version of [0, 3, "1", null]) {
     await assert.rejects(
       api.update("ch1", { expectedVersion: 1, data: { ...emptyCharacterData(), schema_version } })
     );

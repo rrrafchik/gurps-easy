@@ -1,39 +1,44 @@
-# GE-019.5 — campaign home view extraction
+# GE-019.5 — extraction of all application route views
 
 ## Task and result
 
-- **Task:** GE-019.5, extract the campaign home route as a small UI module.
+- **Task:** GE-019.5, progressively separate UI route views from the application entrypoint.
 - **Repository / branch:** `rrrafchik/gurps-easy`, `development`.
-- **Starting commit:** `15383e075fc811d86da8568bbd9b473e4cf571d1`.
-- **Implementation commit:** `b9dca55c1c89b8cf0168ed421c794303813bfe9e`.
-- **Publication:** pushed to `origin/development`; GitHub Actions run `50641002534` passed JavaScript and database jobs.
+- **Starting commit:** `018f1f23aaacdbf4de1b4303299ba5e29684d3b4`.
+- **Implementation commit:** `e3bb9e71d71ff68f02d3bfcea5c06095fb863973`.
+- **Publication:** pushed to `origin/development`; GitHub Actions run `50642999670` passed JavaScript and database jobs.
 
-Moved the campaign list screen from `app/src/main.mjs` into `app/src/campaign/campaign-home.mjs`. The renderer receives only the root element and campaign API. Existing links, copy, loading state, empty state, status labels and error behavior were preserved.
+Extracted all UI route views from `app/src/main.mjs` into renderer factories with explicit dependencies. The entrypoint now keeps routing, dependency initialization, navigation, and startup orchestration. Existing route behavior and copy were preserved.
 
 ## Files changed
 
-- `app/src/campaign/campaign-home.mjs` — campaign home renderer.
-- `app/src/main.mjs` — initializes and routes to the extracted renderer.
-- `app/tests/campaign-home.test.mjs` — campaign card, empty list, and API error cases.
-- `docs/architecture/GE-019-character-architecture.md` — GE-019.5 progress and verification.
-- `docs/DEVELOPMENT-DIARY.md` — completion note and next step.
+- New route modules: `app/src/campaign/campaign-home.mjs`, `campaign-create.mjs`, `campaign-detail.mjs`, `campaign-members.mjs`, `campaign-invitations.mjs`, `campaign-join.mjs`; `app/src/profile/profile-view.mjs`; `app/src/auth/auth-views.mjs`.
+- Existing extracted modules: `app/src/character/character-editor.mjs`, `character-list.mjs`, `app/src/core/dom.mjs`.
+- `app/src/main.mjs` — imports and wires the renderer factories; retains route dispatch/startup.
+- Focused tests: `app/tests/campaign-home.test.mjs`, `campaign-create.test.mjs`, `campaign-detail.test.mjs`, `campaign-members.test.mjs`, `campaign-invitations.test.mjs`, `campaign-join.test.mjs`, `profile-view.test.mjs`, `auth-views.test.mjs`; plus prior DOM and character-view tests.
+- `docs/architecture/GE-019-character-architecture.md`, `docs/DEVELOPMENT-DIARY.md`, `docs/project-status.md` — current progress and next dependency.
 - `reports/latest-opencode-report.md` — this report.
 
 ## Checks
 
-- `node --test app/tests/*.test.mjs` — 103/103 passed.
-- PowerShell syntax check command: `$files = Get-ChildItem app/src,app/tests -Recurse -Filter *.mjs; foreach ($file in $files) { node --check $file.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }` — passed.
+- `node --test app/tests/*.test.mjs` — 114/114 passed.
+- PowerShell syntax check: `$files = Get-ChildItem app/src,app/tests -Recurse -Filter *.mjs; foreach ($file in $files) { node --check $file.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }` — passed.
 - `git diff --check` — passed.
-- GitHub Actions run `50641002534` — JavaScript and database jobs succeeded; database migrations and SQL regression suite passed.
-- Browser manual check — not run; this extraction is covered by focused renderer tests and CI.
+- GitHub Actions run `50642999670` for `e3bb9e71d71ff68f02d3bfcea5c06095fb863973` — JavaScript and database jobs succeeded.
+- Chrome loaded the local application and the extracted campaign home displayed the existing saved campaign. No campaign or character data was changed.
 
-## Publication and references
+## Commits and publication
 
-- Implementation commit: [b9dca55](https://github.com/rrrafchik/gurps-easy/commit/b9dca55c1c89b8cf0168ed421c794303813bfe9e).
-- CI run: [50641002534](https://github.com/rrrafchik/gurps-easy/actions/runs/50641002534).
-- Changed implementation files: [campaign-home.mjs](https://github.com/rrrafchik/gurps-easy/blob/development/app/src/campaign/campaign-home.mjs), [main.mjs](https://github.com/rrrafchik/gurps-easy/blob/development/app/src/main.mjs), [campaign-home.test.mjs](https://github.com/rrrafchik/gurps-easy/blob/development/app/tests/campaign-home.test.mjs).
+- `b9dca55` campaign home.
+- `a5f5d73` campaign creation.
+- `94b2e28` profile.
+- `ef8526b` campaign detail.
+- `65bf612` campaign members.
+- `66481d7` campaign invitations.
+- `e3bb9e7` Auth and recovery views.
+- [CI run 50642999670](https://github.com/rrrafchik/gurps-easy/actions/runs/50642999670).
 - Push result: success to `origin/development`.
 
-## Next step
+## Remaining work before GE-020
 
-Continue GE-019.5 by extracting another small route view from `app/src/main.mjs`, preserving behavior and testing its main states.
+GE-019.5 is complete. GE-019.6–019.9 remain. GE-019.6 cannot safely add combat quick-access data yet: the current character schema is version 1, while the example `schema_version: 2` in §5.2 is expressly marked as illustrative and not an approved contract. No schema, API, or migration change was made. A precise compatible contract must be recorded before implementing references and synchronization.

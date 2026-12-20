@@ -45,7 +45,9 @@ select tests.assert(
          'revoke_campaign_invitation', 'redeem_campaign_invitation',
          'change_member_role', 'remove_campaign_member', 'transfer_campaign_ownership',
          'has_campaign_permission', 'list_campaign_characters', 'get_character_sheet',
-         'get_character_state', 'update_character_state'
+         'get_character_state', 'update_character_state', 'create_game_session',
+         'get_game_session', 'transition_game_session', 'append_session_event',
+         'cancel_session_event', 'list_session_events'
        )
   ),
   'authenticated имеет EXECUTE только на allowlist бизнес-RPC'

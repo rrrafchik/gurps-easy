@@ -19,7 +19,9 @@ declare
     'public.campaign_settings',
     'public.campaign_invitations',
     'public.audit_log',
-    'public.character_states'
+    'public.character_states',
+    'public.game_sessions',
+    'public.session_events'
   ];
   v_expected_public_rpc text[] := array[
     'create_campaign',
@@ -34,7 +36,13 @@ declare
     'list_campaign_characters',
     'get_character_sheet',
     'get_character_state',
-    'update_character_state'
+    'update_character_state',
+    'create_game_session',
+    'get_game_session',
+    'transition_game_session',
+    'append_session_event',
+    'cancel_session_event',
+    'list_session_events'
   ];
   v_expected_app_wrappers text[] := array[
     'is_member',
@@ -202,9 +210,9 @@ begin
       if has_table_privilege('authenticated', v_table, 'select') then
         raise exception 'GE-014 FAIL: campaign_invitations has broad table SELECT instead of column allowlist';
       end if;
-    elsif v_table = 'public.character_states' then
+    elsif v_table = any(array['public.character_states', 'public.game_sessions', 'public.session_events']) then
       if has_table_privilege('authenticated', v_table, 'select') then
-        raise exception 'GE-014 FAIL: character_states must be readable only through filtered RPCs';
+        raise exception 'GE-014 FAIL: % must be readable only through filtered RPCs', v_table;
       end if;
     elsif not has_table_privilege('authenticated', v_table, 'select') then
       raise exception 'GE-014 FAIL: authenticated is missing table SELECT on %', v_table;

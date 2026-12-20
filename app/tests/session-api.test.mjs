@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSessionApi } from "../src/api/session-api.mjs";
+
+function makeApi() {
+  const calls = [];
+  const http = { post: async (...args) => { calls.push(args); return null; } };
+  const session = { requestWithAuth: request => request() };
+  return { api: createSessionApi(http, session), calls, http };
+}
+
+test("creates and reads a session through permission-checked RPCs", async () => {
+  const { api, calls, http } = makeApi();
+  http.post = async (...args) => { calls.push(args); return { id: "s1", campaign_id: "c1", title: "Игра", status: "planned" }; };
+  assert.equal((await api.create("c1", " Игра ")).title, "Игра");
+  assert.equal(calls[0][0], "/rest/v1/rpc/create_game_session");
+  assert.equal((await api.get("s1")).id, "s1");
+  await assert.rejects(api.create("c1", " "), TypeError);
+});
+
+test("transitions session and appends/list/cancels immutable events", async () => {
+  const { api, calls, http } = makeApi();
+  http.post = async (...args) => { calls.push(args); return args[0].endsWith("transition_game_session") ? { id: "s1", status: "active" } : { id: "e1" }; };
+  assert.equal((await api.transition("s1", "start")).status, "active");
+  await api.appendEvent("s1", "ch1", { eventType: "weapon_used", snapshot: { weapon: "Меч" } });
+  assert.equal(calls[1][1].p_snapshot.weapon, "Меч");
+  await api.listEvents("s1");
+  await api.cancelEvent("s1", "e1");
+  assert.equal(calls.at(-1)[0], "/rest/v1/rpc/cancel_session_event");
+  await assert.rejects(api.transition("s1", "active"), TypeError);
+});
+
+test("reports invalid transition state", async () => {
+  const { api, http } = makeApi();
+  http.post = async () => null;
+  await assert.rejects(api.transition("s1", "start"), error => error.code === "SESSION_STATE_CONFLICT");
+});

@@ -8,8 +8,8 @@
 - **Репозиторий:** `rrrafchik/gurps-easy`
 - **Ветка:** `development`
 - **Исходный commit SHA:** `d7f3fc57b23566254cd560195b73e43f2802cb29` (последний коммит, поступивший перед этой задачей)
-- **Рабочий commit SHA:** будет указан после публикации
-- **Публикация:** ожидается обычный push в `development`, без изменения опубликованной истории.
+- **Рабочий commit SHA:** `4bc59eaf4dd7187a142bd0dc2e7d589bd7321ade`
+- **Публикация:** commit `4bc59ea` подготовлен обычным коммитом в `development`; push выполняется после финальной сверки remote HEAD.
 
 ## Исходное состояние и решения
 
@@ -52,4 +52,5 @@ GE-017.3 остаётся незавершённой до браузерного
 ## Ссылки
 
 - [Исходный commit `d7f3fc5`](https://github.com/rrrafchik/gurps-easy/commit/d7f3fc57b23566254cd560195b73e43f2802cb29)
+- [Commit задачи `4bc59ea`](https://github.com/rrrafchik/gurps-easy/commit/4bc59eaf4dd7187a142bd0dc2e7d589bd7321ade)
 - Изменённые файлы: [GE-017](https://github.com/rrrafchik/gurps-easy/blob/development/docs/architecture/GE-017-rules-engine.md), [матрица проекта](https://github.com/rrrafchik/gurps-easy/blob/development/docs/project-status.md), [дневник](https://github.com/rrrafchik/gurps-easy/blob/development/docs/DEVELOPMENT-DIARY.md), [отчёт](https://github.com/rrrafchik/gurps-easy/blob/development/reports/latest-opencode-report.md).

@@ -94,7 +94,7 @@ The 20-page Basic Set preview currently available to this project contains front
 - [x] Permit unknown weight on stowed entries without blocking encumbrance.
 - [x] Connect carried mass to encumbrance display.
 - [x] Verify GitHub Actions for published `development` commit `88627176c704267ff5a9fd1171cfa8fc8a45082e` (run 50636102855; JavaScript and database jobs succeeded).
-- [ ] Browser smoke test on local Supabase — **partially run**: local Supabase was available after Docker started. In Chrome, opened a campaign and character, added carried items of 5 lb and 3 lb, and observed the Combat tab earlier showing 8 lb carried (Basic Lift 20 lb; no encumbrance). Added an 18 lb stowed item and an item with omitted weight; the equipment list correctly showed the stowed item excluded and the unknown weight as “Масса не указана”. Browser focus/viewport problems interrupted the final save/reload and recalculation checks, so these two new items' effect on the combat summary and persistence after reload remain unverified. Local test character: `5a7ab171-dd35-47dc-bb88-38f620f04d3f`.
+- [x] Browser smoke test on local Supabase — **PASS, user-confirmed** (2026-12-20). Checked creating and saving the character, carried items, stowed item exclusion, unknown carried weight, combat summary and reopening saved data. Initial observed values included 8 lb carried with Basic Lift 20 lb and no encumbrance. Local test character: `5a7ab171-dd35-47dc-bb88-38f620f04d3f`.
 - [x] Carried/not-carried toggle decision: implemented as an explicit checkbox in the equipment editor; missing `carried` remains `true` for compatibility with existing records.
 
 ## Acceptance criteria for GE-017.1
@@ -105,6 +105,6 @@ The 20-page Basic Set preview currently available to this project contains front
 - [x] CI green for the current implemented HEAD at the time of this update (run 49097144450; later commits trigger a new run).
 - [x] Basic Set pp. 15–17 page-level cross-check against an accessible scan; publisher-hosted full text remains unavailable.
 - [x] Live derived-stat UI integration in the attributes tab.
-- [ ] Combat-tab integration and browser smoke test.
+- [x] Combat-tab integration and browser smoke test (user-confirmed 2026-12-20).
 
 GE-017.1 is implemented but not accepted as production rules until the outstanding verification and integration criteria are complete.

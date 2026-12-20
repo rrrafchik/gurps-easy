@@ -23,12 +23,15 @@ declare
   v_expected_public_rpc text[] := array[
     'create_campaign',
     'archive_campaign',
+    'has_campaign_permission',
     'create_campaign_invitation',
     'revoke_campaign_invitation',
     'redeem_campaign_invitation',
     'change_member_role',
     'remove_campaign_member',
-    'transfer_campaign_ownership'
+    'transfer_campaign_ownership',
+    'list_campaign_characters',
+    'get_character_sheet'
   ];
   v_expected_app_wrappers text[] := array[
     'is_member',

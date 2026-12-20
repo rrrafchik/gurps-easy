@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCharacterEditorRenderer } from "../src/character/character-editor.mjs";
+
+class FakeNode {
+  constructor(tagName) {
+    this.tagName = tagName;
+    this.children = [];
+    this.attributes = {};
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  prepend(node) { this.children.unshift(node); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  querySelector(selector) {
+    const className = selector.startsWith(".") ? selector.slice(1) : null;
+    if (!className) return null;
+    for (const child of this.children) {
+      if (child.className?.split(" ").includes(className)) return child;
+      const nested = child.querySelector?.(selector);
+      if (nested) return nested;
+    }
+    return null;
+  }
+}
+
+test("character editor requires server permission before starting creation", async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: tagName => new FakeNode(tagName) };
+  try {
+    const root = new FakeNode("main");
+    const calls = [];
+    const render = createCharacterEditorRenderer({
+      root,
+      getRouter: () => ({ navigate: path => calls.push(["navigate", path]) }),
+      session: { getUser: () => ({ id: "player-1" }) },
+      campaignApi: {
+        get: async id => ({ id }),
+        hasPermission: async (id, permission) => {
+          calls.push(["permission", id, permission]);
+          return false;
+        }
+      },
+      characterApi: {
+        create: async () => { calls.push(["create"]); throw new Error("must not create"); },
+        get: async () => null,
+        update: async () => null
+      }
+    });
+
+    await render({ campaignId: "campaign-1" });
+
+    assert.deepEqual(calls, [["permission", "campaign-1", "character.create"]]);
+    assert.match(root.querySelector(".loading-state").textContent, /Не удалось выполнить/);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});

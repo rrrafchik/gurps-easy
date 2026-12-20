@@ -95,7 +95,7 @@
 
 | Блок | Документ | Статус | Следующий шаг |
 |---|---|---|---|
-| GE-019 | [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md) | GE-019.3 серверная приватность подтверждена SQL, локальным PostgREST и браузером; GE-019.4 миграции завершены | GE-019.5: выделить character editor в отдельный модуль с явными зависимостями |
+| GE-019 | [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md) | GE-019.3 серверная приватность подтверждена; GE-019.4 миграции завершены; GE-019.5 выделены character editor и list view | Продолжить поэтапное выделение оставшихся route views из `main.mjs` |
 | GE-020 | [GE-020-password-recovery.md](architecture/GE-020-password-recovery.md) | Восстановление пароля проверено вручную: письмо, обычный клик, смена пароля и повторный вход работают; CI #163 успешен | Блок завершён; вернуться только при регрессии |
 
 При старте GE-021 и следующих блоков добавлять строку в этот реестр и ссылку на отдельный документ.
@@ -387,4 +387,5 @@ GE-019.3 пока не закрывать: остаются локальная �
 - Исправлен allowlist в read-only аудите GE-014: добавлены штатные RPC `has_campaign_permission`, `list_campaign_characters` и `get_character_sheet`, ранее пропущенные после появления в миграциях. Аудит выполнен прямо на локальной Supabase командой `Get-Content -Raw supabase/tests/ge014_effective_privileges.sql | docker exec -i supabase_db_gurps-easy psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f -`; все privilege-проверки PASS.
 - Live PostgREST probe с локальным подписанным stranger JWT: прямой `GET /characters?select=data` вернул HTTP 403; `POST /rpc/get_character_sheet` для тестовой карточки вернул HTTP 200 и `null`. Ранее подтверждённые в `docs/reports/GE-019.3-opencode-test-report.md` REST-сценарии записи и разрешённые столбцы также учтены.
 - Следующий пункт дорожной карты — GE-019.5, постепенное разделение `app/src/main.mjs`. Перед кодом сверить его фактическую структуру, выбрать один безопасный законченный перенос и зафиксировать границы этого шага.
-- Первым небольшим шагом GE-019.5 вынесены общие DOM-помощники из `main.mjs` в `app/src/core/dom.mjs`, добавлены 4 unit-теста. Полный набор JS: 96/96; SQL suite на выделенной БД и локальный read-only security audit прошли. Дальше — отдельный character editor module с передаваемыми зависимостями.
+- В GE-019.5 вынесены общие DOM-помощники (`app/src/core/dom.mjs`), character editor (`app/src/character/character-editor.mjs`) и list view (`app/src/character/character-list.mjs`) из `main.mjs`. Новые тесты покрывают helper semantics, скрытую identity в списке и permission gate editor. Полный JS набор: 98/98; syntax check прошёл. В новой Chrome-вкладке модульный editor открыл сохранённого персонажа и показал «Все изменения сохранены»; исходная вкладка с несохранённым черновиком не перезагружалась.
+- Следующий шаг GE-019.5 — продолжить выделение оставшихся route views из `main.mjs` небольшими модулями, сохраняя зависимости явными и не меняя UX.

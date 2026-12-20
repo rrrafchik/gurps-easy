@@ -366,6 +366,7 @@ GE-019.3 пока не закрывать: остаются локальная �
 
 - Сверена `development` с GitHub и выполнен fast-forward с `a934cdad4a99a4dbad750267220751601d65c6d2` до `d7f3fc57b23566254cd560195b73e43f2802cb29`; локальные изменения отсутствовали.
 - GitHub Actions run 50634972320 для `d7f3fc5` завершён успешно: jobs `javascript` и `database`, включая SQL regression suite.
+- После публикации документационных изменений GitHub Actions run 50636102855 для `88627176c704267ff5a9fd1171cfa8fc8a45082e` также завершился успешно: jobs `javascript` и `database`, включая SQL regression suite.
 - Локально `node --test app/tests/*.test.mjs`: 92/92 теста прошли. Проверка синтаксиса всех `.mjs` в `app/src` и `app/tests` через `node --check` прошла без ошибок.
 - Попытка проверить локальный Supabase командой `npx supabase status` завершилась ошибкой `StatusDbInspectError`: Docker Desktop Linux engine недоступен. Поэтому браузерный smoke test не запускался и не считается пройденным.
 - Наличие флага carried/not-carried в редакторе и совместимость старых записей без флага подтверждены кодом и тестами; решение больше не открыто.

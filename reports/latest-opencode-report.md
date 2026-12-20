@@ -45,6 +45,8 @@
 | `npx supabase status` | НЕ ПРОЙДЕНА: `StatusDbInspectError`, Docker API `dockerDesktopLinuxEngine` отсутствует. CLI не смог проверить контейнеры. |
 | Браузерный smoke test с локальным Supabase | НЕ ВЫПОЛНЕН: Supabase не запущен из-за отсутствующего Docker engine. Никакой браузерный PASS не заявляется. |
 
+После публикации GitHub Actions run 50636102855 для commit `88627176c704267ff5a9fd1171cfa8fc8a45082e` завершился успешно: jobs `javascript` и `database` — success.
+
 ## Ограничения и следующий шаг
 
 GE-017.3 остаётся незавершённой до браузерного smoke test. После доступности Docker Desktop/Linux engine запустить локальный Supabase и проверить создание и сохранение персонажа, массу двух переносимых предметов, исключение хранимого предмета, неизвестную массу переносимого предмета и повторное открытие данных. Источники и степень проверки формул Basic Set pp. 14–17 не менялись; publisher-hosted full-text cross-check всё ещё не подтверждён.
@@ -53,4 +55,6 @@ GE-017.3 остаётся незавершённой до браузерного
 
 - [Исходный commit `d7f3fc5`](https://github.com/rrrafchik/gurps-easy/commit/d7f3fc57b23566254cd560195b73e43f2802cb29)
 - [Commit задачи `4bc59ea`](https://github.com/rrrafchik/gurps-easy/commit/4bc59eaf4dd7187a142bd0dc2e7d589bd7321ade)
+- [Опубликованный commit с завершившимся CI `8862717`](https://github.com/rrrafchik/gurps-easy/commit/88627176c704267ff5a9fd1171cfa8fc8a45082e)
+- [GitHub Actions run 50636102855](https://github.com/rrrafchik/gurps-easy/actions/runs/50636102855)
 - Изменённые файлы: [GE-017](https://github.com/rrrafchik/gurps-easy/blob/development/docs/architecture/GE-017-rules-engine.md), [матрица проекта](https://github.com/rrrafchik/gurps-easy/blob/development/docs/project-status.md), [дневник](https://github.com/rrrafchik/gurps-easy/blob/development/docs/DEVELOPMENT-DIARY.md), [отчёт](https://github.com/rrrafchik/gurps-easy/blob/development/reports/latest-opencode-report.md).

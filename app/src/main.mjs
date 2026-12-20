@@ -9,6 +9,7 @@ import { createHashRouter } from "./core/router.mjs";
 import { createCharacterEditorRenderer } from "./character/character-editor.mjs";
 import { createCharacterListRenderer } from "./character/character-list.mjs";
 import { createCampaignJoinRenderer } from "./campaign/campaign-join.mjs";
+import { createCampaignHomeRenderer } from "./campaign/campaign-home.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "./core/dom.mjs";
 import { parseRecoveryRedirect } from "./auth/recovery-flow.mjs";
 
@@ -88,30 +89,6 @@ function renderAuth(route) {
     finally { submit.disabled = false; }
   });
   root.replaceChildren(panel);
-}
-async function renderHome() {
-  const panel = card("Ваши кампании", "Создавайте игровые пространства и приглашайте участников.");
-  const actions = el("div", "home-actions");
-  actions.append(link("/campaigns/new", "Новая кампания", "button button-primary"), link("/join", "Вступить по коду"));
-  panel.append(actions);
-  const list = el("div", "campaign-list"); list.setAttribute("aria-live", "polite");
-  list.append(el("p", "loading-state", "Загружаем кампании…")); panel.append(list);
-  root.replaceChildren(panel);
-  try {
-    const campaigns = await campaignApi.list();
-    list.replaceChildren();
-    if (!campaigns.length) {
-      list.append(el("p", "lead", "Пока нет кампаний. Создайте первую или вступите по приглашению."));
-      return;
-    }
-    for (const campaign of campaigns) {
-      const item = el("article", "feature-card campaign-card");
-      item.append(el("h2", "", campaign.title), el("p", "", campaign.summary || "Без краткого описания"));
-      item.append(el("span", "campaign-status", campaign.status === "active" ? "Активна" : campaign.status));
-      item.append(link(`/campaigns/${campaign.id}`, "Открыть", "button button-secondary"));
-      list.append(item);
-    }
-  } catch (error) { list.replaceChildren(el("p", "notice-error", errorText(error))); }
 }
 async function renderProfile() {
   const user = session.getUser();
@@ -382,6 +359,7 @@ const authApi = (() => {
 const renderCharacterEditor = createCharacterEditorRenderer({ root, getRouter: () => router, session, campaignApi, characterApi });
 const renderCharacterList = createCharacterListRenderer({ root, session, campaignApi, characterApi });
 const renderJoin = createCampaignJoinRenderer({ root, getRouter: () => router, campaignApi });
+const renderHome = createCampaignHomeRenderer({ root, campaignApi });
 async function start() {
   if (!config.supabaseUrl || !config.supabaseAnonKey) { root.textContent = "Проверьте app/config.mjs."; return; }
   updateNavigation();

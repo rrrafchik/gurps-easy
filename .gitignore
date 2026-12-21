@@ -22,6 +22,9 @@ pnpm-debug.log*
 # Local Supabase CLI state
 supabase/.branches/
 
+# User-provided rulebook PDFs are local reference material, not repository assets
+references/private-gurps/
+
 # Local environment and editor files
 app/config.mjs
 .env

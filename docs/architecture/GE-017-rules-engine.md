@@ -57,6 +57,8 @@ The official 2024, 10th-printing *Characters* preview available through DriveThr
 
 **Source review on 2026-12-20:** the official *GURPS Update* pp. 2–3 corroborates attribute costs and the secondary formulas; publisher-hosted 4e *GURPS Lite* pp. 5–6 and 22 confirms damage rows ST 1–20, secondary formulas, Basic Lift, and the five encumbrance bands; an official SJ Games character sheet independently shows Basic Lift and the encumbrance rows. The publisher's revised-edition announcement says the rules and page references did not change. The full Basic Set pp. 14–17 are not exposed in the available official previews. Exact Damage Table entries above ST 20 and the precise Basic Lift rounding rule therefore remain checked against the third-party-hosted scan of *Basic Set: Characters*, 4th Edition, 3rd Printing (2008). Status is **partially corroborated by publisher-hosted 4e material, with a remaining source limitation**; no rules mismatch has been found.
 
+**Cross-check on 2026-12-20:** the user-provided local Russian-language Basic Set PDF labels itself *Fourth Edition* and reproduces the relevant printed pages 14–17. The attribute costs, Basic Lift example/rounding, damage table through ST 100, and encumbrance material agree with the implementation and the previously inspected scan. Its credits thank volunteer translators and layout contributors; it is therefore useful as a content cross-check, not an independently verified official publisher-hosted edition. This does not change the source limitation above or the acceptance status.
+
 ### Implemented files
 
 - `app/src/rules/gurps4e-character.mjs`

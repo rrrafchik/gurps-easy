@@ -1,18 +1,42 @@
-# Latest OpenCode report — GE-017 source review
+# Latest OpenCode report — Local GURPS reference corpus and GE-017 source cross-check
 
-## GE-020 closeout
+## Task
 
-GE-020 is complete. User confirmed saving the new password and a successful subsequent login after the normal Mailpit click and PKCE callback. Documentation was published in `development` commit `9f6029d`.
+Organize the user-provided GURPS books for local reference, inspect the supplied Basic Set pages relevant to GE-017, and preserve source provenance in the project documentation.
 
-## GE-017 source review and test update
+## Work completed
 
-- Reviewed `app/src/rules/gurps4e-character.mjs`, its tests, and current GE-017 acceptance notes.
-- The publisher’s *GURPS Update* pp. 2–3 corroborates attribute costs and the core secondary characteristic formulas. The official SJ Games character sheet shows Basic Lift and encumbrance rows. SJ Games’ 2026 Fourth Edition Revised announcement says rules and page references are unchanged, while wording and errata were updated.
-- No mechanics change was justified by the available sources. Exact damage-table entries and Basic Lift rounding remain checked against the documented third-party-hosted primary-text scan; the available publisher-hosted previews do not show full Basic Set pp. 14–17. This remains a source limitation, not a confirmed rules defect.
-- Added coverage for every high-ST table row from 40 through 100 and all intermediate ST values using the lower listed row, plus ST 101, 109, 110, 119 and 120. This includes the >100 per-10-ST rule.
-- After locating publisher-hosted 4e *GURPS Lite* (Portuguese), coverage includes all damage rows ST 1–20 and every high-ST row/gap tested. Targeted GE-017 tests: 17/17 PASS. Full JavaScript suite: 132/132 PASS.
-- CI run #221 (`50824340468`) for `a81b4b75947b57d6f6d708fe2c0c018ca47eca5b` passed both JavaScript and database jobs.
+- Copied all nine supplied files into `references/private-gurps/`. Added this directory to `.gitignore`; the books will remain local and are not included in Git commits or GitHub.
+- Added `references/README.md` as a persistent catalog and handling note. Two provided `Weapons and Warriors` files have identical SHA-256 `979CEF411E5DFDC4799957D15CE78A0D4005CAD1718F44E896B1BB1991636412`; both copies were retained.
+- Visually inspected the supplied Basic Set PDF cover/credits and printed pages 14–17. The source identifies Fourth Edition and shows volunteer translators/layout contributors in its credits. The relevant attribute costs, Basic Lift example/rounding, damage table through ST 100, and encumbrance text agree with the current implementation and the previously checked scan.
+- Recorded this as a user-supplied Russian-language content cross-check, not an independently verified official publisher-hosted edition. The publisher-hosted Basic Set preview still does not expose full pages 14–17, so GE-017 source status remains partially corroborated. No game-rule implementation changed.
+- Updated GE-017 source notes, project status, and development diary. No large book excerpts were added to tracked documentation.
 
-## Next
+## Changed tracked files
 
-Continue GE-017’s source review while preserving the explicit distinction between publisher-corroborated rules and entries that are only checked against the secondary-hosted scan. Do not change mechanics without a confirmed source discrepancy. Full publisher-hosted Basic Set pp. 14–17 remain unavailable in the preview, so GE-017 remains partially complete.
+- `.gitignore` — excludes `references/private-gurps/`.
+- `references/README.md` — local catalog and source handling note.
+- `docs/architecture/GE-017-rules-engine.md` — records the new cross-check and its limitation.
+- `docs/DEVELOPMENT-DIARY.md` — adds section 25.
+- `docs/project-status.md` — updates GE-017 evidence and current CI.
+- `reports/latest-opencode-report.md` — this report.
+
+## Checks
+
+- Confirmed all nine supplied files exist and were copied locally. `git status --ignored` showed `references/private-gurps/` ignored; the actual PDFs/DOCX are not staged.
+- Used `pdfinfo` to confirm the Basic Set PDF has 580 pages. Rendered and visually inspected its cover/credits and the PDF pages corresponding to printed pages 14–17 with Poppler `pdftoppm`.
+- Targeted test command: `node --test app/tests/gurps4e-character.test.mjs` — 17/17 passed.
+- Full JavaScript test command: `node --test app/tests/*.test.mjs` — 132/132 passed.
+- `git diff --check` passed for the preceding test/doc update; rerun before publishing this documentation update.
+
+## Git and CI
+
+- Starting commit: `64389f459443e5e947d321803883d3d4a9a78939`.
+- Commit and push for this corpus documentation update: pending at report authoring time.
+- Latest CI run at report authoring time: run #223 / `50829005769`, for `64389f459443e5e947d321803883d3d4a9a78939`; JavaScript and database jobs both succeeded. This CI does not contain or inspect the ignored local books.
+
+## Limitations and next step
+
+- The local corpus is available for future targeted checks; the complete books have not all been read. Consult the specific book and page needed by each active task, and record its edition and source status.
+- The supplied Russian Basic Set PDF helps cross-check content but does not resolve the missing publisher-hosted full text or independently establish official translation provenance.
+- Continue GE-017 source review without changing mechanics unless an authoritative source reveals a discrepancy.

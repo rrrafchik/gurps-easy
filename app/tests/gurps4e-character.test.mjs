@@ -81,6 +81,18 @@ test("Basic damage table includes low, ordinary, high and above-100 ST", () => {
   assert.throws(() => calculateBasicDamage(10.5), /integer/);
 });
 
+test("Basic damage uses the lower listed five-point row between high-ST entries", () => {
+  for (const [st, thrust, swing] of [
+    [40, "4d+1", "7d-1"], [41, "4d+1", "7d-1"], [44, "4d+1", "7d-1"],
+    [45, "5d", "7d+1"], [46, "5d", "7d+1"], [49, "5d", "7d+1"],
+    [50, "5d+2", "8d-1"], [99, "10d+2", "12d+2"], [100, "11d", "13d"],
+    [101, "11d", "13d"], [109, "11d", "13d"], [110, "12d", "14d"],
+    [119, "12d", "14d"], [120, "13d", "15d"]
+  ]) {
+    assert.deepEqual(calculateBasicDamage(st), { thrust, swing }, `ST ${st}`);
+  }
+});
+
 test("encumbrance uses Basic Lift thresholds and applies move and Dodge penalties", () => {
   assert.deepEqual(calculateEncumbrance({
     basicLift: 20, carriedWeight: 20, basicMove: 5, dodge: 8

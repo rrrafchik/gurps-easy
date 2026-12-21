@@ -1,26 +1,17 @@
-# Latest OpenCode report — GE-020 recovery
+# Latest OpenCode report — GE-017 source review
 
-## Current result
+## GE-020 closeout
 
-GE-019.6–019.9 and GE-020 are complete on `development`. The ordinary click from local Mailpit successfully opened the new-password form after PKCE code exchange; the user confirmed saving a new password and a successful subsequent login.
+GE-020 is complete. User confirmed saving the new password and a successful subsequent login after the normal Mailpit click and PKCE callback. Documentation was published in `development` commit `9f6029d`.
 
-## GE-020 browser evidence (2026-12-20)
+## GE-017 source review and test update
 
-- Logged out of the test account without saving the in-memory legacy character draft.
-- Requested recovery for `ge0173.test@example.com`; the app confirmed the request and a message appeared in local Mailpit.
-- Clicked the email’s `Reset password` link normally. Supabase `/auth/v1/verify` redirected to `/#/reset-password`; the app exchanged the code and showed both new-password fields.
-- User entered and saved the new password, then confirmed successful login (2026-12-20).
-- No campaign or character data was changed.
-
-## GE-019 evidence
-
-- GE-019.6 commit `754408e23ed30aa91968d1b7e5ba3a4bc07aa2a5`; CI 50645383858 PASS.
-- GE-019.7 commit `b003940eeccaf4d20cc6923238ca1584887f2b3c`; CI 50646197093 PASS.
-- GE-019.8 commit `3cf4580692ccf4b7a039466063670c284619de6d`; CI 50646770404 PASS.
-- GE-019.9 commit `2cd3e6316c1515936801438c9acaaa30f930c02a`; CI 50647015850 PASS.
-- Local checks: 130/130 JavaScript tests, SQL regression suite through migrations 0001–0020, GE-014 read-only privileges audit, syntax checks, and `git diff --check` PASS.
-- Local Supabase has migrations 0001–0020. Chrome legacy compatibility/quick-access smoke passed without saving the converted character.
+- Reviewed `app/src/rules/gurps4e-character.mjs`, its tests, and current GE-017 acceptance notes.
+- The publisher’s *GURPS Update* pp. 2–3 corroborates attribute costs and the core secondary characteristic formulas. The official SJ Games character sheet shows Basic Lift and encumbrance rows. SJ Games’ 2026 Fourth Edition Revised announcement says rules and page references are unchanged, while wording and errata were updated.
+- No mechanics change was justified by the available sources. Exact damage-table entries and Basic Lift rounding remain checked against the documented third-party-hosted primary-text scan; the available publisher-hosted previews do not show full Basic Set pp. 14–17. This remains a source limitation, not a confirmed rules defect.
+- Added boundary checks for damage table transitions at ST 40/41/44/45/46/49/50 and 99–120, including the above-100 per-10-ST rule.
+- Targeted GE-017 tests: 16/16 PASS. Full JavaScript suite: 131/131 PASS. CI is pending for the documentation and test update.
 
 ## Next
 
-GE-020 is closed. Proceed to the next unfinished item in the development diary and architecture roadmap.
+Verify the new commit’s CI. Continue GE-017’s source review while preserving the explicit distinction between publisher-corroborated rules and entries that are only checked against the secondary-hosted scan. Do not change mechanics without a confirmed source discrepancy.

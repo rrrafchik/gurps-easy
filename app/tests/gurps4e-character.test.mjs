@@ -81,6 +81,19 @@ test("Basic damage table includes low, ordinary, high and above-100 ST", () => {
   assert.throws(() => calculateBasicDamage(10.5), /integer/);
 });
 
+test("Basic damage rows ST 1 through 20 match the publisher-hosted GURPS Lite 4e table", () => {
+  const expected = [
+    ["1d-6", "1d-5"], ["1d-6", "1d-5"], ["1d-5", "1d-4"], ["1d-5", "1d-4"],
+    ["1d-4", "1d-3"], ["1d-4", "1d-3"], ["1d-3", "1d-2"], ["1d-3", "1d-2"],
+    ["1d-2", "1d-1"], ["1d-2", "1d"], ["1d-1", "1d+1"], ["1d-1", "1d+2"],
+    ["1d", "2d-1"], ["1d", "2d"], ["1d+1", "2d+1"], ["1d+1", "2d+2"],
+    ["1d+2", "3d-1"], ["1d+2", "3d"], ["2d-1", "3d+1"], ["2d-1", "3d+2"]
+  ];
+  expected.forEach(([thrust, swing], index) => {
+    assert.deepEqual(calculateBasicDamage(index + 1), { thrust, swing }, `ST ${index + 1}`);
+  });
+});
+
 test("Basic damage uses the lower listed five-point row between high-ST entries", () => {
   for (const [st, thrust, swing] of [
     [40, "4d+1", "7d-1"], [41, "4d+1", "7d-1"], [44, "4d+1", "7d-1"],

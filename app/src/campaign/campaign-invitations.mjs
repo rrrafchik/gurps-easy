@@ -4,12 +4,22 @@ export function createCampaignInvitationsRenderer({ root, campaignApi }) {
   return async function renderInvitations(id) {
     const panel = card("Приглашения", "Создайте код и передайте его игроку. Полный код показывается только один раз.");
     panel.append(link(`/campaigns/${id}`, "← К кампании"));
-    const [canView, canCreate, canRevoke, canManageRoles] = await Promise.all([
-      campaignApi.hasPermission(id, "invitation.view"),
-      campaignApi.hasPermission(id, "invitation.create"),
-      campaignApi.hasPermission(id, "invitation.revoke"),
-      campaignApi.hasPermission(id, "campaign.roles.manage")
-    ]);
+    let canView;
+    let canCreate;
+    let canRevoke;
+    let canManageRoles;
+    try {
+      [canView, canCreate, canRevoke, canManageRoles] = await Promise.all([
+        campaignApi.hasPermission(id, "invitation.view"),
+        campaignApi.hasPermission(id, "invitation.create"),
+        campaignApi.hasPermission(id, "invitation.revoke"),
+        campaignApi.hasPermission(id, "campaign.roles.manage")
+      ]);
+    } catch (error) {
+      notice(panel, `Не удалось проверить права доступа. ${errorText(error)}`, "error");
+      root.replaceChildren(panel);
+      return;
+    }
     if (!canView) {
       notice(panel, "У вас нет доступа к приглашениям этой кампании.", "error");
       root.replaceChildren(panel);

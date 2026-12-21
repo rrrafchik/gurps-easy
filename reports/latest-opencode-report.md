@@ -1,39 +1,46 @@
-# Latest OpenCode report — GE-017 source acceptance and closeout
+# Latest OpenCode report — GE-015.5 permission-gated campaign UI
 
 ## Task
 
-Record the user's explicit guarantee that the supplied GURPS Basic Set Fourth Edition copy is reliable, complete the source acceptance step for GE-017's implemented scope, and synchronize project status and diary.
+Continue the next explicitly listed incomplete step after GE-017 closeout: GE-015.5 UX and UI permissions. Verify campaign screens follow the established owner/GM/player permission matrix and fail closed when permission checks cannot complete.
 
-## Outcome
+## Implementation
 
-- The user explicitly confirmed reliability of the provided Basic Set copy. This satisfies the project's outstanding source acceptance condition for the reviewed pages.
-- Accepted the confirmation as **user-attested source verification**. Documentation does not claim independent bibliographic authentication of the Russian translation or imply that it is publisher-hosted.
-- Reconfirmed the visual review of printed pp. 14–17: attribute costs, secondary characteristics, Basic Lift example/rounding, damage table through ST 100, and encumbrance. No discrepancy with the current implementation or tests was found.
-- GE-017.1–017.3 are now marked complete for their implemented scope. Explicitly out-of-scope traits and exceptions are not included in this acceptance.
-- No rule implementation or test code changed.
+- Confirmed UI permission behavior against `supabase/migrations/0004_seed_permissions.sql`; no permission grants, RPC contracts, schema or role policy changed.
+- Expanded campaign detail tests for owner, GM and player: edit, archive, invitation link and base navigation controls.
+- Expanded campaign member tests: owner can manage non-owner roles/membership; GM can remove players only; player, owner-self and GM-target restrictions hide controls as established by the current matrix.
+- Expanded invitation tests: owner can issue player/GM invitations, GM can issue player invitations only, and a denied role cannot access the invitations screen.
+- Fixed a UI error path: if one of the invitation screen permission lookups rejects, the page now fails closed, renders an accessible alert, and does not leave an unhandled rejected route render.
+- Added the bounded GE-015.5 scope and acceptance state to the existing frontend architecture document. Manual browser tests using separate owner/GM/player accounts remain explicitly unverified.
 
 ## Changed files
 
-- `docs/architecture/GE-017-rules-engine.md` — updates source status and acceptance statement.
-- `docs/project-status.md` — marks implemented GE-017 scope as tested/closed.
-- `docs/DEVELOPMENT-DIARY.md` — updates GE-017 index and adds section 26 documenting the user's guarantee and closeout.
-- `reports/latest-opencode-report.md` — this full report.
+- `app/src/campaign/campaign-invitations.mjs`
+- `app/tests/campaign-detail.test.mjs`
+- `app/tests/campaign-invitations.test.mjs`
+- `app/tests/campaign-members.test.mjs`
+- `docs/architecture/GE-015-frontend-architecture.md`
+- `docs/project-status.md`
+- `docs/DEVELOPMENT-DIARY.md`
+- `reports/latest-opencode-report.md`
 
 ## Checks
 
-- Source pages 14–17 were visually rendered and inspected during the preceding task. The supplied copy labels itself Fourth Edition and credits volunteer translators/layout contributors; user's explicit guarantee is recorded as project evidence, separately from independent publisher authentication.
-- Existing targeted test: `node --test app/tests/gurps4e-character.test.mjs` — 17/17 passed before this documentation-only update.
-- Existing full JavaScript test: `node --test app/tests/*.test.mjs` — 132/132 passed before this documentation-only update.
-- No code changed in this closeout, so test suites were not rerun.
-- `git diff --check` — pending before commit.
+- Targeted command: `node --test app/tests/campaign-members.test.mjs app/tests/campaign-detail.test.mjs app/tests/campaign-invitations.test.mjs` — 14/14 passed.
+- Full JavaScript command: `node --test app/tests/*.test.mjs` — 140/140 passed.
+- Syntax command: `node --check app/src/campaign/campaign-invitations.mjs` — passed.
+- `git diff --check` — passed before commit.
+- SQL suite not rerun: no SQL, migrations, ACL or role-permission data changed.
+- Manual browser role matrix — not run. Requires separate owner/GM/player sessions; status remains unverified.
 
 ## Git and CI
 
-- Starting commit: `27b917ec5ae3b69e2c22138e2956a06bbaff3dae`.
-- Commit and push for this closeout: pending at report authoring time.
-- CI run #224 / `50830129175` for the starting commit was queued in the previous check. This documentation-only commit will have its own push workflow.
+- Starting commit: `3c347bba28b3543862a308a2982835c9e96e44c8`.
+- Commit/push for this GE-015.5 update: pending at report authoring time.
+- Previous documentation commit CI #225 / run `50840238463` completed successfully for JavaScript and database jobs.
+- New commit workflow result: pending.
 
 ## Limits
 
-- Acceptance is for the implemented GE-017.1–017.3 scope only. Racial/size exceptions, Lifting ST, Striking ST, Combat Reflexes, trait-derived effects, quantity, and armor/weapon-specific fields remain out of scope as documented in the architecture file.
-- The user's guarantee establishes project trust in the supplied copy; it is not stated as independent bibliographic authentication.
+- This validates UI control visibility and the permission-check failure path with unit tests; it does not replace server-side authorization or a manual browser integration test for each role.
+- No schema or permission matrix change was made.

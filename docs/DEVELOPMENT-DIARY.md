@@ -95,6 +95,7 @@
 
 | Блок | Документ | Статус | Следующий шаг |
 |---|---|---|---|
+| GE-015 | [GE-015-frontend-architecture.md](architecture/GE-015-frontend-architecture.md) | GE-015.5 permission-gated campaign UI реализован и проверен unit tests; проверяется CI | Отдельный браузерный smoke test ролей owner/GM/player |
 | GE-017 | [GE-017-rules-engine.md](architecture/GE-017-rules-engine.md) | Реализованный объём GE-017.1–017.3 проверен; пользователь подтвердил надёжность Basic Set Fourth Edition pp. 14–17, видимых расхождений нет; high-ST 40–100 и промежутки тестированы | Закрыта для реализованного объёма; новые правила планировать отдельно |
 | GE-019 | [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md) | GE-019.6–019.9 завершены; опубликованы и проверены локально/CI | Оставшиеся user-facing state/session screens требуют отдельного согласованного scope |
 | GE-020 | [GE-020-password-recovery.md](architecture/GE-020-password-recovery.md) | Завершено 2026-12-20: обычный клик Mailpit, PKCE callback, смена пароля и повторный вход подтверждены | Закрыто |
@@ -422,3 +423,10 @@ GE-019.3 пока не закрывать: остаются локальная �
 - Пользователь явно подтвердил надёжность предоставленного экземпляра Basic Set Fourth Edition. Это снимает ранее записанное условие ожидания гарантии источника. Подтверждение принято для проектной сверки; статус аккуратно обозначен как пользовательская гарантия, а не независимая библиографическая аутентификация русской версии.
 - Повторно учтена визуальная проверка печатных страниц 14–17: стоимости атрибутов, secondary characteristics, Basic Lift и округление, таблица урона до ST 100, encumbrance. Расхождений с кодом и существующими тестами не выявлено. Механики и код не менялись.
 - GE-017.1–017.3 закрыты для реализованного объёма. Исключения и черты, прямо записанные в архитектурном документе как out of scope, не включены в эту приёмку и требуют отдельных задач.
+
+## 27. GE-015.5 — permission-gated campaign UI (2026-12-20)
+
+- Продолжена явно указанная в `docs/project-status.md` незакрытая очередь GE-015.5. Сверена UI permission logic с утверждённой матрицей `supabase/migrations/0004_seed_permissions.sql`; серверные права и продуктовая матрица не менялись.
+- Проверены owner/GM/player ветки campaign detail, member management и invitations. Для invitations исправлен fail-closed error path: ошибка `hasPermission` теперь показывает доступное `role=alert` сообщение и не оставляет необработанное исключение/управляющие controls.
+- Целевые unit tests: 14/14 PASS (`node --test app/tests/campaign-members.test.mjs app/tests/campaign-detail.test.mjs app/tests/campaign-invitations.test.mjs`). Полный JS suite: 140/140 PASS (`node --test app/tests/*.test.mjs`); `node --check app/src/campaign/campaign-invitations.mjs` и `git diff --check` PASS.
+- Ручной browser smoke test с разными аккаунтами owner/GM/player остаётся отдельной интеграционной проверкой; он не заявлен выполненным.

@@ -54,3 +54,64 @@ test("campaign detail reports missing or inaccessible campaigns", async () => {
     assert.equal(root.lastChild.lastChild.textContent, "Кампания не найдена или у вас нет доступа.");
   } finally { globalThis.document = previousDocument; }
 });
+
+test("GM may edit and view invitations but cannot archive the campaign", async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: tagName => new FakeNode(tagName) };
+  try {
+    const root = new FakeNode("main");
+    const render = createCampaignDetailRenderer({
+      root,
+      getRouter: () => ({ navigate() {} }),
+      campaignApi: {
+        get: async id => ({ id, title: "Кампания", summary: "Описание" }),
+        hasPermission: async (id, permission) => permission !== "campaign.archive"
+      }
+    });
+    await render("campaign-1");
+    assert.equal(root.querySelector("form") !== null, true);
+    assert.equal(root.querySelector("button").textContent, "Сохранить изменения");
+    assert.equal(root.querySelector(".home-actions").children.length, 3);
+  } finally { globalThis.document = previousDocument; }
+});
+
+test("owner may edit, archive, and open invitations", async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: tagName => new FakeNode(tagName) };
+  try {
+    const root = new FakeNode("main");
+    const render = createCampaignDetailRenderer({
+      root,
+      getRouter: () => ({ navigate() {} }),
+      campaignApi: {
+        get: async id => ({ id, title: "Кампания", summary: "Описание" }),
+        hasPermission: async () => true
+      }
+    });
+    await render("campaign-1");
+    assert.equal(root.querySelector("form") !== null, true);
+    assert.equal(root.querySelector("button").textContent, "Сохранить изменения");
+    assert.equal(root.querySelector(".home-actions").children.length, 3);
+    assert.equal(root.children[0].children.some(node => node.textContent === "Архивировать кампанию"), true);
+  } finally { globalThis.document = previousDocument; }
+});
+
+test("player sees base navigation without edit, archive, or invitation controls", async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: tagName => new FakeNode(tagName) };
+  try {
+    const root = new FakeNode("main");
+    const render = createCampaignDetailRenderer({
+      root,
+      getRouter: () => ({ navigate() {} }),
+      campaignApi: {
+        get: async id => ({ id, title: "Кампания", summary: "Описание" }),
+        hasPermission: async () => false
+      }
+    });
+    await render("campaign-1");
+    assert.equal(root.querySelector("form"), null);
+    assert.equal(root.querySelector("button"), null);
+    assert.equal(root.querySelector(".home-actions").children.length, 2);
+  } finally { globalThis.document = previousDocument; }
+});

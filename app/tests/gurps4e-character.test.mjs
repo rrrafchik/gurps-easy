@@ -94,16 +94,24 @@ test("Basic damage rows ST 1 through 20 match the publisher-hosted GURPS Lite 4e
   });
 });
 
-test("Basic damage uses the lower listed five-point row between high-ST entries", () => {
+test("Basic damage matches every listed high-ST row and fills gaps from the lower row", () => {
+  const rows = [
+    [40, "4d+1", "7d-1"], [45, "5d", "7d+1"], [50, "5d+2", "8d-1"],
+    [55, "6d", "8d+1"], [60, "7d-1", "9d"], [65, "7d+1", "9d+2"],
+    [70, "8d", "10d"], [75, "8d+2", "10d+2"], [80, "9d", "11d"],
+    [85, "9d+2", "11d+2"], [90, "10d", "12d"], [95, "10d+2", "12d+2"],
+    [100, "11d", "13d"]
+  ];
+  rows.forEach(([rowSt, thrust, swing], index) => {
+    const nextRowSt = rows[index + 1]?.[0] ?? rowSt + 1;
+    for (let st = rowSt; st < nextRowSt; st += 1) {
+      assert.deepEqual(calculateBasicDamage(st), { thrust, swing }, `ST ${st}`);
+    }
+  });
   for (const [st, thrust, swing] of [
-    [40, "4d+1", "7d-1"], [41, "4d+1", "7d-1"], [44, "4d+1", "7d-1"],
-    [45, "5d", "7d+1"], [46, "5d", "7d+1"], [49, "5d", "7d+1"],
-    [50, "5d+2", "8d-1"], [99, "10d+2", "12d+2"], [100, "11d", "13d"],
     [101, "11d", "13d"], [109, "11d", "13d"], [110, "12d", "14d"],
     [119, "12d", "14d"], [120, "13d", "15d"]
-  ]) {
-    assert.deepEqual(calculateBasicDamage(st), { thrust, swing }, `ST ${st}`);
-  }
+  ]) assert.deepEqual(calculateBasicDamage(st), { thrust, swing }, `ST ${st}`);
 });
 
 test("encumbrance uses Basic Lift thresholds and applies move and Dodge penalties", () => {

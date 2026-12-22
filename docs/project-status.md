@@ -11,7 +11,7 @@
 | Исходное ТЗ v2.0 | `tested` | Файл сохранён; контрольная сумма зафиксирована | Не изменять оригинал |
 | Legacy v1 | `audit_required` | Исходники сохранены и заморожены; независимый аудит не выполнен | Отдельный аудит при необходимости |
 | Архитектура и ADR | `implemented` | Supabase + PostgreSQL, нативный JS/fetch; GE-015.1 сверена с миграциями | Поддерживать синхронность |
-| PostgreSQL schema | `tested` | Миграции 0001–0019; SQL regression suite проходит; read-only GE-014 ACL audit проходит против локальной Supabase; GE-019.7 state schema проходит локальную проверку | Сохранять regression coverage |
+| PostgreSQL schema | `tested` | Append-only migrations 0001–0022; CI database job runs migrations and SQL regression suite. GE-021 state overview and GE-022 session invariant covered by SQL tests | Сохранять regression coverage |
 | SQL-функции/RPC | `partially_implemented` | Функции кампаний/участников/приглашений существуют; GE-013 проверил ограниченный набор сценариев | GE-015.4 local Supabase smoke tests |
 | RLS и права | `tested` | Ограниченные GE-013 JWT-сценарии и GE-014 ACL audit PASS; не полный security audit | Не присваивать `audited` |
 | Supabase local | `tested` | Локальный stack и PostgreSQL 17.12 запускались; миграции 0001–0009 синхронизированы | Адресные smoke tests |
@@ -19,7 +19,7 @@
 | Frontend foundation | `tested` | GE-015.2: 14/14 unit tests и 3 syntax checks; GE-015.3: 30/30 unit tests и 4 syntax checks PASS | Не повторять без изменений |
 | Auth/session/profile UI | `partially_tested` | Пользователь подтвердил регистрацию, вход и редактирование профиля; GE-020 закрыта 2026-12-20: обычный клик Mailpit, PKCE callback, смена пароля и повторный вход успешны; multi-tab logout не реализован | Продолжать по дорожной карте; отдельно планировать multi-tab logout |
 | Campaign/member/invitation API and UI | `tested` | GE-015.4: пользователь подтвердил создание кампании/приглашения, вступление второго аккаунта и доступ к разделам. GE-015.5: unit tests покрывают owner/GM/player permission UI matrix; пользователь подтвердил успешную ручную проверку интерфейса и доступных действий под аккаунтами Owner, GM и Player в Chrome. | При изменениях прав повторять role smoke; отдельно проверять серверные негативные RPC-сценарии |
-| Персонажи | `partially_implemented` | GE-019.6–019.9 завершены; GE-021.1: HP/FP panel, +/- и ручной ввод с autosave реализованы; пользователь подтвердил оба способа изменения. GM group overview и отложенные regression/role checks ещё не выполнены | Завершить GE-021.2–021.3; затем повторить Owner/GM/Player и связанные регрессии |
+| Персонажи | `implemented_pending_manual_qa` | GE-021: HP/FP panel, GM group overview, owner-only writes, server-filtered RPC, JS/SQL tests; CI PASS. Manual role matrix deferred until GE-025 | Общая ручная приёмка после GE-025 |
 | GURPS 4e rules engine | `tested` | GE-017.1–017.3 реализованы и проверены в согласованном объёме. Пользователь подтвердил надёжность русского Basic Set Fourth Edition; страницы 14–17 визуально сверены, расхождений с реализацией нет. Официальные `GURPS Update` pp. 2–3 и publisher-hosted `GURPS Lite` 4e pp. 5–6, 22 дополнительно подтверждают формулы, Damage ST 1–20 и encumbrance. Это пользовательская гарантия источника, не независимая библиографическая аутентификация перевода. Покрыты все строки damage ST 40–100 и промежутки. Целевой набор 17/17, JS 132/132; CI #223 / run 50829005769 PASS для `64389f459443e5e947d321803883d3d4a9a78939`. | GE-017 закрыта для реализованного объёма; новые механики требуют отдельного задания и проверки |
 | Storage / Realtime / Edge Functions | `not_started` | Отключены в локальном config | Только при появлении требований |
 | CI | `tested` | GitHub Actions run 50640127020 для `33b991c9d6a399b1d7d3c3c8f35d9403e35ad3d9` завершён успешно: JavaScript и database jobs, включая миграции и SQL regression suite. Браузерные тесты и полноценный runtime Supabase Auth/PostgREST пока не входят в CI | Добавлять runtime coverage только по мере согласованной необходимости |
@@ -29,12 +29,12 @@
 ## Активная разработка и согласованная очередь
 
 - **GE-021:** реализация HP/FP и GM group overview опубликована; owner-only writes, server-filtered overview RPC, API tests и SQL regression покрыты. Базовые максимумы берутся из ST/HT; купленные дополнительные уровни HP/FP пока не моделируются. Ручная приёмка и role regressions отложены до общего тестирования после GE-025. Спецификация: `docs/architecture/GE-021-character-current-state.md`.
-- **GE-022:** спецификация постоянной комнаты кампании готова к согласованию; пользователь выбрал single room на кампанию. `docs/architecture/GE-022-campaign-room.md`.
+- **GE-022:** первый срез постоянной комнаты реализован: список сессий, создание/старт/завершение для `character.manage`, read-only список для участников, DB invariant — не более одной active session. CI pending. Остаток: внутренняя навигация разделов и полная интеграция с GE-023/024. `docs/architecture/GE-022-campaign-room.md`.
 - **GE-023:** спецификация бросков готова к согласованию; физические и электронные броски утверждены. `docs/architecture/GE-023-rolls.md`.
 - **GE-024:** спецификация общей библиотеки материалов кампании готова к согласованию. `docs/architecture/GE-024-shared-room-materials.md`.
-- **GE-025:** спецификация гибридного инвентаря (пространственная сетка + отдельная схема экипировки) готова к согласованию. `docs/architecture/GE-025-inventory-equipment.md`.
+- **GE-025:** утверждён списковый инвентарь и отдельная схема экипировки; пространственная сетка исключена. `docs/architecture/GE-025-inventory-equipment.md`.
 
-Реализация GE-022–GE-025 не начата: ранее пользователь явно установил gate — не начинать реализацию до согласования спецификаций. Общая последовательность GE-021 → GE-025 одобрена, но открытые решения внутри спецификаций требуют отдельного согласования.
+Реализация GE-022 начата после согласования открытых решений; GE-023–GE-025 следуют последовательно после завершения GE-022. Ручная приёмка всех блоков проводится единым циклом после GE-025.
 
 ## Зафиксированные архитектурные ограничения
 

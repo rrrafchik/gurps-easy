@@ -115,3 +115,54 @@ test("player sees base navigation without edit, archive, or invitation controls"
     assert.equal(root.querySelector(".home-actions").children.length, 2);
   } finally { globalThis.document = previousDocument; }
 });
+
+
+test("campaign room lists sessions and exposes management controls only with permission", async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: tagName => new FakeNode(tagName) };
+  try {
+    const root = new FakeNode("main");
+    const calls = [];
+    const render = createCampaignDetailRenderer({
+      root,
+      getRouter: () => ({ navigate() {} }),
+      campaignApi: {
+        get: async id => ({ id, title: "Кампания" }),
+        hasPermission: async (id, permission) => permission === "character.manage"
+      },
+      sessionApi: {
+        listCampaign: async id => { calls.push(["list", id]); return [{ id: "s1", title: "Сцена", status: "planned" }]; },
+        create: async (id, title) => { calls.push(["create", id, title]); return { id: "s2" }; },
+        transition: async (id, action) => { calls.push(["transition", id, action]); return { id, status: "active" }; }
+      }
+    });
+    await render("campaign-1");
+    assert.equal(root.querySelector(".campaign-room").querySelector("h2").textContent, "Игровая комната");
+    assert.equal(root.querySelector(".campaign-room").querySelector("h3").textContent, "Сцена");
+    assert.equal(root.querySelector(".campaign-room").querySelector("form") !== null, true);
+    assert.deepEqual(calls, [["list", "campaign-1"]]);
+  } finally { globalThis.document = previousDocument; }
+});
+
+test("player can view campaign sessions but receives no session management form", async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: tagName => new FakeNode(tagName) };
+  try {
+    const root = new FakeNode("main");
+    const render = createCampaignDetailRenderer({
+      root,
+      getRouter: () => ({ navigate() {} }),
+      campaignApi: {
+        get: async id => ({ id, title: "Кампания" }),
+        hasPermission: async () => false
+      },
+      sessionApi: {
+        listCampaign: async () => [{ id: "s1", title: "Сцена", status: "active" }]
+      }
+    });
+    await render("campaign-1");
+    assert.equal(root.querySelector(".campaign-room").querySelector("h3").textContent, "Сцена");
+    assert.equal(root.querySelector(".campaign-room").querySelector("form"), null);
+    assert.equal(root.querySelector(".campaign-room").querySelector("button"), null);
+  } finally { globalThis.document = previousDocument; }
+});

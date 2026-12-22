@@ -26,3 +26,20 @@ test("rejects malformed state envelope and values", () => {
     assert.throws(() => validateCharacterState(state), TypeError);
   }
 });
+
+
+test("only the character owner can edit current state", async () => {
+  const { canEditCharacterState } = await import("../src/state/character-state.mjs");
+  const character = { owner_id: "owner-1" };
+  assert.equal(canEditCharacterState(character, { id: "owner-1" }), true);
+  assert.equal(canEditCharacterState(character, { id: "gm-1" }), false);
+  assert.equal(canEditCharacterState(character, null), false);
+  assert.equal(canEditCharacterState(null, { id: "owner-1" }), false);
+});
+
+test("current HP and FP accept negative integers but reject blanks and fractions", async () => {
+  const { parseCurrentStateValues } = await import("../src/state/character-state.mjs");
+  assert.deepEqual(parseCurrentStateValues("-2", "7"), { currentHp: -2, currentFp: 7 });
+  assert.throws(() => parseCurrentStateValues("", "7"), /Укажите текущие значения/);
+  assert.throws(() => parseCurrentStateValues("7.5", "7"), /целыми числами/);
+});

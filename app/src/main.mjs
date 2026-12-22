@@ -4,6 +4,7 @@ import { createAuthApi } from "./api/auth-api.mjs";
 import { createProfileApi } from "./api/profile-api.mjs";
 import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
+import { createCharacterStateApi } from "./api/character-state-api.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 import { createCharacterEditorRenderer } from "./character/character-editor.mjs";
@@ -26,6 +27,7 @@ let session;
 let profileApi;
 let campaignApi;
 let characterApi;
+let characterStateApi;
 
 const routes = [
   { path: "/", name: "home" }, { path: "/login", name: "login" },
@@ -85,9 +87,10 @@ const authApi = (() => {
   profileApi = createProfileApi(http, session);
   campaignApi = createCampaignApi(http, session);
   characterApi = createCharacterApi(http, session);
+  characterStateApi = createCharacterStateApi(http, session);
   return api;
 })();
-const renderCharacterEditor = createCharacterEditorRenderer({ root, getRouter: () => router, session, campaignApi, characterApi });
+const renderCharacterEditor = createCharacterEditorRenderer({ root, getRouter: () => router, session, campaignApi, characterApi, characterStateApi });
 const renderCharacterList = createCharacterListRenderer({ root, session, campaignApi, characterApi });
 const renderJoin = createCampaignJoinRenderer({ root, getRouter: () => router, campaignApi });
 const renderHome = createCampaignHomeRenderer({ root, campaignApi });

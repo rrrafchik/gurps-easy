@@ -96,7 +96,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const maximum = Number.isInteger(character.data?.attributes?.[key === "hp" ? "st" : "ht"])
           ? character.data.attributes[key === "hp" ? "st" : "ht"]
           : null;
-        wrap.append(el("span", "", maximum === null ? label : `${label} · максимум ${maximum}`));
+        wrap.append(el("span", "", maximum === null ? label : `${label} · базовый максимум ${maximum}`));
         const row = el("div", "character-current-stat-controls");
         const decrease = el("button", "button button-secondary character-stat-step", "−");
         decrease.type = "button";

@@ -103,7 +103,7 @@
 | GE-022 | [GE-022-campaign-game-room.md](architecture/GE-022-campaign-game-room.md) | Спецификация подготовлена; одна постоянная комната кампании, внутри — сессии | Согласовать открытые вопросы и спецификацию; затем реализация |
 | GE-023 | [GE-023-rolls.md](architecture/GE-023-rolls.md) | Вертикальный срез physical/digital 3d6, GM requests, self attribute checks; точные success-roll pages и critical rules не подтверждены | Довести CI и затем общую ручную приёмку после GE-025 |
 | GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Базовая библиотека NPC/location/note + map metadata реализована; JS и DB CI PASS (run 51127928079) | Storage upload и map markers — отдельный scope после проверки self-hosted Storage |
-| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Аудит schema v2 завершён; реализация заблокирована противоречием grid/list и открытыми quantity/weight semantics | Согласовать представление инвентаря, quantity/unit weight и точный первый срез; затем реализация |
+| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Списковый инвентарь реализуется; quantity добавлено в schema/UI, тесты добавлены | Завершить CI, продолжить экипировку и вес с сохранением legacy совместимости |
 
 Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными. GE-024 базовый срез завершён с CI; GE-025 проаудирован, но не реализуется до устранения противоречий в требованиях.
 
@@ -553,3 +553,14 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Выявлено противоречие: одна часть GE-025 объявляет spatial grid исключённой, другая — утверждённой частью hybrid UX. Также не определена семантика quantity и unit weight; не согласованы slots, weapon/armor fields и GM write permissions.
 - Чтобы не закрепить неверную продуктовую модель и не ломать существующие карточки, GE-025 implementation не начата. Рекомендован безопасный первый срез: list CRUD, quantity + unit weight с согласованной семантикой, carried, existing encumbrance engine, optimistic version handling; без grid/slots/attachments.
 - Следующий шаг требует решения пользователя по конфликтующим UX и данным. Это обязательное согласование продукта, а не технический блокер.
+
+
+## 11. GE-025.1 — списковый инвентарь (2026-12-22)
+
+- Восстановлено ранее зафиксированное решение пользователя: spatial grid исключена, инвентарь списковый. Устаревшее противоречие в GE-025 спецификации исправлено.
+- В `app/src/character-data.mjs` добавлена валидация опционального `quantity`: целое 1–100000. Legacy entries без quantity остаются валидными и отображаются как 1.
+- В `app/src/character/character-editor.mjs` добавлены поле количества при создании/редактировании и отображение количества в списке предметов. Существующие ID и quick access refs сохраняются.
+- `weight` намеренно сохраняет текущую семантику общей массы всей записи. Не умножаем на quantity, чтобы не менять смысл старых карточек; unit weight требует отдельной миграции и решения.
+- Добавлен тест валидных и граничных quantity значений.
+- Коммиты реализации: `9affa6b`, `ad05418`, `8d79f96`; документация: `f507218`.
+- CI для итогового коммита ещё проверяется; ручной Chrome smoke отложен в общий цикл после GE-025 по решению пользователя.

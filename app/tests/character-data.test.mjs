@@ -140,3 +140,35 @@ test("validates equipment quantity as a positive bounded integer", () => {
     assert.throws(() => validateCharacterData(invalid), /количество должно быть целым числом/);
   }
 });
+
+
+test("validates structured weapon and armor details only on matching item kinds", () => {
+  const weapon = emptyCharacterData();
+  weapon.equipment.push({
+    id: "weapon-1", name: "Меч", notes: "", kind: "weapon", equipped: true,
+    weapon: { damage: "1d+2 cut", reach: "1", parry: "0", requiredST: "10" }
+  });
+  assert.equal(validateCharacterData(weapon), weapon);
+
+  const armor = emptyCharacterData();
+  armor.equipment.push({
+    id: "armor-1", name: "Кожаная куртка", notes: "", kind: "armor",
+    armor: { dr: "2", locations: "torso, arms" }
+  });
+  assert.equal(validateCharacterData(armor), armor);
+});
+
+test("rejects malformed or mismatched weapon and armor metadata", () => {
+  const cases = [
+    [{ id: "x", name: "Меч", notes: "", kind: "item", weapon: { damage: "1d" } }, /данные оружия допустимы только для оружия/],
+    [{ id: "x", name: "Броня", notes: "", kind: "weapon", armor: { dr: "2" } }, /данные брони допустимы только для брони/],
+    [{ id: "x", name: "Меч", notes: "", kind: "weapon", weapon: { damage: 2 } }, /поле damage должно быть текстом/],
+    [{ id: "x", name: "Броня", notes: "", kind: "armor", armor: { dr: "2", locations: "x".repeat(501) } }, /поле locations должно быть текстом/],
+    [{ id: "x", name: "Меч", notes: "", kind: "weapon", equipped: "yes" }, /признак экипировки должен быть логическим/]
+  ];
+  for (const [entry, pattern] of cases) {
+    const data = emptyCharacterData();
+    data.equipment.push(entry);
+    assert.throws(() => validateCharacterData(data), pattern);
+  }
+});

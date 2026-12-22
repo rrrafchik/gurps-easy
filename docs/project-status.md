@@ -19,7 +19,7 @@
 | Frontend foundation | `tested` | GE-015.2: 14/14 unit tests и 3 syntax checks; GE-015.3: 30/30 unit tests и 4 syntax checks PASS | Не повторять без изменений |
 | Auth/session/profile UI | `partially_tested` | Пользователь подтвердил регистрацию, вход и редактирование профиля; GE-020 закрыта 2026-12-20: обычный клик Mailpit, PKCE callback, смена пароля и повторный вход успешны; multi-tab logout не реализован | Продолжать по дорожной карте; отдельно планировать multi-tab logout |
 | Campaign/member/invitation API and UI | `tested` | GE-015.4: пользователь подтвердил создание кампании/приглашения, вступление второго аккаунта и доступ к разделам. GE-015.5: unit tests покрывают owner/GM/player permission UI matrix; пользователь подтвердил успешную ручную проверку интерфейса и доступных действий под аккаунтами Owner, GM и Player в Chrome. | При изменениях прав повторять role smoke; отдельно проверять серверные негативные RPC-сценарии |
-| Персонажи | `implemented_pending_manual_qa` | GE-021: HP/FP panel, GM group overview, owner-only writes, server-filtered RPC, JS/SQL tests; CI PASS. Manual role matrix deferred until GE-025 | Общая ручная приёмка после GE-025 |
+| Персонажи | `implemented_pending_manual_qa` | GE-021 HP/FP, GM overview, owner-only writes, server-filtered RPC; JS/SQL CI PASS. Подготовлен единый ручной план GE-021–025 в `docs/testing/GE-021-025-manual-acceptance.md` | Выполнить ручную приёмку по плану на локальном Supabase и в Chrome |
 | GURPS 4e rules engine | `tested` | GE-017.1–017.3 реализованы и проверены в согласованном объёме. Пользователь подтвердил надёжность русского Basic Set Fourth Edition; страницы 14–17 визуально сверены, расхождений с реализацией нет. Официальные `GURPS Update` pp. 2–3 и publisher-hosted `GURPS Lite` 4e pp. 5–6, 22 дополнительно подтверждают формулы, Damage ST 1–20 и encumbrance. Это пользовательская гарантия источника, не независимая библиографическая аутентификация перевода. Покрыты все строки damage ST 40–100 и промежутки. Целевой набор 17/17, JS 132/132; CI #223 / run 50829005769 PASS для `64389f459443e5e947d321803883d3d4a9a78939`. | GE-017 закрыта для реализованного объёма; новые механики требуют отдельного задания и проверки |
 | Storage / Realtime / Edge Functions | `not_started` | Отключены в локальном config | Только при появлении требований |
 | CI | `tested` | GitHub Actions run 50640127020 для `33b991c9d6a399b1d7d3c3c8f35d9403e35ad3d9` завершён успешно: JavaScript и database jobs, включая миграции и SQL regression suite. Браузерные тесты и полноценный runtime Supabase Auth/PostgREST пока не входят в CI | Добавлять runtime coverage только по мере согласованной необходимости |
@@ -34,7 +34,7 @@
 - **GE-024:** базовый срез общей библиотеки NPC/location/note и map metadata реализован: migration 0025, server-side GM/player field projections, CRUD/visibility/archive RPC, экран материалов и SQL privacy regression. Storage upload, map image viewer/markers и связанные материалы отложены до отдельной проверки Supabase Storage/self-hosting. Финальный GitHub Actions run 51127928079: JavaScript и database jobs PASS. `docs/architecture/GE-024-campaign-materials.md`.
 - **GE-025:** согласованный безопасный объём реализован: списковый инвентарь, quantity, carried, поиск/фильтры/сортировка/сводка, типизированные текстовые поля weapon/armor, отметка equipped, клиентская и SQL-валидация (migration 0026). Legacy schema v2 остаётся совместимой; масса сохраняет семантику общей массы записи. CI run 51142857805: JavaScript и database PASS. Автоматические слоты, совместимость и расчёт DR/боевых параметров не включены без проверки первоисточника; это отдельный будущий объём, а не скрыто реализованное правило. Ручная приёмка всех GE-021–025 отложена до общего цикла. `docs/architecture/GE-025-inventory-equipment.md`.
 
-GE-022–GE-024 реализованы в зафиксированном объёме; GE-024 базовый срез подтверждён CI. GE-025 завершён в согласованном безопасном объёме и CI-проверен. Ручная приёмка GE-021–025 проводится единым циклом. Ручная приёмка всех блоков проводится единым циклом после GE-025.
+GE-022–GE-024 реализованы в зафиксированном объёме; GE-024 базовый срез подтверждён CI. GE-025 завершён в согласованном безопасном объёме и CI-проверен. Ручная приёмка GE-021–025 проводится единым циклом. Ручная приёмка GE-021–GE-025 не считается завершённой до выполнения `docs/testing/GE-021-025-manual-acceptance.md`.
 
 ## Зафиксированные архитектурные ограничения
 
@@ -49,8 +49,8 @@ GE-022–GE-024 реализованы в зафиксированном объ�
 ## Очередь работ
 
 1. Согласовать открытые вопросы в спецификациях GE-021–GE-025.
-2. Завершить GE-021 и повторить отложенные ручные Owner/GM/Player проверки.
-3. Провести единый ручной цикл GE-021–GE-025; дальнейшие слоты/автоматические GURPS-эффекты оформлять отдельным согласованным блоком после проверки источников.
+2. Провести единый ручной цикл GE-021–GE-025 по `docs/testing/GE-021-025-manual-acceptance.md`; зафиксировать результаты и исправить найденные дефекты.
+3. Дальнейшие слоты/автоматические GURPS-эффекты оформлять отдельным согласованным блоком после проверки источников.
 4. Self-hosting, backup/restore и production hardening — отдельными задачами.
 
 ## Что пока не подтверждено

@@ -528,5 +528,8 @@ GE-019.3 пока не закрывать: остаются локальная �
 - JS rules helper covers modifier assembly and ordinary success comparison. It intentionally does not implement critical success/failure or automatic success/failure.
 - Exact Basic Set source/page for Success Rolls not yet checked. Existing user confirmation pp. 14–17 applies to GE-017 character arithmetic only, not automatically to success rolls.
 - Current skills schema is free-text/notes; therefore GM supplies base target for skill/attack requests. Player self-initiation currently supports ST/DX/IQ/HT only; structured skill levels and self-service skill/attack checks remain follow-up scope.
-- SQL regression file supabase/tests/12_roll_requests.sql covers idempotency, physical bounds, digital server result, private field filtering, own-character attribute checks, and stranger denial. CI is being iterated; do not mark GE-023 closed until both jobs pass.
+- SQL regression file supabase/tests/12_roll_requests.sql covers idempotency, physical bounds, digital server result, private field filtering, own-character attribute checks, and stranger denial. GitHub Actions run 51125146892 passed both JavaScript and database jobs.
 - Manual Chrome/role checks remain deferred until after GE-025 per user decision.
+
+
+GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e206a767f892c4fb6463db519f701dd3289ee0`; JavaScript and database jobs PASS. Manual browser/role verification remains deferred until after GE-025.

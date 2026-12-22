@@ -28,7 +28,7 @@
 
 ## Активная разработка и согласованная очередь
 
-- **GE-021:** первый срез HP/FP реализован и локально подтверждён пользователем; остаются максимум HP/FP, GM group overview и отложенные role regressions. Спецификация: `docs/architecture/GE-021-character-current-state.md`.
+- **GE-021:** реализация HP/FP и GM group overview опубликована; owner-only writes, server-filtered overview RPC, API tests и SQL regression покрыты. Базовые максимумы берутся из ST/HT; купленные дополнительные уровни HP/FP пока не моделируются. Ручная приёмка и role regressions отложены до общего тестирования после GE-025. Спецификация: `docs/architecture/GE-021-character-current-state.md`.
 - **GE-022:** спецификация постоянной комнаты кампании готова к согласованию; пользователь выбрал single room на кампанию. `docs/architecture/GE-022-campaign-room.md`.
 - **GE-023:** спецификация бросков готова к согласованию; физические и электронные броски утверждены. `docs/architecture/GE-023-rolls.md`.
 - **GE-024:** спецификация общей библиотеки материалов кампании готова к согласованию. `docs/architecture/GE-024-shared-room-materials.md`.

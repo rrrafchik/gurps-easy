@@ -97,6 +97,11 @@ export function validateCharacterData(data) {
       if (typeof item.notes !== "string" || item.notes.length > 2000) {
         throw new TypeError(`Элемент ${section} №${index + 1}: заметки должны быть текстом до 2000 символов.`);
       }
+      if (section === "equipment" && item.quantity !== undefined) {
+        if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100000) {
+          throw new TypeError(`Предмет снаряжения №${index + 1}: количество должно быть целым числом от 1 до 100000.`);
+        }
+      }
       if (section === "equipment" && item.weight !== undefined) {
         if (typeof item.weight !== "number" || !Number.isFinite(item.weight) || item.weight < 0) {
           throw new TypeError(`Предмет снаряжения №${index + 1}: масса должна быть неотрицательным числом в фунтах.`);

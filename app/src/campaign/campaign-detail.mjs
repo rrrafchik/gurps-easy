@@ -1,4 +1,5 @@
 import { button, card, el, errorText, field, link, notice } from "../core/dom.mjs";
+import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
 
 export function createCampaignDetailRenderer({ root, getRouter, campaignApi, sessionApi }) {
   return async function renderCampaignDetail(id) {
@@ -12,10 +13,8 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
       }
       panel.querySelector("h1").textContent = campaign.title;
       panel.querySelector(".lead").textContent = campaign.summary || campaign.description || "Игровое пространство GURPS Easy.";
-      const links = el("div", "home-actions");
-      links.append(link(`/campaigns/${id}/members`, "Участники", "campaign-section-link"));
-      links.append(link(`/campaigns/${id}/characters`, "Персонажи", "campaign-section-link"));
-      panel.append(links);
+      const roomNavigation = createCampaignRoomNavigation(id, "overview");
+      panel.append(roomNavigation);
 
       let canEdit = false;
       let canArchive = false;
@@ -28,7 +27,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           campaignApi.hasPermission(id, "invitation.view"),
           campaignApi.hasPermission(id, "character.manage")
         ]);
-        if (canViewInvitations) links.append(link(`/campaigns/${id}/invitations`, "Приглашения"));
+        if (canViewInvitations) roomNavigation.append(link(`/campaigns/${id}/invitations`, "Приглашения", "campaign-room-nav-link"));
       } catch (error) {
         notice(panel, `Не удалось загрузить дополнительные действия кампании. Основная навигация доступна. ${errorText(error)}`, "error");
       }

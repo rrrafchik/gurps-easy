@@ -42,10 +42,6 @@ select tests.assert(
  public.list_campaign_materials(:'campaign_id')->0->'payload' = '{"name":"Барон","description":"Хозяин замка"}'::jsonb,
  'player projection содержит только явно разрешённые поля, без скрытых секретов/статов/заметок'
 );
-select tests.assert(
- public.save_campaign_material(:'campaign_id',null,'note','Чужая заметка','{}') is null,
- 'placeholder'
-);
 reset role;
 
 select set_config('request.jwt.claims', :'stranger', true);

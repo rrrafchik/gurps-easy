@@ -35,3 +35,24 @@ test("reports invalid transition state", async () => {
   http.post = async () => null;
   await assert.rejects(api.transition("s1", "start"), error => error.code === "SESSION_STATE_CONFLICT");
 });
+
+
+test("lists campaign sessions through the room RPC", async () => {
+  const { api, calls, http } = makeApi();
+  http.post = async (...args) => {
+    calls.push(args);
+    return [{ id: "s1", campaign_id: "c1", title: "Сцена", status: "planned" }];
+  };
+  const rows = await api.listCampaign("c1");
+  assert.equal(calls[0][0], "/rest/v1/rpc/list_campaign_game_sessions");
+  assert.deepEqual(calls[0][1], { p_campaign_id: "c1" });
+  assert.equal(rows[0].campaignId, "c1");
+  assert.equal(rows[0].status, "planned");
+  await assert.rejects(api.listCampaign(""), TypeError);
+});
+
+test("normalizes an empty campaign session list", async () => {
+  const { api, http } = makeApi();
+  http.post = async () => null;
+  assert.deepEqual(await api.listCampaign("c1"), []);
+});

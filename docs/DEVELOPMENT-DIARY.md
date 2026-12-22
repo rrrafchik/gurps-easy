@@ -542,4 +542,4 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - API methods and /campaigns/:id/materials UI added. Room navigation includes active Materials section. NPC/location/note/map metadata types are supported.
 - SQL regression 13_campaign_materials.sql tests direct table access denial, GM view, player field filtering, hidden material, prohibited GM-only field publication, outsider denial, and archive revocation.
 - Supabase Storage remains disabled in local config. Image upload/viewer and map markers are explicitly not implemented until local Storage policies, MIME/size limits and backup/restore are verified. No foreign storage/CDN introduced.
-- CI status must be updated only after the final commit's JavaScript and database jobs both pass. Manual Chrome role matrix remains deferred until after GE-025.
+- GitHub Actions run 51127567414 passed both JavaScript and database jobs. Manual Chrome role matrix remains deferred until after GE-025.

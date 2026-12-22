@@ -49,6 +49,30 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               const statusLabel = ({ planned: "Запланирована", active: "Идёт", ended: "Завершена" })[gameSession.status] || gameSession.status;
               row.append(el("h3", "", gameSession.title), el("span", "campaign-status", statusLabel));
               if (gameSession.status === "active") row.append(el("p", "lead", "Текущая активная сессия кампании."));
+              const journal = el("details", "room-session-journal");
+              const journalSummary = el("summary", "", "Журнал сессии");
+              const journalList = el("div", "room-session-journal-list");
+              journal.append(journalSummary, journalList);
+              journalSummary.addEventListener("click", async () => {
+                if (journal.dataset.loaded === "true" || journal.dataset.loading === "true") return;
+                journal.dataset.loading = "true";
+                journalList.replaceChildren(el("p", "loading-state", "Загружаем журнал…"));
+                try {
+                  const events = await sessionApi.listEvents(gameSession.id);
+                  journalList.replaceChildren();
+                  if (!events.length) journalList.append(el("p", "lead", "Событий пока нет."));
+                  for (const event of events) {
+                    const entry = el("article", "room-journal-entry");
+                    const date = event.created_at ? new Date(event.created_at).toLocaleString("ru-RU") : "Время неизвестно";
+                    entry.append(el("strong", "", event.event_type), el("time", "", date));
+                    journalList.append(entry);
+                  }
+                  journal.dataset.loaded = "true";
+                } catch (error) {
+                  journalList.replaceChildren(el("p", "notice-error", errorText(error)));
+                } finally { journal.dataset.loading = "false"; }
+              });
+              row.append(journal);
               if (canManageSessions && gameSession.status === "planned") {
                 const start = el("button", "button button-primary", "Начать сессию");
                 start.type = "button";

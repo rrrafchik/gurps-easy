@@ -1,6 +1,6 @@
 import { button, el, errorText, field, notice, selectField } from "../core/dom.mjs";
 
-export function createSessionRollPanel({ sessionId, sessionApi, characterApi, canManage }) {
+export function createSessionRollPanel({ campaignId, sessionId, sessionApi, characterApi, canManage }) {
   const panel = el("section", "feature-card session-roll-panel");
   panel.append(el("h3", "", "Броски"));
   panel.append(el("p", "lead", "Физические и электронные 3d6. Игрок видит цель и результат; оценка остаётся у GM."));
@@ -72,8 +72,6 @@ export function createSessionRollPanel({ sessionId, sessionApi, characterApi, ca
     const create = button("Запросить бросок");
     form.append(create);
     panel.append(form);
-    characterApi.listCampaignCharacters?.(sessionId);
-    characterApi.list?.(null);
     form.addEventListener("submit", async event => {
       event.preventDefault();
       create.disabled = true;
@@ -89,8 +87,7 @@ export function createSessionRollPanel({ sessionId, sessionApi, characterApi, ca
       } catch (error) { notice(panel, errorText(error), "error"); }
       finally { create.disabled = false; }
     });
-    characterApi.listCampaignCharacters?.(sessionId).catch(() => {});
-    characterApi.list?.(sessionId).then(characters => {
+    characterApi.list(campaignId).then(characters => {
       characterSelect.replaceChildren();
       for (const character of characters) {
         const option = el("option", "", character.name);

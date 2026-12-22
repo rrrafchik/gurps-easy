@@ -102,10 +102,10 @@
 | GE-021 | [GE-021-character-current-state.md](architecture/GE-021-character-current-state.md) | Первый UI-срез HP/FP реализован и проверен пользователем; обзор группы и регрессии запланированы | Завершить GE-021.2 GM overview и GE-021.3 regression; повторить Owner/GM/Player |
 | GE-022 | [GE-022-campaign-game-room.md](architecture/GE-022-campaign-game-room.md) | Спецификация подготовлена; одна постоянная комната кампании, внутри — сессии | Согласовать открытые вопросы и спецификацию; затем реализация |
 | GE-023 | [GE-023-rolls.md](architecture/GE-023-rolls.md) | Вертикальный срез physical/digital 3d6, GM requests, self attribute checks; точные success-roll pages и critical rules не подтверждены | Довести CI и затем общую ручную приёмку после GE-025 |
-| GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Спецификация подготовлена; общая библиотека кампании | Согласовать storage, поля и приватность; затем реализация |
-| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Спецификация подготовлена; hybrid inventory grid + equipment diagram | Аудит schema v2, источников GURPS и открытых вопросов; затем реализация |
+| GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Базовая библиотека NPC/location/note + map metadata реализована; JS и DB CI PASS (run 51127928079) | Storage upload и map markers — отдельный scope после проверки self-hosted Storage |
+| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Аудит schema v2 завершён; реализация заблокирована противоречием grid/list и открытыми quantity/weight semantics | Согласовать представление инвентаря, quantity/unit weight и точный первый срез; затем реализация |
 
-Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными.
+Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными. GE-024 базовый срез завершён с CI; GE-025 проаудирован, но не реализуется до устранения противоречий в требованиях.
 
 ## 7. Текущий рабочий принцип
 
@@ -543,3 +543,13 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - SQL regression 13_campaign_materials.sql tests direct table access denial, GM view, player field filtering, hidden material, prohibited GM-only field publication, outsider denial, and archive revocation.
 - Supabase Storage remains disabled in local config. Image upload/viewer and map markers are explicitly not implemented until local Storage policies, MIME/size limits and backup/restore are verified. No foreign storage/CDN introduced.
 - GitHub Actions run 51127567414 passed both JavaScript and database jobs. Manual Chrome role matrix remains deferred until after GE-025.
+
+
+## 10. Продолжение GE-024 → GE-025 (2026-12-22)
+
+- GE-024: базовая библиотека материалов реализована; migration 0025, server-side visibility projections, CRUD/visibility/archive RPC, UI, SQL privacy regression. Финальный CI run 51127928079: JavaScript PASS, database PASS. Подробный журнал — docs/architecture/GE-024-campaign-materials.md.
+- После завершения GE-024 выполнен аудит GE-025 до реализации: schema v2, normalizer/validator, v1→v2 migration и quick-access ID refs проверены непосредственно в коде.
+- Подтверждено, что типизированный инвентарь уже существует в JSON schema v2; новая таблица для первого среза не требуется. Расчёты веса/нагрузки уже принадлежат GE-017 и должны переиспользоваться.
+- Выявлено противоречие: одна часть GE-025 объявляет spatial grid исключённой, другая — утверждённой частью hybrid UX. Также не определена семантика quantity и unit weight; не согласованы slots, weapon/armor fields и GM write permissions.
+- Чтобы не закрепить неверную продуктовую модель и не ломать существующие карточки, GE-025 implementation не начата. Рекомендован безопасный первый срез: list CRUD, quantity + unit weight с согласованной семантикой, carried, existing encumbrance engine, optimistic version handling; без grid/slots/attachments.
+- Следующий шаг требует решения пользователя по конфликтующим UX и данным. Это обязательное согласование продукта, а не технический блокер.

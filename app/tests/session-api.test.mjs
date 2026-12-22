@@ -56,3 +56,35 @@ test("normalizes an empty campaign session list", async () => {
   http.post = async () => null;
   assert.deepEqual(await api.listCampaign("c1"), []);
 });
+
+
+test("creates roll requests through the dedicated RPC with supplied idempotency key", async () => {
+  const { api, calls, http } = makeApi();
+  http.post = async (...args) => { calls.push(args); return { id: "r1", status: "pending" }; };
+  const result = await api.createRollRequest("s1", "c1", {
+    sourceType: "skill", sourceLabel: "Фехтование", baseTarget: 13,
+    publicModifier: -2, privateModifier: 1, idempotencyKey: "11111111-1111-4111-8111-111111111111"
+  });
+  assert.equal(result.id, "r1");
+  assert.equal(calls[0][0], "/rest/v1/rpc/create_roll_request");
+  assert.equal(calls[0][1].p_private_modifier, 1);
+});
+
+test("validates physical roll boundaries and sends digital rolls without client dice", async () => {
+  const { api, calls, http } = makeApi();
+  http.post = async (...args) => { calls.push(args); return { id: "r1", status: "submitted" }; };
+  await assert.rejects(api.submitRollRequest("r1", "c1", "physical", 2), RangeError);
+  await assert.rejects(api.submitRollRequest("r1", "c1", "physical", 19), RangeError);
+  await api.submitRollRequest("r1", "c1", "physical", 18);
+  await api.submitRollRequest("r2", "c1", "digital");
+  assert.equal(calls[0][1].p_physical_total, 18);
+  assert.equal(calls[1][1].p_physical_total, null);
+});
+
+test("lists role-filtered session rolls", async () => {
+  const { api, calls, http } = makeApi();
+  http.post = async (...args) => { calls.push(args); return [{ id: "r1", target: 12, rolled_total: 9 }]; };
+  const rows = await api.listSessionRolls("s1");
+  assert.equal(calls[0][0], "/rest/v1/rpc/list_session_rolls");
+  assert.equal(rows[0].target, 12);
+});

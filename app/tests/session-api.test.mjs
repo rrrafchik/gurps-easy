@@ -88,3 +88,15 @@ test("lists role-filtered session rolls", async () => {
   assert.equal(calls[0][0], "/rest/v1/rpc/list_session_rolls");
   assert.equal(rows[0].target, 12);
 });
+
+
+test("creates self-initiated attribute checks through the server-derived target RPC", async () => {
+  const { api, calls, http } = makeApi();
+  http.post = async (...args) => { calls.push(args); return { id: "r-self", status: "pending" }; };
+  const result = await api.createSelfAttributeRoll("s1", "c1", "dx", -2, "11111111-1111-4111-8111-111111111111");
+  assert.equal(result.id, "r-self");
+  assert.equal(calls[0][0], "/rest/v1/rpc/create_self_attribute_roll");
+  assert.equal(calls[0][1].p_attribute, "dx");
+  await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "skill", 0), TypeError);
+  await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "st", 31), RangeError);
+});

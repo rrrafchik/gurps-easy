@@ -27,3 +27,24 @@ test("updates state with optimistic version and reports conflicts", async () => 
   http.post = async () => null;
   await assert.rejects(api.update("c1", state, 1), error => error.code === "CHARACTER_STATE_VERSION_CONFLICT");
 });
+
+
+test("lists campaign HP/FP only through the dedicated overview RPC", async () => {
+  const { api, calls, http } = makeApi();
+  http.post = async (...args) => {
+    calls.push(args);
+    return [{ character_id: "c1", character_name: "Hero", current_hp: 8, maximum_hp: 12, current_fp: 5, maximum_fp: 10 }];
+  };
+  const rows = await api.listCampaign("campaign-1");
+  assert.equal(calls[0][0], "/rest/v1/rpc/list_campaign_character_states");
+  assert.deepEqual(calls[0][1], { p_campaign_id: "campaign-1" });
+  assert.equal(rows[0].current_hp, 8);
+  assert.equal(rows[0].maximum_fp, 10);
+  await assert.rejects(api.listCampaign(""), TypeError);
+});
+
+test("normalizes an empty campaign overview response", async () => {
+  const { api, http } = makeApi();
+  http.post = async () => null;
+  assert.deepEqual(await api.listCampaign("campaign-1"), []);
+});

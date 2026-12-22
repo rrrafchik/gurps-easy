@@ -27,7 +27,7 @@ test("future room sections are visibly disabled and not dead links", () => {
   try {
     const nav = createCampaignRoomNavigation("campaign-42");
     const pending = nav.children.filter(node => node.attributes["aria-disabled"] === "true");
-    assert.deepEqual(pending.map(node => node.textContent), ["Броски", "Материалы", "Журнал"]);
+    assert.deepEqual(pending.map(node => node.textContent), ["Броски", "Материалы"]);
     assert.ok(pending.every(node => !("href" in node)));
   } finally { globalThis.document = previousDocument; }
 });

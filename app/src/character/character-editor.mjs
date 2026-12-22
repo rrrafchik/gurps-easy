@@ -168,7 +168,6 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           if (event.key === "Enter") {
             event.preventDefault();
             control.input.blur();
-            commitInput();
           }
         });
         control.decrease.addEventListener("click", () => {

@@ -61,7 +61,7 @@ select tests.assert(
  'оба способа броска доступны в одном журнале запросов'
 );
 select tests.assert(
- (public.list_session_rolls(:'roll_session_id')->0->'dice') is null,
+ (public.list_session_rolls(:'roll_session_id')->0->'dice') = 'null'::jsonb,
  'игрок не получает серверные грани электронного броска'
 );
 reset role;

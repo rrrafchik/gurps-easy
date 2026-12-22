@@ -97,6 +97,29 @@ export function validateCharacterData(data) {
       if (typeof item.notes !== "string" || item.notes.length > 2000) {
         throw new TypeError(`Элемент ${section} №${index + 1}: заметки должны быть текстом до 2000 символов.`);
       }
+      if (section === "equipment" && item.equipped !== undefined && typeof item.equipped !== "boolean") {
+        throw new TypeError(`Предмет снаряжения №${index + 1}: признак экипировки должен быть логическим.`);
+      }
+      if (section === "equipment" && item.weapon !== undefined) {
+        if (item.kind !== "weapon" || !isPlainObject(item.weapon)) {
+          throw new TypeError(`Предмет снаряжения №${index + 1}: данные оружия допустимы только для оружия.`);
+        }
+        for (const key of ["damage", "reach", "parry", "accuracy", "range", "rateOfFire", "shots", "bulk", "requiredST"]) {
+          if (item.weapon[key] !== undefined && (typeof item.weapon[key] !== "string" || item.weapon[key].length > 100)) {
+            throw new TypeError(`Оружие №${index + 1}: поле ${key} должно быть текстом до 100 символов.`);
+          }
+        }
+      }
+      if (section === "equipment" && item.armor !== undefined) {
+        if (item.kind !== "armor" || !isPlainObject(item.armor)) {
+          throw new TypeError(`Предмет снаряжения №${index + 1}: данные брони допустимы только для брони.`);
+        }
+        for (const key of ["dr", "locations", "notes"]) {
+          if (item.armor[key] !== undefined && (typeof item.armor[key] !== "string" || item.armor[key].length > 500)) {
+            throw new TypeError(`Броня №${index + 1}: поле ${key} должно быть текстом до 500 символов.`);
+          }
+        }
+      }
       if (section === "equipment" && item.quantity !== undefined) {
         if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100000) {
           throw new TypeError(`Предмет снаряжения №${index + 1}: количество должно быть целым числом от 1 до 100000.`);

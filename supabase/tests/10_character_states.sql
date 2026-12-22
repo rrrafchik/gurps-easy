@@ -62,6 +62,18 @@ select tests.assert(
 );
 reset role;
 
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select tests.assert(
+  (select count(*) from public.list_campaign_character_states(:'campaign_id')) = 1,
+  'GM with character.manage can view the campaign HP/FP overview'
+);
+select tests.assert(
+  public.update_character_state(:'state_character_id', 2, 5, 2, '{}', '[]') is null,
+  'GM cannot edit another owner character current HP/FP'
+);
+reset role;
+
 select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 update public.characters

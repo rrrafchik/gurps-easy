@@ -251,3 +251,22 @@ a.campaign-room-nav-link:focus-visible {
   .session-roll-physical { display: grid; grid-template-columns: 1fr; }
   .session-roll-physical .button { width: 100%; }
 }
+
+/* GE-024 shared campaign materials */
+.campaign-material-list,.material-editor { margin-top: 20px; }
+.material-card { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.material-card h3 { margin: 0; }
+.material-field { grid-column: 1 / -1; min-width: 0; }
+.material-field p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.material-visibility { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.material-visibility summary { cursor: pointer; color: var(--color-accent-strong); }
+.material-toggle { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.material-toggle input { width: 18px; height: 18px; }
+.material-visibility .button { margin-top: 10px; }
+.material-payload-fields { display: grid; gap: 4px; }
+.material-editor { padding: 18px; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.material-editor .button { margin-right: 8px; }
+@media (max-width: 640px) {
+ .material-card { grid-template-columns: 1fr; }
+ .material-editor .button { width: 100%; margin: 8px 0 0; }
+}

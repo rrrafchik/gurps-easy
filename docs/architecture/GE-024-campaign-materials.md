@@ -1,6 +1,6 @@
 # GE-024 — Общая библиотека материалов кампании
 
-**Статус:** реализован базовый срез общей библиотеки NPC/локаций/заметок и метаданных карт; JavaScript CI PASS, database CI ожидается. Загрузка файлов/просмотр изображения карты отложены: Supabase Storage сейчас отключён в local config и его self-hosted policies/backup ещё не проверены.  
+**Статус:** реализован базовый срез общей библиотеки NPC/локаций/заметок и метаданных карт; JavaScript и database CI PASS (run 51127567414). Загрузка файлов/просмотр изображения карты отложены: Supabase Storage сейчас отключён в local config и его self-hosted policies/backup ещё не проверены.  
 **Утверждено:** shared library на уровне кампании; один объект с GM/player projections; общая видимость материала и видимость отдельных полей; новые поля закрыты по умолчанию; скрытый материал недоступен и в UI, и в API; материалы открываются игроками по желанию, без принудительной презентации.
 
 ## 1. Назначение и типы
@@ -59,3 +59,6 @@ Typed tables vs JSONB; какие поля можно раскрывать ти�
 - Карта пока представлена метаданными, а не загружаемым изображением. В supabase/config.toml Storage отключён. Не включать его без проверки локального Supabase Storage, bucket policies, лимитов MIME/размера и backup/restore. Поле storage_path не даёт клиенту права загружать файл.
 - Маркеры, интерактивная карта, связи NPC↔локации и media reuse/cleanup не реализованы.
 - Полная ручная Chrome role matrix остаётся в общем цикле после GE-025.
+
+
+**CI evidence:** GitHub Actions run `51127567414` completed successfully; JavaScript and database jobs both PASS on commit `f3f0e0fe30dcf65a964c32d6891956e7664f04de`.

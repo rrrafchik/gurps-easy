@@ -4,6 +4,10 @@ import { calculateAttributePointCost, calculateSecondaryCharacteristics, calcula
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 
+export function getCharacterEditorReturnPath(campaignId) {
+  return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}` : "/";
+}
+
 export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi }) {
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики"], ["skills", "Навыки"],
@@ -13,8 +17,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
     const creating = !characterId;
     const panel = card(creating ? "Новый персонаж" : "Лист персонажа", "Вкладочный редактор персонажа GURPS 4e.");
-    panel.append(link(creating ? `/campaigns/${campaignId}/characters` : "/",
-      creating ? "← К персонажам" : "← Назад"));
+    const backLink = link(getCharacterEditorReturnPath(campaignId), "← К кампании");
+    panel.append(backLink);
     panel.append(el("p", "loading-state", "Подготавливаем лист…"));
     root.replaceChildren(panel);
     const user = session.getUser();
@@ -35,6 +39,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         canEdit = character.owner_id === user.id
           || await campaignApi.hasPermission(campaignId, "character.manage");
       }
+      backLink.href = `#${getCharacterEditorReturnPath(campaignId)}`;
     } catch (error) {
       panel.querySelector(".loading-state").textContent = errorText(error);
       return;

@@ -533,3 +533,13 @@ GE-019.3 пока не закрывать: остаются локальная �
 
 
 GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e206a767f892c4fb6463db519f701dd3289ee0`; JavaScript and database jobs PASS. Manual browser/role verification remains deferred until after GE-025.
+
+
+## GE-024 — shared campaign materials (2026-12-22)
+
+- Migration 0025: campaign_materials, type/payload validation, default-hidden player visibility, visible_fields allowlist, archive timestamp and campaign index. Direct anon/authenticated table access revoked.
+- RPC: list_campaign_materials (GM full projection; player receives only published objects and selected keys), save_campaign_material, set_campaign_material_visibility, archive_campaign_material. All write RPCs require character.manage; read requires campaign membership.
+- API methods and /campaigns/:id/materials UI added. Room navigation includes active Materials section. NPC/location/note/map metadata types are supported.
+- SQL regression 13_campaign_materials.sql tests direct table access denial, GM view, player field filtering, hidden material, prohibited GM-only field publication, outsider denial, and archive revocation.
+- Supabase Storage remains disabled in local config. Image upload/viewer and map markers are explicitly not implemented until local Storage policies, MIME/size limits and backup/restore are verified. No foreign storage/CDN introduced.
+- CI status must be updated only after the final commit's JavaScript and database jobs both pass. Manual Chrome role matrix remains deferred until after GE-025.

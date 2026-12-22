@@ -30,5 +30,21 @@ select tests.assert_raises(
   '23514', 'v2 rejects duplicate quick access references'
 );
 
+
+select tests.assert_raises(
+  $sql$insert into public.characters (campaign_id, owner_id, name, data) values ((select id from public.campaigns where owner_id = '11111111-1111-1111-1111-111111111111' order by created_at desc limit 1), '11111111-1111-1111-1111-111111111111', 'Weapon metadata on item', '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[{"id":"e1","name":"Torch","kind":"item","notes":"","weapon":{"damage":"1d"}}],"combat":{"quick_access":{"skills":[],"weapons":[]}},"notes":""}'::jsonb)$sql$,
+  '23514', 'database rejects weapon metadata on non-weapon entries'
+);
+
+select tests.assert_raises(
+  $sql$insert into public.characters (campaign_id, owner_id, name, data) values ((select id from public.campaigns where owner_id = '11111111-1111-1111-1111-111111111111' order by created_at desc limit 1), '11111111-1111-1111-1111-111111111111', 'Malformed weapon metadata', '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[{"id":"e1","name":"Sword","kind":"weapon","notes":"","weapon":{"damage":42}}],"combat":{"quick_access":{"skills":[],"weapons":[]}},"notes":""}'::jsonb)$sql$,
+  '23514', 'database rejects non-text weapon detail values'
+);
+
+select tests.assert_raises(
+  $sql$insert into public.characters (campaign_id, owner_id, name, data) values ((select id from public.campaigns where owner_id = '11111111-1111-1111-1111-111111111111' order by created_at desc limit 1), '11111111-1111-1111-1111-111111111111', 'Armor metadata on weapon', '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[{"id":"e1","name":"Sword","kind":"weapon","notes":"","armor":{"dr":"2"}}],"combat":{"quick_access":{"skills":[],"weapons":[]}},"notes":""}'::jsonb)$sql$,
+  '23514', 'database rejects armor metadata on non-armor entries'
+);
+
 rollback;
 

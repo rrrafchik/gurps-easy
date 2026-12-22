@@ -25,3 +25,19 @@ export function validateCharacterState(state) {
     conditions: structuredClone(state.conditions)
   });
 }
+
+export function canEditCharacterState(character, user) {
+  return Boolean(character?.owner_id && user?.id && character.owner_id === user.id);
+}
+
+export function parseCurrentStateValues(hpValue, fpValue) {
+  if (String(hpValue).trim() === "" || String(fpValue).trim() === "") {
+    throw new TypeError("Укажите текущие значения HP и FP.");
+  }
+  const currentHp = Number(hpValue);
+  const currentFp = Number(fpValue);
+  if (!Number.isInteger(currentHp) || !Number.isInteger(currentFp)) {
+    throw new TypeError("HP и FP должны быть целыми числами.");
+  }
+  return Object.freeze({ currentHp, currentFp });
+}

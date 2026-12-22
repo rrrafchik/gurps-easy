@@ -39,8 +39,8 @@ test("campaign detail shows base links and permission-gated invitation link", as
     assert.equal(root.querySelector("h1").textContent, "Кампания");
     assert.equal(root.querySelector(".lead").textContent, "Кратко");
     assert.deepEqual(permissions, ["campaign.edit", "campaign.archive", "invitation.view", "character.manage"]);
-    assert.equal(root.querySelector(".home-actions").children.length, 3);
-    assert.equal(root.querySelector(".home-actions").children[2].textContent, "Приглашения");
+    assert.equal(root.querySelector(".campaign-room-nav").children.length, 7);
+    assert.equal(root.querySelector(".campaign-room-nav").children[3].textContent, "Приглашения");
   } finally { globalThis.document = previousDocument; }
 });
 
@@ -112,7 +112,7 @@ test("player sees base navigation without edit, archive, or invitation controls"
     await render("campaign-1");
     assert.equal(root.querySelector("form"), null);
     assert.equal(root.querySelector("button"), null);
-    assert.equal(root.querySelector(".home-actions").children.length, 2);
+    assert.equal(root.querySelector(".campaign-room-nav").children.length, 6);
   } finally { globalThis.document = previousDocument; }
 });
 

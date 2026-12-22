@@ -66,7 +66,7 @@ select tests.assert(
  'игрок не получает серверные грани электронного броска'
 );
 select (public.create_self_attribute_roll(:'roll_session_id', :'roll_character_id','dx',0,
- 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')->>'id')::uuid as self_request_id \\gset
+ 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')->>'id')::uuid as self_request_id \gset
 select tests.assert(
  (public.submit_roll_request(:'self_request_id', :'roll_character_id','digital',null)->>'status') = 'submitted',
  'игрок самостоятельно инициирует проверку характеристики своего персонажа'

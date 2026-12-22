@@ -161,7 +161,7 @@ test("player can view campaign sessions but receives no session management form"
       }
     });
     await render("campaign-1");
-    assert.equal(root.querySelector(".campaign-room").querySelector("h3").textContent, "Сцена");
+    assert.equal(root.querySelector(".room-session").querySelector("h3").textContent, "Сцена");
     assert.equal(root.querySelector(".campaign-room").querySelector("form"), null);
     assert.equal(root.querySelector(".campaign-room").querySelector("button"), null);
   } finally { globalThis.document = previousDocument; }

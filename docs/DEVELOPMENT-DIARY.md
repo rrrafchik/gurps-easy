@@ -101,7 +101,7 @@
 | GE-020 | [GE-020-password-recovery.md](architecture/GE-020-password-recovery.md) | Завершено 2026-12-20: обычный клик Mailpit, PKCE callback, смена пароля и повторный вход подтверждены | Закрыто |
 | GE-021 | [GE-021-character-current-state.md](architecture/GE-021-character-current-state.md) | Первый UI-срез HP/FP реализован и проверен пользователем; обзор группы и регрессии запланированы | Завершить GE-021.2 GM overview и GE-021.3 regression; повторить Owner/GM/Player |
 | GE-022 | [GE-022-campaign-game-room.md](architecture/GE-022-campaign-game-room.md) | Спецификация подготовлена; одна постоянная комната кампании, внутри — сессии | Согласовать открытые вопросы и спецификацию; затем реализация |
-| GE-023 | [GE-023-dice-and-checks.md](architecture/GE-023-dice-and-checks.md) | Спецификация подготовлена; physical + digital, GM назначает проверки | Сверить точные источники GURPS и согласовать серверную генерацию/видимость |
+| GE-023 | [GE-023-rolls.md](architecture/GE-023-rolls.md) | Вертикальный срез physical/digital 3d6, GM requests, self attribute checks; точные success-roll pages и critical rules не подтверждены | Довести CI и затем общую ручную приёмку после GE-025 |
 | GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Спецификация подготовлена; общая библиотека кампании | Согласовать storage, поля и приватность; затем реализация |
 | GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Спецификация подготовлена; hybrid inventory grid + equipment diagram | Аудит schema v2, источников GURPS и открытых вопросов; затем реализация |
 
@@ -517,3 +517,16 @@ GE-019.3 пока не закрывать: остаются локальная �
 - В карточках игровых сессий добавлено ленивое раскрытие журнала через существующий `sessionApi.listEvents` / `list_session_events`. Показываются только тип и время; сырые payload/snapshot не выводятся в UI. Серверный RPC фильтрует данные в зависимости от роли.
 - Добавлены unit tests для маршрутов навигации, сохранения campaign_id, disabled sections и ленивой загрузки журнала.
 - GE-022 считается реализованной в согласованном объёме каркаса комнаты и сессий; полноценные броски и библиотека материалов остаются самостоятельными блоками GE-023/GE-024. Общая ручная приёмка Owner/GM/Player и mobile — после GE-025.
+
+
+## GE-023 — вертикальный срез бросков (2026-12-22)
+
+- Migrations 0023–0024: roll_requests, idempotency, physical/digital submission, GM-only private modifier/success/margin/dice projection, self-initiated ST/DX/IQ/HT checks derived server-side from the player's own character data.
+- Digital 3d6 generated in PostgreSQL from cryptographically generated UUID v4 bytes with rejection sampling; client cannot submit digital die faces or claim an arbitrary digital total.
+- GM can create requests for attribute/skill/attack with manually supplied base target and public/private modifiers. Player sees own requests, public target and rolled total only. GM sees effective target and outcome helper.
+- UI mounted in active campaign sessions. Player can submit physical total 3–18 or request server-side digital roll; can initiate own basic attribute checks.
+- JS rules helper covers modifier assembly and ordinary success comparison. It intentionally does not implement critical success/failure or automatic success/failure.
+- Exact Basic Set source/page for Success Rolls not yet checked. Existing user confirmation pp. 14–17 applies to GE-017 character arithmetic only, not automatically to success rolls.
+- Current skills schema is free-text/notes; therefore GM supplies base target for skill/attack requests. Player self-initiation currently supports ST/DX/IQ/HT only; structured skill levels and self-service skill/attack checks remain follow-up scope.
+- SQL regression file supabase/tests/12_roll_requests.sql covers idempotency, physical bounds, digital server result, private field filtering, own-character attribute checks, and stranger denial. CI is being iterated; do not mark GE-023 closed until both jobs pass.
+- Manual Chrome/role checks remain deferred until after GE-025 per user decision.

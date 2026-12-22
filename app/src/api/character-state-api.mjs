@@ -17,6 +17,12 @@ function fromRow(row) {
 export function createCharacterStateApi(http, session) {
   const run = request => session.requestWithAuth(request);
   return Object.freeze({
+    async listCampaign(campaignId) {
+      if (!campaignId) throw new TypeError("Не указана кампания.");
+      const rows = await run(() => http.post("/rest/v1/rpc/list_campaign_character_states", { p_campaign_id: campaignId }));
+      return Array.isArray(rows) ? rows : [];
+    },
+
     async get(characterId) {
       if (!characterId) throw new TypeError("Не указан персонаж.");
       const row = await run(() => http.post("/rest/v1/rpc/get_character_state", { p_character_id: characterId }));

@@ -6,14 +6,15 @@ export function createCampaignRoomNavigation(campaignId, current = "overview") {
   const items = [
     ["overview", "Обзор", `/campaigns/${campaignId}`],
     ["characters", "Персонажи", `/campaigns/${campaignId}/characters`],
-    ["members", "Участники", `/campaigns/${campaignId}/members`]
+    ["members", "Участники", `/campaigns/${campaignId}/members`],
+    ["materials", "Материалы", `/campaigns/${campaignId}/materials`]
   ];
   for (const [key, label, path] of items) {
     const item = link(path, label, `campaign-room-nav-link${key === current ? " is-active" : ""}`);
     if (key === current) item.setAttribute("aria-current", "page");
     nav.append(item);
   }
-  for (const [label, milestone] of [["Броски", "GE-023"], ["Материалы", "GE-024"]]) {
+  for (const [label, milestone] of [["Броски", "GE-023"]]) {
     const item = el("span", "campaign-room-nav-link is-pending", label);
     item.setAttribute("aria-label", `${label}: появится в ${milestone}`);
     item.setAttribute("aria-disabled", "true");

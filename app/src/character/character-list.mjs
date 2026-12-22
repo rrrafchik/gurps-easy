@@ -1,9 +1,11 @@
 import { card, el, errorText, link } from "../core/dom.mjs";
+import { createCampaignRoomNavigation } from "../campaign/campaign-room-nav.mjs";
 
 export function createCharacterListRenderer({ root, session, campaignApi, characterApi, characterStateApi }) {
   return function renderCharacterList(id) {
     const panel = card("Персонажи кампании", "Листы персонажей участников этой кампании.");
-    panel.append(link(`/campaigns/${id}`, "← К кампании"));
+    panel.append(createCampaignRoomNavigation(id, "characters"));
+    panel.append(link(`/campaigns/${id}`, "← К обзору кампании"));
     const actions = el("div", "home-actions");
     actions.append(link(`/campaigns/${id}/characters/new`, "Создать персонажа", "button button-primary"));
     panel.append(actions);

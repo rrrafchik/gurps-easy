@@ -80,3 +80,25 @@ test("checks permissions for the authenticated user without accepting a user id"
   await assert.rejects(api.hasPermission("c1", "bad permission"), TypeError);
   await assert.rejects(api.hasPermission("", "campaign.archive"), TypeError);
 });
+
+
+test("lists campaign materials and exposes only dedicated RPC operations", async () => {
+ const { api, calls } = harness();
+ await api.listMaterials("c1");
+ assert.equal(calls[0][1],"/rest/v1/rpc/list_campaign_materials");
+ await api.saveMaterial("c1",{type:"npc",title:"NPC",payload:{name:"Лис"}});
+ assert.equal(calls[1][1],"/rest/v1/rpc/save_campaign_material");
+ assert.equal(calls[1][2].p_payload.name,"Лис");
+ await api.setMaterialVisibility("c1","m1",true,["name"]);
+ assert.equal(calls[2][1],"/rest/v1/rpc/set_campaign_material_visibility");
+ await api.archiveMaterial("c1","m1");
+ assert.equal(calls[3][1],"/rest/v1/rpc/archive_campaign_material");
+});
+
+test("rejects invalid material types, unknown fields, oversized content and invalid visibility", async () => {
+ const { api } = harness();
+ await assert.rejects(api.saveMaterial("c1",{type:"script",title:"X",payload:{}}),TypeError);
+ await assert.rejects(api.saveMaterial("c1",{type:"npc",title:"X",payload:{arbitrary_code:"x"}}),TypeError);
+ await assert.rejects(api.saveMaterial("c1",{type:"note",title:"X",payload:{body:"x".repeat(40000)}}),TypeError);
+ await assert.rejects(api.setMaterialVisibility("c1","m1","yes",[]),TypeError);
+});

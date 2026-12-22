@@ -5,7 +5,7 @@ import { button, card, el, errorText, field, link, notice, selectField } from ".
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 
 export function getCharacterEditorReturnPath(campaignId) {
-  return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}` : "/";
+  return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
 }
 
 export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi }) {
@@ -17,7 +17,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
     const creating = !characterId;
     const panel = card(creating ? "Новый персонаж" : "Лист персонажа", "Вкладочный редактор персонажа GURPS 4e.");
-    const backLink = link(getCharacterEditorReturnPath(campaignId), "← К кампании");
+    const backLink = link(getCharacterEditorReturnPath(campaignId), "← Назад к персонажам");
     panel.append(backLink);
     panel.append(el("p", "loading-state", "Подготавливаем лист…"));
     root.replaceChildren(panel);

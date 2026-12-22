@@ -56,6 +56,39 @@ export function createSessionRollPanel({ campaignId, sessionId, sessionApi, char
     }
   };
 
+  if (characterApi) {
+    const selfForm = el("form", "auth-form");
+    const selfCharacter = selectField(selfForm, "self-character", "Мой персонаж", []);
+    const selfAttribute = selectField(selfForm, "self-attribute", "Проверка характеристики", [
+      ["st", "Сила (ST)"], ["dx", "Ловкость (DX)"], ["iq", "Интеллект (IQ)"], ["ht", "Здоровье (HT)"]
+    ]);
+    const selfModifier = field(selfForm, "self-modifier", "Открытый модификатор", { type: "number", value: "0" });
+    selfModifier.min = "-30"; selfModifier.max = "30"; selfModifier.step = "1";
+    const selfSubmit = button("Бросить проверку");
+    selfForm.append(selfSubmit);
+    panel.append(selfForm);
+    selfForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      selfSubmit.disabled = true;
+      try {
+        await sessionApi.createSelfAttributeRoll(sessionId, selfCharacter.value, selfAttribute.value,
+          Number(selfModifier.value), globalThis.crypto.randomUUID());
+        notice(panel, "Проверка создана. Теперь выберите физические или электронные 3d6 ниже.", "success");
+        await refresh();
+      } catch (error) { notice(panel, errorText(error), "error"); }
+      finally { selfSubmit.disabled = false; }
+    });
+    characterApi.list(campaignId).then(characters => {
+      selfCharacter.replaceChildren();
+      for (const character of characters) {
+        const option = el("option", "", character.name);
+        option.value = character.id;
+        selfCharacter.append(option);
+      }
+      if (!characters.length) selfCharacter.append(el("option", "", "Нет персонажей"));
+    }).catch(error => notice(panel, errorText(error), "error"));
+  }
+
   if (canManage && characterApi) {
     const form = el("form", "auth-form");
     const characterSelect = selectField(form, "character", "Персонаж", []);

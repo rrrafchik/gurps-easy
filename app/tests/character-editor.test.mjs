@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCharacterEditorRenderer } from "../src/character/character-editor.mjs";
+import { createCharacterEditorRenderer, getCharacterEditorReturnPath } from "../src/character/character-editor.mjs";
+
+test("character editor returns to the owning campaign overview", () => {
+  assert.equal(getCharacterEditorReturnPath("campaign-123"), "/campaigns/campaign-123");
+  assert.equal(getCharacterEditorReturnPath("campaign/with spaces"), "/campaigns/campaign%2Fwith%20spaces");
+  assert.equal(getCharacterEditorReturnPath(null), "/");
+});
 
 class FakeNode {
   constructor(tagName) {

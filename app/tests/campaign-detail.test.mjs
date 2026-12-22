@@ -112,7 +112,7 @@ test("player sees base navigation without edit, archive, or invitation controls"
     await render("campaign-1");
     assert.equal(root.querySelector("form"), null);
     assert.equal(root.querySelector("button"), null);
-    assert.equal(root.querySelector(".campaign-room-nav").children.length, 7);
+    assert.equal(root.querySelector(".campaign-room-nav").children.length, 6);
   } finally { globalThis.document = previousDocument; }
 });
 

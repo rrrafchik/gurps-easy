@@ -15,6 +15,7 @@ import { createCampaignHomeRenderer } from "./campaign/campaign-home.mjs";
 import { createCampaignCreateRenderer } from "./campaign/campaign-create.mjs";
 import { createProfileRenderer } from "./profile/profile-view.mjs";
 import { createCampaignDetailRenderer } from "./campaign/campaign-detail.mjs";
+import { createCampaignMaterialsRenderer } from "./campaign/campaign-materials.mjs";
 import { createCampaignMembersRenderer } from "./campaign/campaign-members.mjs";
 import { createCampaignInvitationsRenderer } from "./campaign/campaign-invitations.mjs";
 import { createAuthViews } from "./auth/auth-views.mjs";
@@ -36,6 +37,7 @@ const routes = [
   { path: "/register", name: "register" }, { path: "/recover", name: "recover" },
   { path: "/reset-password", name: "reset-password" },
   { path: "/profile", name: "profile" }, { path: "/campaigns/new", name: "campaign-create" },
+  { path: "/campaigns/:id/materials", name: "campaign-materials" },
   { path: "/campaigns/:id", name: "campaign-detail" },
   { path: "/campaigns/:id/members", name: "campaign-members" },
   { path: "/campaigns/:id/invitations", name: "campaign-invitations" },
@@ -74,6 +76,7 @@ function renderRoute(route) {
   if (route.name === "profile") return renderProfile();
   if (route.name === "campaign-create") return renderCreateCampaign();
   if (route.name === "campaign-detail") return renderCampaignDetail(route.params.id);
+  if (route.name === "campaign-materials") return renderCampaignMaterials(route.params.id);
   if (route.name === "campaign-members") return renderMembers(route.params.id);
   if (route.name === "campaign-invitations") return renderInvitations(route.params.id);
   if (route.name === "character-list") return renderCharacterList(route.params.id);
@@ -100,6 +103,7 @@ const renderHome = createCampaignHomeRenderer({ root, campaignApi });
 const renderCreateCampaign = createCampaignCreateRenderer({ root, getRouter: () => router, campaignApi });
 const renderProfile = createProfileRenderer({ root, session, profileApi });
 const renderCampaignDetail = createCampaignDetailRenderer({ root, getRouter: () => router, campaignApi, sessionApi, characterApi });
+const renderCampaignMaterials = createCampaignMaterialsRenderer({ root, campaignApi });
 const renderMembers = createCampaignMembersRenderer({ root, campaignApi });
 const renderInvitations = createCampaignInvitationsRenderer({ root, campaignApi });
 const authViews = createAuthViews({ root, getRouter: () => router, session, authApi });

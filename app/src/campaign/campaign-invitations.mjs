@@ -1,9 +1,11 @@
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
+import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
 
 export function createCampaignInvitationsRenderer({ root, campaignApi }) {
   return async function renderInvitations(id) {
     const panel = card("Приглашения", "Создайте код и передайте его игроку. Полный код показывается только один раз.");
-    panel.append(link(`/campaigns/${id}`, "← К кампании"));
+    panel.append(createCampaignRoomNavigation(id, "overview"));
+    panel.append(link(`/campaigns/${id}`, "← К обзору кампании"));
     let canView;
     let canCreate;
     let canRevoke;

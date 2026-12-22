@@ -6,8 +6,7 @@ export function createCampaignRoomNavigation(campaignId, current = "overview") {
   const items = [
     ["overview", "Обзор", `/campaigns/${campaignId}`],
     ["characters", "Персонажи", `/campaigns/${campaignId}/characters`],
-    ["members", "Участники", `/campaigns/${campaignId}/members`],
-    ["invitations", "Приглашения", `/campaigns/${campaignId}/invitations`]
+    ["members", "Участники", `/campaigns/${campaignId}/members`]
   ];
   for (const [key, label, path] of items) {
     const item = link(path, label, `campaign-room-nav-link${key === current ? " is-active" : ""}`);

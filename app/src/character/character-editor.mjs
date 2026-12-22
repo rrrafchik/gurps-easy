@@ -3,6 +3,7 @@ import { areCharacterDataEqual, migrateCharacterData } from "../character/charac
 import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
+import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
 
 export function getCharacterEditorReturnPath(campaignId) {
   return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
@@ -105,7 +106,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       saveState.type = "button";
       const reloadState = el("button", "button button-secondary", "Обновить значения");
       reloadState.type = "button";
-      const canEditState = character.owner_id === user.id;
+      const canEditState = canEditCharacterState(character, user);
       hpInput.readOnly = !canEditState;
       fpInput.readOnly = !canEditState;
       saveState.hidden = !canEditState;
@@ -146,12 +147,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       reloadState.addEventListener("click", loadState);
       saveState.addEventListener("click", async () => {
         if (!currentState || stateSaving) return;
-        const currentHp = Number(hpInput.value);
-        const currentFp = Number(fpInput.value);
-        if (!Number.isInteger(currentHp) || !Number.isInteger(currentFp)) {
-          stateStatus.textContent = "HP и FP должны быть целыми числами.";
+        let values;
+        try {
+          values = parseCurrentStateValues(hpInput.value, fpInput.value);
+        } catch (error) {
+          stateStatus.textContent = error.message;
           return;
         }
+        const { currentHp, currentFp } = values;
         stateSaving = true;
         saveState.disabled = true;
         stateStatus.textContent = "Сохраняем состояние…";

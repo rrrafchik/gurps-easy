@@ -162,3 +162,57 @@ button:disabled { cursor: wait; opacity: .65; }
   border-color: var(--color-accent);
   color: var(--color-accent-strong);
 }
+
+
+/* GE-022 shared campaign room navigation */
+.campaign-room-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 20px 0 24px;
+  padding: 4px 2px 12px;
+  border-bottom: 1px solid var(--color-border);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.campaign-room-nav-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.campaign-room-nav-link:hover,
+a.campaign-room-nav-link:focus-visible {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+.campaign-room-nav-link.is-active {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+.campaign-room-nav-link.is-pending {
+  opacity: .48;
+  cursor: not-allowed;
+}
+@media (max-width: 640px) {
+  .campaign-room-nav {
+    gap: 6px;
+    margin: 16px -4px 20px;
+    padding-inline: 4px;
+  }
+  .campaign-room-nav-link {
+    min-height: 44px;
+    padding: 9px 12px;
+  }
+}

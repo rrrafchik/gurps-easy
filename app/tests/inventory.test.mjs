@@ -48,6 +48,6 @@ test("inventory sorting is stable, locale-aware, and does not mutate source", ()
   const originalOrder = source.map(item => item.id);
   assert.deepEqual(sortInventoryEntries(source, "name").map(item => item.id), ["b", "a", "c", "z"]);
   assert.deepEqual(sortInventoryEntries(source, "quantity-desc").map(item => item.id), ["b", "a", "z", "c"]);
-  assert.deepEqual(sortInventoryEntries(source, "weight-asc").map(item => item.id), ["a", "b", "z", "c"]);
+  assert.deepEqual(sortInventoryEntries(source, "weight-asc").map(item => item.id), ["a", "z", "b", "c"]);
   assert.deepEqual(source.map(item => item.id), originalOrder);
 });

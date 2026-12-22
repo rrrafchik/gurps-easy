@@ -4,7 +4,7 @@ import { calculateAttributePointCost, calculateSecondaryCharacteristics, calcula
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
-import { filterInventoryEntries, summarizeInventory } from "./inventory.mjs";
+import { filterInventoryEntries, summarizeInventory, sortInventoryEntries } from "./inventory.mjs";
 
 export function getCharacterEditorReturnPath(campaignId) {
   return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
@@ -359,6 +359,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const carriedFilter = section === "equipment"
           ? selectField(filters, "entryCarriedFilter", "Размещение", [["all", "Всё"], ["carried", "При себе"], ["stowed", "На хранении"]])
           : null;
+        const sortFilter = section === "equipment"
+          ? selectField(filters, "entrySort", "Сортировка", [["name", "По названию"], ["kind", "По типу"], ["quantity-desc", "По количеству"], ["weight-asc", "По массе"]])
+          : null;
         const editor = el("form", "auth-form character-entry-form");
         editor.hidden = true;
         const nameInput = field(editor, "entryName", "Название", { maxLength: 200 });
@@ -398,11 +401,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const summary = summarizeInventory(draft[section]);
             inventorySummary.textContent = `${summary.entries} записей · ${summary.units} единиц · при себе: ${summary.carriedUnits} · на хранении: ${summary.stowedUnits}`;
           }
-          const visibleEntries = filterInventoryEntries(draft[section], {
+          const filteredEntries = filterInventoryEntries(draft[section], {
             query: searchInput.value,
             kind: kindFilter?.value || "all",
             carried: carriedFilter?.value || "all"
           });
+          const visibleEntries = sortFilter
+            ? sortInventoryEntries(filteredEntries, sortFilter.value)
+            : filteredEntries;
           if (!draft[section].length) list.append(el("p", "empty-state", "Пока записей нет."));
           else if (!visibleEntries.length) list.append(el("p", "empty-state", "По заданным условиям ничего не найдено."));
           for (const entry of visibleEntries) {
@@ -520,6 +526,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         searchInput.addEventListener("input", renderEntries);
         kindFilter?.addEventListener("change", renderEntries);
         carriedFilter?.addEventListener("change", renderEntries);
+        sortFilter?.addEventListener("change", renderEntries);
         if (canEdit) content.append(addEntry, editor);
         if (inventorySummary) content.append(inventorySummary);
         content.append(filters, list);

@@ -23,6 +23,12 @@ returning id as session_owner_character \gset
 select (public.create_game_session(:'campaign_id', 'Сцена 1')->>'id')::uuid as game_session_id \gset
 select tests.assert(public.get_game_session(:'game_session_id')->>'status' = 'planned', 'новая сессия получает planned статус');
 select tests.assert(public.transition_game_session(:'game_session_id', 'start')->>'status' = 'active', 'владелец начинает сессию');
+select (public.create_game_session(:'campaign_id', 'Сцена 2')->>'id')::uuid as second_game_session_id \\gset
+select tests.assert(public.get_game_session(:'second_game_session_id')->>'status' = 'planned', 'несколько запланированных сессий разрешены');
+select tests.assert_raises(
+  format('select public.transition_game_session(%L, %L)', :'second_game_session_id', 'start'),
+  '23505', 'в кампании нельзя запустить вторую активную сессию'
+);
 update public.characters set data = '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[{"id":"weapon-1","name":"Сабля","kind":"weapon","notes":""}],"notes":""}'::jsonb
  where id = :'session_owner_character';
 select tests.assert(

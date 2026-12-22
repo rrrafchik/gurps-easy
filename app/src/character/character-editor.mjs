@@ -83,8 +83,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     if (canEdit) footer.append(save);
     panel.append(tabNav, content, footer);
 
-    if (!creating && characterStateApi) {
+    if (!creating) {
       const statePanel = el("section", "feature-card character-current-state");
+      statePanel.setAttribute("data-testid", "character-current-state");
       statePanel.append(el("h2", "", "Текущее состояние"));
       const stateStatus = el("p", "campaign-status", "Загружаем HP и FP…");
       const stateFields = el("div", "character-derived-grid");
@@ -116,6 +117,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       let currentState = null;
       let stateSaving = false;
       const loadState = async () => {
+        if (!characterStateApi) {
+          currentState = null;
+          hpInput.disabled = true;
+          fpInput.disabled = true;
+          saveState.hidden = true;
+          reloadState.disabled = true;
+          stateStatus.textContent = "Не подключён API текущего состояния. Обновите приложение и сообщите об ошибке.";
+          return;
+        }
         reloadState.disabled = true;
         saveState.disabled = true;
         stateStatus.textContent = "Загружаем HP и FP…";

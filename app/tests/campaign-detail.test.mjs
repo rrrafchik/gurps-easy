@@ -40,7 +40,7 @@ test("campaign detail shows base links and permission-gated invitation link", as
     assert.equal(root.querySelector(".lead").textContent, "Кратко");
     assert.deepEqual(permissions, ["campaign.edit", "campaign.archive", "invitation.view", "character.manage"]);
     assert.equal(root.querySelector(".campaign-room-nav").children.length, 7);
-    assert.equal(root.querySelector(".campaign-room-nav").children[3].textContent, "Приглашения");
+    assert.equal(root.querySelector(".campaign-room-nav").children[6].textContent, "Приглашения");
   } finally { globalThis.document = previousDocument; }
 });
 
@@ -71,7 +71,7 @@ test("GM may edit and view invitations but cannot archive the campaign", async (
     await render("campaign-1");
     assert.equal(root.querySelector("form") !== null, true);
     assert.equal(root.querySelector("button").textContent, "Сохранить изменения");
-    assert.equal(root.querySelector(".home-actions").children.length, 3);
+    assert.equal(root.querySelector(".campaign-room-nav").children.length, 6);
   } finally { globalThis.document = previousDocument; }
 });
 
@@ -91,7 +91,7 @@ test("owner may edit, archive, and open invitations", async () => {
     await render("campaign-1");
     assert.equal(root.querySelector("form") !== null, true);
     assert.equal(root.querySelector("button").textContent, "Сохранить изменения");
-    assert.equal(root.querySelector(".home-actions").children.length, 3);
+    assert.equal(root.querySelector(".campaign-room-nav").children.length, 6);
     assert.equal(root.children[0].children.some(node => node.textContent === "Архивировать кампанию"), true);
   } finally { globalThis.document = previousDocument; }
 });

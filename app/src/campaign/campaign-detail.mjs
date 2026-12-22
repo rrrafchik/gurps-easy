@@ -1,6 +1,6 @@
 import { button, card, el, errorText, field, link, notice } from "../core/dom.mjs";
 
-export function createCampaignDetailRenderer({ root, getRouter, campaignApi }) {
+export function createCampaignDetailRenderer({ root, getRouter, campaignApi, sessionApi }) {
   return async function renderCampaignDetail(id) {
     const panel = card("Кампания", "Загружаем данные…");
     root.replaceChildren(panel);
@@ -20,8 +20,9 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi }) {
       let canEdit = false;
       let canArchive = false;
       let canViewInvitations = false;
+      let canManageSessions = false;
       try {
-        [canEdit, canArchive, canViewInvitations] = await Promise.all([
+        [canEdit, canArchive, canViewInvitations, canManageSessions] = await Promise.all([
           campaignApi.hasPermission(id, "campaign.edit"),
           campaignApi.hasPermission(id, "campaign.archive"),
           campaignApi.hasPermission(id, "invitation.view")
@@ -30,6 +31,73 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi }) {
       } catch (error) {
         notice(panel, `Не удалось загрузить дополнительные действия кампании. Основная навигация доступна. ${errorText(error)}`, "error");
       }
+      if (sessionApi) {
+        const room = el("section", "feature-card campaign-room");
+        room.append(el("h2", "", "Игровая комната"));
+        room.append(el("p", "lead", "Одна общая комната кампании. Игровые сессии находятся внутри неё."));
+        const sessionList = el("div", "campaign-list");
+        sessionList.append(el("p", "loading-state", "Загружаем игровые сессии…"));
+        room.append(sessionList);
+        const refreshSessions = async () => {
+          sessionList.replaceChildren(el("p", "loading-state", "Обновляем список…"));
+          try {
+            const sessions = await sessionApi.listCampaign(id);
+            sessionList.replaceChildren();
+            if (!sessions.length) sessionList.append(el("p", "lead", "Сессий пока нет."));
+            for (const gameSession of sessions) {
+              const row = el("article", "campaign-card room-session");
+              const statusLabel = ({ planned: "Запланирована", active: "Идёт", ended: "Завершена" })[gameSession.status] || gameSession.status;
+              row.append(el("h3", "", gameSession.title), el("span", "campaign-status", statusLabel));
+              if (gameSession.status === "active") row.append(el("p", "lead", "Текущая активная сессия кампании."));
+              if (canManageSessions && gameSession.status === "planned") {
+                const start = el("button", "button button-primary", "Начать сессию");
+                start.type = "button";
+                start.addEventListener("click", async () => {
+                  start.disabled = true;
+                  try { await sessionApi.transition(gameSession.id, "start"); await refreshSessions(); }
+                  catch (error) { notice(room, errorText(error), "error"); start.disabled = false; }
+                });
+                row.append(start);
+              }
+              if (canManageSessions && gameSession.status === "active") {
+                const end = el("button", "button button-secondary", "Завершить сессию");
+                end.type = "button";
+                end.addEventListener("click", async () => {
+                  if (!globalThis.confirm("Завершить игровую сессию?")) return;
+                  end.disabled = true;
+                  try { await sessionApi.transition(gameSession.id, "end"); await refreshSessions(); }
+                  catch (error) { notice(room, errorText(error), "error"); end.disabled = false; }
+                });
+                row.append(end);
+              }
+              sessionList.append(row);
+            }
+          } catch (error) {
+            sessionList.replaceChildren(el("p", "notice-error", errorText(error)));
+          }
+        };
+        await refreshSessions();
+        if (canManageSessions) {
+          const createForm = el("form", "auth-form");
+          const titleInput = field(createForm, "session-title", "Новая игровая сессия", { maxLength: 160 });
+          const create = button("Запланировать сессию");
+          createForm.append(create);
+          createForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            create.disabled = true;
+            try {
+              await sessionApi.create(id, titleInput.value);
+              titleInput.value = "";
+              notice(room, "Сессия запланирована.", "success");
+              await refreshSessions();
+            } catch (error) { notice(room, errorText(error), "error"); }
+            finally { create.disabled = false; }
+          });
+          room.append(createForm);
+        }
+        panel.append(room);
+      }
+
       if (canEdit) {
         const form = el("form", "auth-form");
         const title = field(form, "title", "Название", { value: campaign.title, maxLength: 120 });

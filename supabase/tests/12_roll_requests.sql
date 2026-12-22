@@ -23,13 +23,13 @@ reset role;
 
 select set_config('request.jwt.claims', :'player', true);
 set local role authenticated;
-select tests.assert(
- (public.submit_roll_request(:'physical_request_id', :'roll_character_id','physical',11)->>'rolled_total')::integer = 11,
- 'игрок отправляет сумму физических 3d6 для своего персонажа'
-);
 select tests.assert_raises(
  format('select public.submit_roll_request(%L,%L,%L,%L)', :'physical_request_id', :'roll_character_id','physical',19),
  '22023', 'физический результат вне 3–18 отклоняется'
+);
+select tests.assert(
+ (public.submit_roll_request(:'physical_request_id', :'roll_character_id','physical',11)->>'rolled_total')::integer = 11,
+ 'игрок отправляет сумму физических 3d6 для своего персонажа'
 );
 select tests.assert(
  public.list_session_rolls(:'roll_session_id')->0->>'target' = '12'

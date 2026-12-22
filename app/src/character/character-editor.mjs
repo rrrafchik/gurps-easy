@@ -89,103 +89,126 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       statePanel.append(el("h2", "", "Текущее состояние"));
       const stateStatus = el("p", "campaign-status", "Загружаем HP и FP…");
       const stateFields = el("div", "character-derived-grid");
-      const hpWrap = el("label", "form-field");
-      hpWrap.append(el("span", "", "Текущие HP"));
-      const hpInput = el("input", "form-input");
-      hpInput.type = "number";
-      hpInput.step = "1";
-      hpWrap.append(hpInput);
-      const fpWrap = el("label", "form-field");
-      fpWrap.append(el("span", "", "Текущие FP"));
-      const fpInput = el("input", "form-input");
-      fpInput.type = "number";
-      fpInput.step = "1";
-      fpWrap.append(fpInput);
-      stateFields.append(hpWrap, fpWrap);
-      const stateActions = el("div", "home-actions");
-      const saveState = el("button", "button button-primary", "Сохранить состояние");
-      saveState.type = "button";
-      const reloadState = el("button", "button button-secondary", "Обновить значения");
-      reloadState.type = "button";
       const canEditState = canEditCharacterState(character, user);
-      hpInput.readOnly = !canEditState;
-      fpInput.readOnly = !canEditState;
-      saveState.hidden = !canEditState;
-      stateActions.append(saveState, reloadState);
-      statePanel.append(stateStatus, stateFields, stateActions);
+      const controls = {};
+      for (const [key, label] of [["hp", "HP"], ["fp", "FP"]]) {
+        const wrap = el("div", "form-field character-current-stat");
+        wrap.append(el("span", "", label));
+        const row = el("div", "character-current-stat-controls");
+        const decrease = el("button", "button button-secondary character-stat-step", "−");
+        decrease.type = "button";
+        decrease.setAttribute("aria-label", `Уменьшить ${label}`);
+        const input = el("input", "form-input character-current-stat-input");
+        input.type = "number";
+        input.step = "1";
+        input.inputMode = "numeric";
+        input.setAttribute("aria-label", `Текущие ${label}`);
+        input.readOnly = !canEditState;
+        const increase = el("button", "button button-secondary character-stat-step", "+");
+        increase.type = "button";
+        increase.setAttribute("aria-label", `Увеличить ${label}`);
+        decrease.hidden = !canEditState;
+        increase.hidden = !canEditState;
+        row.append(decrease, input, increase);
+        wrap.append(row);
+        stateFields.append(wrap);
+        controls[key] = { input, decrease, increase };
+      }
+      statePanel.append(stateStatus, stateFields);
       panel.insertBefore(statePanel, tabNav);
       let currentState = null;
       let stateSaving = false;
+
+      const setControlsDisabled = disabled => {
+        for (const control of Object.values(controls)) {
+          control.input.disabled = disabled;
+          control.decrease.disabled = disabled;
+          control.increase.disabled = disabled;
+        }
+      };
+      const saveValues = async (nextHp, nextFp) => {
+        if (!currentState || stateSaving || !characterStateApi || !canEditState) return;
+        let values;
+        try {
+          values = parseCurrentStateValues(String(nextHp), String(nextFp));
+        } catch (error) {
+          stateStatus.textContent = error.message;
+          return;
+        }
+        stateSaving = true;
+        setControlsDisabled(true);
+        stateStatus.textContent = "Сохраняем…";
+        try {
+          currentState = await characterStateApi.update(character.id, {
+            currentHp: values.currentHp,
+            currentFp: values.currentFp,
+            bodyState: currentState.bodyState,
+            conditions: currentState.conditions
+          }, currentState.version);
+          controls.hp.input.value = String(currentState.currentHp);
+          controls.fp.input.value = String(currentState.currentFp);
+          stateStatus.textContent = "Сохранено";
+        } catch (error) {
+          stateStatus.textContent = error.code === "CHARACTER_STATE_VERSION_CONFLICT"
+            ? "Состояние изменилось в другом окне. Обновите лист, чтобы получить актуальные значения."
+            : errorText(error);
+        } finally {
+          stateSaving = false;
+          setControlsDisabled(!currentState);
+        }
+      };
+      const commitInput = () => {
+        if (!currentState || stateSaving) return;
+        saveValues(controls.hp.input.value, controls.fp.input.value);
+      };
+      for (const key of ["hp", "fp"]) {
+        const control = controls[key];
+        control.input.addEventListener("change", commitInput);
+        control.input.addEventListener("keydown", event => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            control.input.blur();
+            commitInput();
+          }
+        });
+        control.decrease.addEventListener("click", () => {
+          const other = controls[key === "hp" ? "fp" : "hp"].input.value;
+          const next = Number(control.input.value) - 1;
+          saveValues(key === "hp" ? next : other, key === "fp" ? next : other);
+        });
+        control.increase.addEventListener("click", () => {
+          const other = controls[key === "hp" ? "fp" : "hp"].input.value;
+          const next = Number(control.input.value) + 1;
+          saveValues(key === "hp" ? next : other, key === "fp" ? next : other);
+        });
+      }
       const loadState = async () => {
         if (!characterStateApi) {
           currentState = null;
-          hpInput.disabled = true;
-          fpInput.disabled = true;
-          saveState.hidden = true;
-          reloadState.disabled = true;
+          setControlsDisabled(true);
           stateStatus.textContent = "Не подключён API текущего состояния. Обновите приложение и сообщите об ошибке.";
           return;
         }
-        reloadState.disabled = true;
-        saveState.disabled = true;
+        setControlsDisabled(true);
         stateStatus.textContent = "Загружаем HP и FP…";
         try {
           const loaded = await characterStateApi.get(character.id);
           if (!loaded) throw new Error("Состояние персонажа недоступно.");
           currentState = loaded;
-          hpInput.value = String(loaded.currentHp);
-          fpInput.value = String(loaded.currentFp);
+          controls.hp.input.value = String(loaded.currentHp);
+          controls.fp.input.value = String(loaded.currentFp);
+          setControlsDisabled(!canEditState);
           stateStatus.textContent = canEditState
-            ? "Изменяйте текущие HP и FP и сохраняйте. Базовые ST и HT не меняются."
+            ? "Изменения сохраняются автоматически."
             : "Только просмотр. Текущие HP и FP изменяет владелец персонажа.";
-          hpInput.disabled = false;
-          fpInput.disabled = false;
-          saveState.hidden = !canEditState;
         } catch (error) {
           currentState = null;
-          hpInput.value = "";
-          fpInput.value = "";
-          hpInput.disabled = true;
-          fpInput.disabled = true;
+          controls.hp.input.value = "";
+          controls.fp.input.value = "";
+          setControlsDisabled(true);
           stateStatus.textContent = errorText(error);
-          saveState.hidden = true;
-        } finally {
-          reloadState.disabled = false;
-          saveState.disabled = !canEditState || !currentState;
         }
       };
-      reloadState.addEventListener("click", loadState);
-      saveState.addEventListener("click", async () => {
-        if (!currentState || stateSaving) return;
-        let values;
-        try {
-          values = parseCurrentStateValues(hpInput.value, fpInput.value);
-        } catch (error) {
-          stateStatus.textContent = error.message;
-          return;
-        }
-        const { currentHp, currentFp } = values;
-        stateSaving = true;
-        saveState.disabled = true;
-        stateStatus.textContent = "Сохраняем состояние…";
-        try {
-          currentState = await characterStateApi.update(character.id, {
-            currentHp, currentFp,
-            bodyState: currentState.bodyState,
-            conditions: currentState.conditions
-          }, currentState.version);
-          hpInput.value = String(currentState.currentHp);
-          fpInput.value = String(currentState.currentFp);
-          stateStatus.textContent = "Текущее состояние сохранено.";
-        } catch (error) {
-          stateStatus.textContent = error.code === "CHARACTER_STATE_VERSION_CONFLICT"
-            ? "Состояние изменилось в другом окне. Нажмите «Обновить значения» и повторите изменение."
-            : errorText(error);
-        } finally {
-          stateSaving = false;
-          saveState.disabled = !currentState;
-        }
-      });
       loadState();
     }
 

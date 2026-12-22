@@ -11,7 +11,7 @@
 | Исходное ТЗ v2.0 | `tested` | Файл сохранён; контрольная сумма зафиксирована | Не изменять оригинал |
 | Legacy v1 | `audit_required` | Исходники сохранены и заморожены; независимый аудит не выполнен | Отдельный аудит при необходимости |
 | Архитектура и ADR | `implemented` | Supabase + PostgreSQL, нативный JS/fetch; GE-015.1 сверена с миграциями | Поддерживать синхронность |
-| PostgreSQL schema | `tested` | Append-only migrations 0001–0025; CI database job runs migrations and SQL regression suite. GE-021 state overview and GE-022 session invariant covered by SQL tests | Сохранять regression coverage |
+| PostgreSQL schema | `tested` | Append-only migrations 0001–0026; CI database job runs migrations and SQL regression suite. GE-021 state overview and GE-022 session invariant covered by SQL tests | Сохранять regression coverage |
 | SQL-функции/RPC | `partially_implemented` | Функции кампаний/участников/приглашений существуют; GE-013 проверил ограниченный набор сценариев | GE-015.4 local Supabase smoke tests |
 | RLS и права | `tested` | Ограниченные GE-013 JWT-сценарии и GE-014 ACL audit PASS; не полный security audit | Не присваивать `audited` |
 | Supabase local | `tested` | Локальный stack и PostgreSQL 17.12 запускались; миграции 0001–0009 синхронизированы | Адресные smoke tests |
@@ -32,9 +32,9 @@
 - **GE-022:** постоянная комната, единая навигация по обзору/персонажам/участникам/приглашениям, управление lifecycle сессий, read-only список для Player, серверный инвариант одной active session и ленивый просмотр журнала реализованы. Разделы бросков/материалов зарезервированы под GE-023/024. Автоматический CI проверяется; ручная приёмка отложена до GE-025. `docs/architecture/GE-022-campaign-room.md`.
 - **GE-023:** реализован вертикальный срез: GM roll requests для attribute/skill/attack, physical/digital 3d6, self-initiated ST/DX/IQ/HT, idempotency, серверная фильтрация приватных полей. Точная страница Basic Set для success rolls не подтверждена; критические/автоматические результаты не рассчитываются. Skill/attack base target задаёт GM вручную, пока skill schema остаётся свободным текстом. JS/SQL regression и GitHub Actions run 51125146892 PASS; ручная приёмка после GE-025. `docs/architecture/GE-023-rolls.md`.
 - **GE-024:** базовый срез общей библиотеки NPC/location/note и map metadata реализован: migration 0025, server-side GM/player field projections, CRUD/visibility/archive RPC, экран материалов и SQL privacy regression. Storage upload, map image viewer/markers и связанные материалы отложены до отдельной проверки Supabase Storage/self-hosting. Финальный GitHub Actions run 51127928079: JavaScript и database jobs PASS. `docs/architecture/GE-024-campaign-materials.md`.
-- **GE-025:** GE-025.1 базовый списковый инвентарь реализован; quantity validation (1–100000), UI создания/редактирования/отображения, legacy fallback=1, поиск по названию/заметкам, фильтры по типу и размещению, отдельная чистая логика фильтрации, сводка записей/единиц/переносимых единиц, сортировка по названию/типу/количеству/массе, тесты и адаптивная раскладка; исправлено независимое сохранение carried при неизвестной массе. Вес сохраняет legacy semantics общей массы записи. Сетка исключена. CI run 51134304400 подтверждал предыдущий срез; новый run после фильтров ожидается. GE-025.2 (схема экипировки/слоты/weapon-armor fields) ещё требует источниковой проверки и реализации; ручная приёмка после всего GE-025. `docs/architecture/GE-025-inventory-equipment.md`.
+- **GE-025:** согласованный безопасный объём реализован: списковый инвентарь, quantity, carried, поиск/фильтры/сортировка/сводка, типизированные текстовые поля weapon/armor, отметка equipped, клиентская и SQL-валидация (migration 0026). Legacy schema v2 остаётся совместимой; масса сохраняет семантику общей массы записи. CI run 51142857805: JavaScript и database PASS. Автоматические слоты, совместимость и расчёт DR/боевых параметров не включены без проверки первоисточника; это отдельный будущий объём, а не скрыто реализованное правило. Ручная приёмка всех GE-021–025 отложена до общего цикла. `docs/architecture/GE-025-inventory-equipment.md`.
 
-GE-022–GE-024 реализованы в зафиксированном объёме; GE-024 базовый срез подтверждён CI. GE-025.1 списковый инвентарь реализован и CI-проверен; GE-025 продолжается. Ручная приёмка всех блоков проводится единым циклом после GE-025.
+GE-022–GE-024 реализованы в зафиксированном объёме; GE-024 базовый срез подтверждён CI. GE-025 завершён в согласованном безопасном объёме и CI-проверен. Ручная приёмка GE-021–025 проводится единым циклом. Ручная приёмка всех блоков проводится единым циклом после GE-025.
 
 ## Зафиксированные архитектурные ограничения
 
@@ -50,7 +50,7 @@ GE-022–GE-024 реализованы в зафиксированном объ�
 
 1. Согласовать открытые вопросы в спецификациях GE-021–GE-025.
 2. Завершить GE-021 и повторить отложенные ручные Owner/GM/Player проверки.
-3. После согласования GE-025 реализовывать его поэтапно, с тестами и CI каждого этапа.
+3. Провести единый ручной цикл GE-021–GE-025; дальнейшие слоты/автоматические GURPS-эффекты оформлять отдельным согласованным блоком после проверки источников.
 4. Self-hosting, backup/restore и production hardening — отдельными задачами.
 
 ## Что пока не подтверждено

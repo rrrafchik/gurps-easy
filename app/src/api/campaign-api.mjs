@@ -76,6 +76,48 @@ export function createCampaignApi(http, session) {
       return rpc("archive_campaign", { p_campaign_id: requireId(campaignId, "идентификатор кампании").replaceAll("%2F", "/") });
     },
 
+    async listMaterials(campaignId) {
+      const id = requireId(campaignId, "идентификатор кампании");
+      const rows = await rpc("list_campaign_materials", { p_campaign_id: decodeURIComponent(id) });
+      return Array.isArray(rows) ? rows : [];
+    },
+
+    async saveMaterial(campaignId, { id = null, type, title, payload = {} } = {}) {
+      requireId(campaignId, "идентификатор кампании");
+      if (!["npc", "location", "note", "map"].includes(type)) throw new TypeError("Недопустимый тип материала.");
+      const cleanTitle = String(title ?? "").trim();
+      if (!cleanTitle || cleanTitle.length > 160) throw new TypeError("Название должно содержать от 1 до 160 символов.");
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new TypeError("Содержимое материала должно быть объектом.");
+      const allowed = {
+        npc: ["name","description","appearance","role","faction","location","gm_notes","stats","skills","advantages","disadvantages","abilities","equipment","secrets","portrait_path"],
+        location: ["name","description","region","gm_notes","secrets"],
+        note: ["body","category","gm_notes"],
+        map: ["description","region","gm_notes","storage_path"]
+      }[type];
+      if (Object.keys(payload).some(key => !allowed.includes(key))) throw new TypeError("Содержимое содержит неизвестные поля.");
+      if (new TextEncoder().encode(JSON.stringify(payload)).length > 32768) throw new TypeError("Материал не должен превышать 32 КБ.");
+      return rpc("save_campaign_material", {
+        p_campaign_id: campaignId, p_material_id: id, p_type: type, p_title: cleanTitle, p_payload: payload
+      });
+    },
+
+    async setMaterialVisibility(campaignId, materialId, visible, fields = []) {
+      requireId(campaignId, "идентификатор кампании");
+      requireId(materialId, "идентификатор материала");
+      if (typeof visible !== "boolean" || !Array.isArray(fields) || fields.some(x => typeof x !== "string")) {
+        throw new TypeError("Некорректные настройки видимости.");
+      }
+      return rpc("set_campaign_material_visibility", {
+        p_campaign_id: campaignId, p_material_id: materialId, p_visible: visible, p_fields: fields
+      });
+    },
+
+    async archiveMaterial(campaignId, materialId) {
+      requireId(campaignId, "идентификатор кампании");
+      requireId(materialId, "идентификатор материала");
+      return rpc("archive_campaign_material", { p_campaign_id: campaignId, p_material_id: materialId });
+    },
+
     async listMembers(campaignId) {
       const id = requireId(campaignId, "идентификатор кампании");
       const members = await run(() => http.get(

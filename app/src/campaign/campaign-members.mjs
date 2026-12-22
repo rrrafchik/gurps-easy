@@ -1,9 +1,11 @@
 import { card, el, errorText, link, notice } from "../core/dom.mjs";
+import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
 
 export function createCampaignMembersRenderer({ root, campaignApi }) {
   return async function renderMembers(id) {
     const panel = card("Участники", "Состав кампании и роли.");
-    panel.append(link(`/campaigns/${id}`, "← К кампании"));
+    panel.append(createCampaignRoomNavigation(id, "members"));
+    panel.append(link(`/campaigns/${id}`, "← К обзору кампании"));
     panel.append(el("p", "loading-state", "Загружаем участников…"));
     root.replaceChildren(panel);
     try {

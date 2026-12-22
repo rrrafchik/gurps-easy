@@ -33,6 +33,11 @@ select tests.assert(
   'anon не имеет EXECUTE ни на одну функцию public'
 );
 
+select p.proname, pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments
+  from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and has_function_privilege('authenticated',p.oid,'execute')
+   and p.proname not in ('create_campaign','archive_campaign','create_campaign_invitation','revoke_campaign_invitation','redeem_campaign_invitation','change_member_role','remove_campaign_member','transfer_campaign_ownership','has_campaign_permission','list_campaign_characters','get_character_sheet','get_character_state','update_character_state','list_campaign_character_states','create_game_session','get_game_session','list_campaign_game_sessions','transition_game_session','append_session_event','cancel_session_event','list_session_events','create_roll_request','submit_roll_request','list_session_rolls');
+
 select tests.assert(
   not exists (
     select 1

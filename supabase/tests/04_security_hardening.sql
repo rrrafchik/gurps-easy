@@ -52,7 +52,7 @@ select tests.assert(
          'has_campaign_permission', 'list_campaign_characters', 'get_character_sheet',
          'get_character_state', 'update_character_state', 'list_campaign_character_states', 'create_game_session',
          'get_game_session', 'list_campaign_game_sessions', 'transition_game_session', 'append_session_event',
-         'cancel_session_event', 'list_session_events', 'create_roll_request', 'create_self_attribute_roll', 'submit_roll_request', 'list_session_rolls'
+         'cancel_session_event', 'list_session_events', 'create_roll_request', 'create_self_attribute_roll', 'submit_roll_request', 'list_session_rolls', 'list_campaign_materials', 'save_campaign_material', 'set_campaign_material_visibility', 'archive_campaign_material', 'list_campaign_materials', 'save_campaign_material', 'set_campaign_material_visibility', 'archive_campaign_material'
        )
   ),
   'authenticated имеет EXECUTE только на allowlist бизнес-RPC'

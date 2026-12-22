@@ -36,3 +36,27 @@ export function summarizeInventory(entries) {
     byKind: { item: 0, weapon: 0, armor: 0, tool: 0, consumable: 0 }
   });
 }
+
+export function sortInventoryEntries(entries, sortBy = "name") {
+  if (!Array.isArray(entries)) return [];
+  const indexed = entries.map((entry, index) => ({ entry, index }));
+  const compareText = (a, b) => String(a ?? "").localeCompare(String(b ?? ""), "ru", { sensitivity: "base" });
+  indexed.sort((left, right) => {
+    const a = left.entry || {};
+    const b = right.entry || {};
+    let result = 0;
+    if (sortBy === "quantity-desc") {
+      result = (Number(b.quantity ?? 1) || 0) - (Number(a.quantity ?? 1) || 0);
+    } else if (sortBy === "weight-asc") {
+      const aw = typeof a.weight === "number" ? a.weight : Number.POSITIVE_INFINITY;
+      const bw = typeof b.weight === "number" ? b.weight : Number.POSITIVE_INFINITY;
+      result = aw - bw;
+    } else if (sortBy === "kind") {
+      result = compareText(a.kind || "item", b.kind || "item");
+    } else {
+      result = compareText(a.name, b.name);
+    }
+    return result || left.index - right.index;
+  });
+  return indexed.map(item => item.entry);
+}

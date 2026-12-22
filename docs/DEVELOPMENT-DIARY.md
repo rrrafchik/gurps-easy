@@ -103,7 +103,7 @@
 | GE-022 | [GE-022-campaign-game-room.md](architecture/GE-022-campaign-game-room.md) | Спецификация подготовлена; одна постоянная комната кампании, внутри — сессии | Согласовать открытые вопросы и спецификацию; затем реализация |
 | GE-023 | [GE-023-rolls.md](architecture/GE-023-rolls.md) | Вертикальный срез physical/digital 3d6, GM requests, self attribute checks; точные success-roll pages и critical rules не подтверждены | Довести CI и затем общую ручную приёмку после GE-025 |
 | GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Базовая библиотека NPC/location/note + map metadata реализована; JS и DB CI PASS (run 51127928079) | Storage upload и map markers — отдельный scope после проверки self-hosted Storage |
-| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | GE-025.1 базовый списковый инвентарь реализован; JS/DB CI PASS (51134304400) | GE-025.2: согласовать/обосновать слоты экипировки и типизированные weapon/armor поля без выдуманных правил |
+| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Согласованный безопасный объём реализован; migration 0026, weapon/armor typed metadata, JS/DB CI PASS (51142857805) | Ручная приёмка вместе с GE-021–024; автоматические слоты/правила — отдельный будущий scope после источниковой проверки |
 
 Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными. GE-024 базовый срез завершён с CI; GE-025 проаудирован, но не реализуется до устранения противоречий в требованиях.
 
@@ -613,3 +613,15 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Старые schema v2 записи не затронуты. Новая миграция additive, данные не переписывает.
 - Важная граница: автоматические body slots, совместимость, DR calculations и combat formulas не реализованы — для них требуется отдельная проверка страниц Basic Set. В этом проходе поля — только структурированное хранение значений, введённых пользователем по книге.
 - Коммиты реализации: `6559c6e`, `0e1a314`, `9890b13`, `5035087`, `145f494`, `4aabbbf`. CI ожидается.
+
+
+### GE-025 — завершение согласованного объёма (2026-12-22)
+
+- Полный согласованный безопасный объём опубликован в `development`: списковый инвентарь, quantity, carried, поиск, фильтры, сортировка, сводка; типизированные поля weapon/armor; флаг equipped; клиентская и серверная валидация.
+- Append-only migration `0026_character_equipment_details.sql` усиливает `app.is_valid_character_data_v2` без изменения существующих записей. Старые schema v2 карточки остаются допустимыми.
+- UI оружия хранит текстовые значения damage/reach/parry/accuracy/range/rateOfFire/shots/bulk/requiredST; UI брони — dr/locations/notes. Значения не вычисляются и не интерпретируются как подтверждённые механики. `equipped` не задаёт слот и не меняет нагрузку.
+- SQL regression покрывает kind mismatch и некорректные типы полей; JS unit tests покрывают соответствующую валидацию.
+- CI run `51142857805` на commit `c4419910bd05a85794463260ab329537e0ebb4a2`: JavaScript PASS, Database PASS (migration apply + SQL regression).
+- Итоговая документация статуса: commit `7bde131831a19702be2de658af44faead2874347`.
+- Исключения зафиксированы явно: автоматические body slots, совместимость предметов, DR по зонам и боевые расчёты не входят в этот блок без проверки страниц Basic Set. Не объявлять их реализованными.
+- Ручная проверка отложена по решению пользователя до общего цикла после GE-025.

@@ -23,7 +23,7 @@ returning id as session_owner_character \gset
 select (public.create_game_session(:'campaign_id', 'Сцена 1')->>'id')::uuid as game_session_id \gset
 select tests.assert(public.get_game_session(:'game_session_id')->>'status' = 'planned', 'новая сессия получает planned статус');
 select tests.assert(public.transition_game_session(:'game_session_id', 'start')->>'status' = 'active', 'владелец начинает сессию');
-select (public.create_game_session(:'campaign_id', 'Сцена 2')->>'id')::uuid as second_game_session_id \\gset
+select (public.create_game_session(:'campaign_id', 'Сцена 2')->>'id')::uuid as second_game_session_id \gset
 select tests.assert(public.get_game_session(:'second_game_session_id')->>'status' = 'planned', 'несколько запланированных сессий разрешены');
 select tests.assert_raises(
   format('select public.transition_game_session(%L, %L)', :'second_game_session_id', 'start'),

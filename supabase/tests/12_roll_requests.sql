@@ -65,6 +65,12 @@ select tests.assert(
  (public.list_session_rolls(:'roll_session_id')->0->'dice') = 'null'::jsonb,
  'игрок не получает серверные грани электронного броска'
 );
+select (public.create_self_attribute_roll(:'roll_session_id', :'roll_character_id','dx',0,
+ 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')->>'id')::uuid as self_request_id \\gset
+select tests.assert(
+ (public.submit_roll_request(:'self_request_id', :'roll_character_id','digital',null)->>'status') = 'submitted',
+ 'игрок самостоятельно инициирует проверку характеристики своего персонажа'
+);
 reset role;
 
 select set_config('request.jwt.claims', :'stranger', true);

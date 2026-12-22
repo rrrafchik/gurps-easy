@@ -1,6 +1,6 @@
 # GE-024 — Общая библиотека материалов кампании
 
-**Статус:** спецификация подготовлена; реализация не начата.  
+**Статус:** реализован базовый срез общей библиотеки NPC/локаций/заметок и метаданных карт; JavaScript CI PASS, database CI ожидается. Загрузка файлов/просмотр изображения карты отложены: Supabase Storage сейчас отключён в local config и его self-hosted policies/backup ещё не проверены.  
 **Утверждено:** shared library на уровне кампании; один объект с GM/player projections; общая видимость материала и видимость отдельных полей; новые поля закрыты по умолчанию; скрытый материал недоступен и в UI, и в API; материалы открываются игроками по желанию, без принудительной презентации.
 
 ## 1. Назначение и типы
@@ -43,3 +43,19 @@ GM full read; player only published fields; new field private; hidden object den
 
 ## 9. Открытые вопросы
 Typed tables vs JSONB; какие поля можно раскрывать типично (предложение: никакие автоматически); storage deployment; file size/type limits; права удаления; media reuse and cleanup; import/export scope.
+
+
+## Реализованный срез GE-024.1–GE-024.3 (2026-12-22)
+
+- Append-only migration 0025 добавляет campaign_materials с типами npc/location/note/map, JSONB payload с ограничением разрешённых ключей, visibility envelope, field allowlist, архивированием и индексом кампании/типа.
+- Таблица закрыта от прямого доступа authenticated/anon; все операции идут через узкие SECURITY DEFINER RPC с проверкой membership/character.manage.
+- Player RPC исключает скрытые материалы целиком и возвращает только ключи из visible_fields. GM получает полное содержимое и настройки видимости. Новые поля не попадают в visible_fields автоматически.
+- Добавлены RPC list/save/set visibility/archive, API методы и отдельная страница /campaigns/:id/materials с созданием, редактированием, архивированием и выбором видимости каждого заполненного поля.
+- Навигация «Материалы» стала активной в постоянной комнате кампании.
+- SQL regression 13_campaign_materials.sql покрывает закрытие таблицы, GM full read, player field projection, скрытый материал, запрещённые GM-only поля, outsider denial и немедленное исчезновение архивированного материала.
+- UI использует textContent для пользовательского содержимого; payload ограничен 32 KiB сервером и клиентом.
+
+## Ограничения текущего среза
+- Карта пока представлена метаданными, а не загружаемым изображением. В supabase/config.toml Storage отключён. Не включать его без проверки локального Supabase Storage, bucket policies, лимитов MIME/размера и backup/restore. Поле storage_path не даёт клиенту права загружать файл.
+- Маркеры, интерактивная карта, связи NPC↔локации и media reuse/cleanup не реализованы.
+- Полная ручная Chrome role matrix остаётся в общем цикле после GE-025.

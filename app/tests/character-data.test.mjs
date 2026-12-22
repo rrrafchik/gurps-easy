@@ -127,3 +127,16 @@ test("validates equipment kinds and quick access references", () => {
   duplicate.combat.quick_access.weapons.push("weapon-1");
   assert.throws(() => validateCharacterData(duplicate), /повторяется ссылка/);
 });
+
+
+test("validates equipment quantity as a positive bounded integer", () => {
+  const valid = emptyCharacterData();
+  valid.equipment.push({ id: "stack-1", name: "Стрелы", notes: "", kind: "consumable", quantity: 24 });
+  assert.equal(validateCharacterData(valid), valid);
+
+  for (const quantity of [0, -1, 1.5, "3", 100001, Number.NaN]) {
+    const invalid = emptyCharacterData();
+    invalid.equipment.push({ id: "bad-stack", name: "Стрелы", notes: "", kind: "consumable", quantity });
+    assert.throws(() => validateCharacterData(invalid), /количество должно быть целым числом/);
+  }
+});

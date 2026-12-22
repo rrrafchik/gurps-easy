@@ -95,7 +95,7 @@
 
 | Блок | Документ | Статус | Следующий шаг |
 |---|---|---|---|
-| GE-015 | [GE-015-frontend-architecture.md](architecture/GE-015-frontend-architecture.md) | GE-015.5 permission-gated campaign UI реализован и проверен unit tests; проверяется CI | Отдельный браузерный smoke test ролей owner/GM/player |
+| GE-015 | [GE-015-frontend-architecture.md](architecture/GE-015-frontend-architecture.md) | GE-015.5 permission-gated campaign UI: unit tests, CI и ручной Chrome smoke Owner/GM/Player подтверждены | При изменениях прав повторять role smoke; отдельно проверить серверные негативные RPC-сценарии |
 | GE-017 | [GE-017-rules-engine.md](architecture/GE-017-rules-engine.md) | Реализованный объём GE-017.1–017.3 проверен; пользователь подтвердил надёжность Basic Set Fourth Edition pp. 14–17, видимых расхождений нет; high-ST 40–100 и промежутки тестированы | Закрыта для реализованного объёма; новые правила планировать отдельно |
 | GE-019 | [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md) | GE-019.6–019.9 завершены; опубликованы и проверены локально/CI | Оставшиеся user-facing state/session screens требуют отдельного согласованного scope |
 | GE-020 | [GE-020-password-recovery.md](architecture/GE-020-password-recovery.md) | Завершено 2026-12-20: обычный клик Mailpit, PKCE callback, смена пароля и повторный вход подтверждены | Закрыто |
@@ -430,3 +430,11 @@ GE-019.3 пока не закрывать: остаются локальная �
 - Проверены owner/GM/player ветки campaign detail, member management и invitations. Для invitations исправлен fail-closed error path: ошибка `hasPermission` теперь показывает доступное `role=alert` сообщение и не оставляет необработанное исключение/управляющие controls.
 - Целевые unit tests: 14/14 PASS (`node --test app/tests/campaign-members.test.mjs app/tests/campaign-detail.test.mjs app/tests/campaign-invitations.test.mjs`). Полный JS suite: 140/140 PASS (`node --test app/tests/*.test.mjs`); `node --check app/src/campaign/campaign-invitations.mjs` и `git diff --check` PASS.
 - Ручной browser smoke test с разными аккаунтами owner/GM/player остаётся отдельной интеграционной проверкой; он не заявлен выполненным.
+
+
+## 28. GE-015.5 — ручная проверка ролей Owner/GM/Player (2026-12-22)
+
+- Пользователь сообщил, что последовательная ручная проверка интерфейса кампании в локальном Chrome под аккаунтами Owner, GM и Player пройдена: просмотр кампаний и ролевые экраны/действия работают нормально.
+- Проверка выполнена пользователем на локальном приложении, открытом через `http://127.0.0.1:5173`; это пользовательское подтверждение, не независимое наблюдение ассистента.
+- Автоматизированное покрытие GE-015.5 и CI для исходного permission UI изменения ранее прошли. Текущий `development` HEAD на момент записи: `1afd6f331ff12d09c65d65cf9987234a8b7334ff`, CI run `51082940916` — success.
+- Границы подтверждения: отдельные сценарии удаления участников, отзыва/истечения приглашений, архивирования и прямые негативные RPC/API вызовы не перечислены пользователем по отдельности; не отмечать их как независимо подтверждённые. Серверная авторизация остаётся обеспеченной SQL/RLS/RPC и требует отдельного теста при изменении.

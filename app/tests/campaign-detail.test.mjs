@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createCampaignDetailRenderer } from "../src/campaign/campaign-detail.mjs";
 
 class FakeNode {
-  constructor(tagName) { this.tagName = tagName; this.children = []; this.attributes = {}; this.listeners = {}; }
+  constructor(tagName) { this.tagName = tagName; this.children = []; this.attributes = {}; this.listeners = {}; this.dataset = {}; }
   get lastChild() { return this.children.at(-1); }
   append(...nodes) { this.children.push(...nodes); }
   prepend(node) { this.children.unshift(node); }
@@ -164,5 +164,32 @@ test("player can view campaign sessions but receives no session management form"
     assert.equal(root.querySelector(".campaign-room").querySelector("h3").textContent, "Сцена");
     assert.equal(root.querySelector(".campaign-room").querySelector("form"), null);
     assert.equal(root.querySelector(".campaign-room").querySelector("button"), null);
+  } finally { globalThis.document = previousDocument; }
+});
+
+
+test("campaign room loads session journal only when expanded", async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: tagName => new FakeNode(tagName) };
+  try {
+    const root = new FakeNode("main");
+    let journalReads = 0;
+    const render = createCampaignDetailRenderer({
+      root,
+      getRouter: () => ({ navigate() {} }),
+      campaignApi: { get: async id => ({ id, title: "Кампания" }), hasPermission: async () => false },
+      sessionApi: {
+        listCampaign: async () => [{ id: "s1", title: "Сцена", status: "ended" }],
+        listEvents: async () => { journalReads += 1; return [{ event_type: "character_state_changed", created_at: "2026-12-22T10:00:00Z", event_data: { secret: "not rendered" } }]; }
+      }
+    });
+    await render("campaign-1");
+    const journal = root.querySelector(".room-session-journal");
+    assert.ok(journal);
+    assert.equal(journalReads, 0);
+    await journal.children[0].listeners.click();
+    assert.equal(journalReads, 1);
+    assert.equal(journal.querySelector(".room-journal-entry").children[0].textContent, "character_state_changed");
+    assert.equal(JSON.stringify(journal).includes("not rendered"), false);
   } finally { globalThis.document = previousDocument; }
 });

@@ -104,7 +104,10 @@ export function validateCharacterData(data) {
         if (item.kind !== "weapon" || !isPlainObject(item.weapon)) {
           throw new TypeError(`Предмет снаряжения №${index + 1}: данные оружия допустимы только для оружия.`);
         }
-        for (const key of ["damage", "reach", "parry", "accuracy", "range", "rateOfFire", "shots", "bulk", "requiredST"]) {
+        for (const key of Object.keys(item.weapon)) {
+          if (!["damage", "reach", "parry", "accuracy", "range", "rateOfFire", "shots", "bulk", "requiredST"].includes(key)) {
+            throw new TypeError(`Оружие №${index + 1}: неизвестное поле ${key}.`);
+          }
           if (item.weapon[key] !== undefined && (typeof item.weapon[key] !== "string" || item.weapon[key].length > 100)) {
             throw new TypeError(`Оружие №${index + 1}: поле ${key} должно быть текстом до 100 символов.`);
           }
@@ -114,7 +117,10 @@ export function validateCharacterData(data) {
         if (item.kind !== "armor" || !isPlainObject(item.armor)) {
           throw new TypeError(`Предмет снаряжения №${index + 1}: данные брони допустимы только для брони.`);
         }
-        for (const key of ["dr", "locations", "notes"]) {
+        for (const key of Object.keys(item.armor)) {
+          if (!["dr", "locations", "notes"].includes(key)) {
+            throw new TypeError(`Броня №${index + 1}: неизвестное поле ${key}.`);
+          }
           if (item.armor[key] !== undefined && (typeof item.armor[key] !== "string" || item.armor[key].length > 500)) {
             throw new TypeError(`Броня №${index + 1}: поле ${key} должно быть текстом до 500 символов.`);
           }

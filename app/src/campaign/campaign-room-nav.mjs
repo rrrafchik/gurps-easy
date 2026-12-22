@@ -13,7 +13,7 @@ export function createCampaignRoomNavigation(campaignId, current = "overview") {
     if (key === current) item.setAttribute("aria-current", "page");
     nav.append(item);
   }
-  for (const [label, milestone] of [["Броски", "GE-023"], ["Материалы", "GE-024"], ["Журнал", "GE-023"]]) {
+  for (const [label, milestone] of [["Броски", "GE-023"], ["Материалы", "GE-024"]]) {
     const item = el("span", "campaign-room-nav-link is-pending", label);
     item.setAttribute("aria-label", `${label}: появится в ${milestone}`);
     item.setAttribute("aria-disabled", "true");

@@ -2,7 +2,7 @@ import { button, card, el, errorText, field, link, notice } from "../core/dom.mj
 import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
 import { createSessionRollPanel } from "./session-roll-panel.mjs";
 
-export function createCampaignDetailRenderer({ root, getRouter, campaignApi, sessionApi }) {
+export function createCampaignDetailRenderer({ root, getRouter, campaignApi, sessionApi, characterApi }) {
   return async function renderCampaignDetail(id) {
     const panel = card("Кампания", "Загружаем данные…");
     root.replaceChildren(panel);

@@ -71,7 +71,7 @@ test("GM may edit and view invitations but cannot archive the campaign", async (
     await render("campaign-1");
     assert.equal(root.querySelector("form") !== null, true);
     assert.equal(root.querySelector("button").textContent, "Сохранить изменения");
-    assert.equal(root.querySelector(".campaign-room-nav").children.length, 6);
+    assert.equal(root.querySelector(".campaign-room-nav").children.length, 7);
   } finally { globalThis.document = previousDocument; }
 });
 
@@ -91,7 +91,7 @@ test("owner may edit, archive, and open invitations", async () => {
     await render("campaign-1");
     assert.equal(root.querySelector("form") !== null, true);
     assert.equal(root.querySelector("button").textContent, "Сохранить изменения");
-    assert.equal(root.querySelector(".campaign-room-nav").children.length, 6);
+    assert.equal(root.querySelector(".campaign-room-nav").children.length, 7);
     assert.equal(root.children[0].children.some(node => node.textContent === "Архивировать кампанию"), true);
   } finally { globalThis.document = previousDocument; }
 });
@@ -112,7 +112,7 @@ test("player sees base navigation without edit, archive, or invitation controls"
     await render("campaign-1");
     assert.equal(root.querySelector("form"), null);
     assert.equal(root.querySelector("button"), null);
-    assert.equal(root.querySelector(".campaign-room-nav").children.length, 6);
+    assert.equal(root.querySelector(".campaign-room-nav").children.length, 7);
   } finally { globalThis.document = previousDocument; }
 });
 

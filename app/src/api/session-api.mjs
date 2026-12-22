@@ -9,6 +9,11 @@ function fromSession(row) {
 export function createSessionApi(http, session) {
   const run = request => session.requestWithAuth(request);
   return Object.freeze({
+    async listCampaign(campaignId) {
+      if (!campaignId) throw new TypeError("Не указана кампания.");
+      const rows = await run(() => http.post("/rest/v1/rpc/list_campaign_game_sessions", { p_campaign_id: campaignId }));
+      return Array.isArray(rows) ? rows.map(fromSession) : [];
+    },
     async create(campaignId, title) {
       if (!campaignId) throw new TypeError("Не указана кампания.");
       const cleanTitle = String(title ?? "").trim();

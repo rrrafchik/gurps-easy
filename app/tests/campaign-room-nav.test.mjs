@@ -18,7 +18,7 @@ test("room navigation preserves campaign context and marks current section", () 
     assert.equal(nav.children[1].href, "#/campaigns/campaign-42/characters");
     assert.equal(nav.children[1].attributes["aria-current"], "page");
     assert.equal(nav.children[2].href, "#/campaigns/campaign-42/members");
-    assert.equal(nav.children[4].href, "#/campaigns/campaign-42/materials");
+    assert.equal(nav.children[3].href, "#/campaigns/campaign-42/materials");
   } finally { globalThis.document = previousDocument; }
 });
 

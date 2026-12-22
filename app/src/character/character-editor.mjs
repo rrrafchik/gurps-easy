@@ -356,8 +356,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const kindInput = section === "equipment"
           ? selectField(editor, "entryKind", "Тип предмета", [["item", "Предмет"], ["weapon", "Оружие"], ["armor", "Броня"], ["tool", "Инструмент"], ["consumable", "Расходуемый предмет"]])
           : null;
+        const quantityInput = section === "equipment"
+          ? field(editor, "entryQuantity", "Количество", { type: "number", required: false, value: "1" })
+          : null;
+        if (quantityInput) { quantityInput.min = "1"; quantityInput.max = "100000"; quantityInput.step = "1"; }
         const weightInput = section === "equipment"
-          ? field(editor, "entryWeight", "Общая масса предмета (фунты)", { type: "number", required: false })
+          ? field(editor, "entryWeight", "Общая масса всей записи (фунты)", { type: "number", required: false })
           : null;
         if (weightInput) { weightInput.min = "0"; weightInput.step = "0.1"; }
         const carriedInput = section === "equipment" ? document.createElement("input") : null;
@@ -388,6 +392,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             if (entry.notes) row.append(el("p", "", entry.notes));
             if (section === "equipment") {
               row.append(el("span", "campaign-status", ({ item: "Предмет", weapon: "Оружие", armor: "Броня", tool: "Инструмент", consumable: "Расходуемое" })[entry.kind] || "Предмет"));
+              row.append(el("p", "campaign-status", `Количество: ${entry.quantity ?? 1}`));
               row.append(el("p", "campaign-status", entry.weight === undefined
                 ? "Масса не указана"
                 : `Масса: ${entry.weight} фунт.`));
@@ -404,6 +409,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 nameInput.value = entry.name;
                 notesInput.value = entry.notes;
                 if (kindInput) kindInput.value = entry.kind || "item";
+                if (quantityInput) quantityInput.value = String(entry.quantity ?? 1);
                 if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
                 if (carriedInput) carriedInput.checked = entry.carried !== false;
                 submitEntry.textContent = "Сохранить изменения";
@@ -448,8 +454,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           const name = nameInput.value.trim();
           const notes = notesInput.value.trim();
           const kind = kindInput?.value || "item";
+          const quantity = quantityInput ? Number(quantityInput.value || 1) : 1;
           const weight = weightInput && weightInput.value.trim() !== "" ? Number(weightInput.value) : undefined;
           const carried = carriedInput ? carriedInput.checked : true;
+          if (quantityInput && (!Number.isInteger(quantity) || quantity < 1 || quantity > 100000)) {
+            quantityInput.setCustomValidity("Количество должно быть целым числом от 1 до 100000.");
+            quantityInput.reportValidity();
+            return;
+          }
+          if (quantityInput) quantityInput.setCustomValidity("");
           if (weightInput && weightInput.value.trim() !== "" && (!Number.isFinite(weight) || weight < 0)) {
             weightInput.setCustomValidity("Масса должна быть неотрицательным числом в фунтах.");
             weightInput.reportValidity();
@@ -462,6 +475,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const target = draft[section].find(item => item.id === editingId);
             if (target) {
               target.name = name; target.notes = notes;
+              if (quantityInput) target.quantity = quantity;
               if (kindInput) target.kind = kind;
               if (weightInput) {
                 if (weight === undefined) delete target.weight;
@@ -471,6 +485,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             }
           } else {
             const entry = { id: newId(), name, notes };
+            if (quantityInput) entry.quantity = quantity;
             if (kindInput) entry.kind = kind;
             if (weightInput && weight !== undefined) entry.weight = weight;
             if (carriedInput) entry.carried = carried;

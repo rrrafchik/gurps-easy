@@ -2,7 +2,7 @@ import { button, card, el, errorText, field, notice, selectField } from "../core
 import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
 
 const SCHEMAS = {
- npc: [["name","Имя"],["description","Описание"],["appearance","Внешность"],["role","Роль"],["faction","Фракция"],["location","Местоположение"],["gm_notes","Заметки GM"],["stats","Характеристики и статы"],["skills","Навыки"],["abilities","Способности"],["equipment","Экипировка"],["secrets","Секреты"]],
+ npc: [["name","Имя"],["description","Описание"],["appearance","Внешность"],["role","Роль"],["faction","Фракция"],["location","Местоположение"],["gm_notes","Заметки GM"],["stats","Характеристики и статы"],["skills","Навыки"],["advantages","Преимущества"],["disadvantages","Недостатки"],["abilities","Способности"],["equipment","Экипировка"],["secrets","Секреты"]],
  location: [["name","Название"],["description","Описание"],["region","Регион"],["gm_notes","Заметки GM"],["secrets","Секреты"]],
  note: [["category","Категория"],["body","Текст заметки"],["gm_notes","Заметки GM"]],
  map: [["description","Описание карты"],["region","Регион"],["gm_notes","Заметки GM"],["storage_path","Путь к файлу (резерв для Storage)"]]
@@ -109,7 +109,7 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
       }
       await campaignApi.saveMaterial(campaignId,{id:item?.id||null,type:type.value,title:title.value,payload});
       editor.remove();await refresh();
-     }catch(error){notice(editor,errorText(error));save.disabled=false;}
+     }catch(error){notice(editor,errorText(error),"error");save.disabled=false;}
     });
    };
    if(canManage){

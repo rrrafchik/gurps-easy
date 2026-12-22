@@ -99,9 +99,13 @@
 | GE-017 | [GE-017-rules-engine.md](architecture/GE-017-rules-engine.md) | Реализованный объём GE-017.1–017.3 проверен; пользователь подтвердил надёжность Basic Set Fourth Edition pp. 14–17, видимых расхождений нет; high-ST 40–100 и промежутки тестированы | Закрыта для реализованного объёма; новые правила планировать отдельно |
 | GE-019 | [GE-019-character-architecture.md](architecture/GE-019-character-architecture.md) | GE-019.6–019.9 завершены; опубликованы и проверены локально/CI | Оставшиеся user-facing state/session screens требуют отдельного согласованного scope |
 | GE-020 | [GE-020-password-recovery.md](architecture/GE-020-password-recovery.md) | Завершено 2026-12-20: обычный клик Mailpit, PKCE callback, смена пароля и повторный вход подтверждены | Закрыто |
-| GE-021 | [GE-021-character-current-state.md](architecture/GE-021-character-current-state.md) | В работе: первый UI-срез текущих HP/FP внутри листа персонажа | Завершить state panel, тесты, CI и локальную проверку; затем повторить ручные role checks Owner/GM/Player и регрессии |
+| GE-021 | [GE-021-character-current-state.md](architecture/GE-021-character-current-state.md) | Первый UI-срез HP/FP реализован и проверен пользователем; обзор группы и регрессии запланированы | Завершить GE-021.2 GM overview и GE-021.3 regression; повторить Owner/GM/Player |
+| GE-022 | [GE-022-campaign-game-room.md](architecture/GE-022-campaign-game-room.md) | Спецификация подготовлена; одна постоянная комната кампании, внутри — сессии | Согласовать открытые вопросы и спецификацию; затем реализация |
+| GE-023 | [GE-023-dice-and-checks.md](architecture/GE-023-dice-and-checks.md) | Спецификация подготовлена; physical + digital, GM назначает проверки | Сверить точные источники GURPS и согласовать серверную генерацию/видимость |
+| GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Спецификация подготовлена; общая библиотека кампании | Согласовать storage, поля и приватность; затем реализация |
+| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Спецификация подготовлена; hybrid inventory grid + equipment diagram | Аудит schema v2, источников GURPS и открытых вопросов; затем реализация |
 
-При старте GE-021 и следующих блоков добавлять строку в этот реестр и ссылку на отдельный документ.
+Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными.
 
 ## 7. Текущий рабочий принцип
 

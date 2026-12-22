@@ -3,6 +3,19 @@
 
 begin;
 
+do $
+begin
+  if exists (
+    select 1 from public.game_sessions
+     where status = 'active'
+     group by campaign_id
+    having count(*) > 1
+  ) then
+    raise exception 'Найдено несколько активных сессий в одной кампании; требуется ручное разрешение до применения GE-022';
+  end if;
+end
+$;
+
 create unique index game_sessions_one_active_per_campaign_idx
   on public.game_sessions(campaign_id)
   where status = 'active';

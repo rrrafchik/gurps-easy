@@ -65,6 +65,14 @@ export function createSessionApi(http, session) {
       };
       return run(() => http.post("/rest/v1/rpc/create_roll_request", payload));
     },
+    async createSelfAttributeRoll(sessionId, characterId, attribute, publicModifier = 0, idempotencyKey) {
+      if (!sessionId || !characterId || !["st", "dx", "iq", "ht"].includes(attribute)) throw new TypeError("Некорректная проверка характеристики.");
+      if (!Number.isInteger(publicModifier) || publicModifier < -30 || publicModifier > 30) throw new RangeError("Модификатор должен быть целым числом от −30 до +30.");
+      return run(() => http.post("/rest/v1/rpc/create_self_attribute_roll", {
+        p_session_id: sessionId, p_character_id: characterId, p_attribute: attribute,
+        p_public_modifier: publicModifier, p_idempotency_key: idempotencyKey
+      }));
+    },
     async submitRollRequest(requestId, characterId, method, physicalTotal = null) {
       if (!requestId || !characterId || !["physical", "digital"].includes(method)) throw new TypeError("Некорректный бросок.");
       if (method === "physical" && (!Number.isInteger(physicalTotal) || physicalTotal < 3 || physicalTotal > 18)) {

@@ -5,16 +5,10 @@ begin;
 \set player '{"sub":"22222222-2222-2222-2222-222222222222"}'
 
 select set_config('request.jwt.claims', :'owner', true);
-set local role authenticated;
-reset role;
-select set_config('request.jwt.claims', :'player', true);
-set local role authenticated;
 insert into public.characters(campaign_id, owner_id, name, data)
 values (:'campaign_id','22222222-2222-2222-2222-222222222222','Roll player',
  '{"schema_version":1,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"notes":""}'::jsonb)
 returning id as roll_character_id \gset
-reset role;
-select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 select (public.create_game_session(:'campaign_id','Roll session')->>'id')::uuid as roll_session_id \gset
 select public.transition_game_session(:'roll_session_id','start');

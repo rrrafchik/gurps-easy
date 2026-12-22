@@ -349,6 +349,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const section = activeTab;
         content.append(el("p", "lead", config.description));
         const list = el("div", "character-entry-list");
+        const filters = el("div", "character-entry-filters");
+        const searchInput = field(filters, "entrySearch", "Поиск по названию и заметкам", { required: false });
+        const kindFilter = section === "equipment"
+          ? selectField(filters, "entryKindFilter", "Тип", [["all", "Все типы"], ["item", "Предметы"], ["weapon", "Оружие"], ["armor", "Броня"], ["tool", "Инструменты"], ["consumable", "Расходуемое"]])
+          : null;
+        const carriedFilter = section === "equipment"
+          ? selectField(filters, "entryCarriedFilter", "Размещение", [["all", "Всё"], ["carried", "При себе"], ["stowed", "На хранении"]])
+          : null;
         const editor = el("form", "auth-form character-entry-form");
         editor.hidden = true;
         const nameInput = field(editor, "entryName", "Название", { maxLength: 200 });
@@ -384,8 +392,17 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           || `entry-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
         const renderEntries = () => {
           list.replaceChildren();
+          const query = searchInput.value.trim().toLocaleLowerCase("ru");
+          const visibleEntries = draft[section].filter(entry => {
+            if (query && !`${entry.name} ${entry.notes}`.toLocaleLowerCase("ru").includes(query)) return false;
+            if (kindFilter && kindFilter.value !== "all" && entry.kind !== kindFilter.value) return false;
+            if (carriedFilter?.value === "carried" && entry.carried === false) return false;
+            if (carriedFilter?.value === "stowed" && entry.carried !== false) return false;
+            return true;
+          });
           if (!draft[section].length) list.append(el("p", "empty-state", "Пока записей нет."));
-          for (const entry of draft[section]) {
+          else if (!visibleEntries.length) list.append(el("p", "empty-state", "По заданным условиям ничего не найдено."));
+          for (const entry of visibleEntries) {
             const row = el("article", "feature-card character-entry-card");
             const title = el("h3", "", entry.name);
             row.append(title);
@@ -497,8 +514,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           editor.reset();
           renderEntries();
         });
+        searchInput.addEventListener("input", renderEntries);
+        kindFilter?.addEventListener("change", renderEntries);
+        carriedFilter?.addEventListener("change", renderEntries);
         if (canEdit) content.append(addEntry, editor);
-        content.append(list);
+        content.append(filters, list);
         renderEntries();
       } else if (activeTab === "combat") {
         content.append(el("p", "lead", "Базовые боевые показатели рассчитываются по GURPS 4e. Здесь отображаются значения до учёта оружия, брони, преимуществ и ситуационных модификаторов."));

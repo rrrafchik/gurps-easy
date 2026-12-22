@@ -11,7 +11,7 @@
 | Исходное ТЗ v2.0 | `tested` | Файл сохранён; контрольная сумма зафиксирована | Не изменять оригинал |
 | Legacy v1 | `audit_required` | Исходники сохранены и заморожены; независимый аудит не выполнен | Отдельный аудит при необходимости |
 | Архитектура и ADR | `implemented` | Supabase + PostgreSQL, нативный JS/fetch; GE-015.1 сверена с миграциями | Поддерживать синхронность |
-| PostgreSQL schema | `tested` | Append-only migrations 0001–0022; CI database job runs migrations and SQL regression suite. GE-021 state overview and GE-022 session invariant covered by SQL tests | Сохранять regression coverage |
+| PostgreSQL schema | `tested` | Append-only migrations 0001–0024; CI database job runs migrations and SQL regression suite. GE-021 state overview and GE-022 session invariant covered by SQL tests | Сохранять regression coverage |
 | SQL-функции/RPC | `partially_implemented` | Функции кампаний/участников/приглашений существуют; GE-013 проверил ограниченный набор сценариев | GE-015.4 local Supabase smoke tests |
 | RLS и права | `tested` | Ограниченные GE-013 JWT-сценарии и GE-014 ACL audit PASS; не полный security audit | Не присваивать `audited` |
 | Supabase local | `tested` | Локальный stack и PostgreSQL 17.12 запускались; миграции 0001–0009 синхронизированы | Адресные smoke tests |
@@ -30,7 +30,7 @@
 
 - **GE-021:** реализация HP/FP и GM group overview опубликована; owner-only writes, server-filtered overview RPC, API tests и SQL regression покрыты. Базовые максимумы берутся из ST/HT; купленные дополнительные уровни HP/FP пока не моделируются. Ручная приёмка и role regressions отложены до общего тестирования после GE-025. Спецификация: `docs/architecture/GE-021-character-current-state.md`.
 - **GE-022:** постоянная комната, единая навигация по обзору/персонажам/участникам/приглашениям, управление lifecycle сессий, read-only список для Player, серверный инвариант одной active session и ленивый просмотр журнала реализованы. Разделы бросков/материалов зарезервированы под GE-023/024. Автоматический CI проверяется; ручная приёмка отложена до GE-025. `docs/architecture/GE-022-campaign-room.md`.
-- **GE-023:** спецификация бросков готова к согласованию; физические и электронные броски утверждены. `docs/architecture/GE-023-rolls.md`.
+- **GE-023:** реализован вертикальный срез: GM roll requests для attribute/skill/attack, physical/digital 3d6, self-initiated ST/DX/IQ/HT, idempotency, серверная фильтрация приватных полей. Точная страница Basic Set для success rolls не подтверждена; критические/автоматические результаты не рассчитываются. Skill/attack base target задаёт GM вручную, пока skill schema остаётся свободным текстом. Автотесты/CI ожидают финального подтверждения; ручная приёмка после GE-025. `docs/architecture/GE-023-rolls.md`.
 - **GE-024:** спецификация общей библиотеки материалов кампании готова к согласованию. `docs/architecture/GE-024-shared-room-materials.md`.
 - **GE-025:** утверждён списковый инвентарь и отдельная схема экипировки; пространственная сетка исключена. `docs/architecture/GE-025-inventory-equipment.md`.
 

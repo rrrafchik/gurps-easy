@@ -103,7 +103,7 @@
 | GE-022 | [GE-022-campaign-game-room.md](architecture/GE-022-campaign-game-room.md) | Спецификация подготовлена; одна постоянная комната кампании, внутри — сессии | Согласовать открытые вопросы и спецификацию; затем реализация |
 | GE-023 | [GE-023-rolls.md](architecture/GE-023-rolls.md) | Вертикальный срез physical/digital 3d6, GM requests, self attribute checks; точные success-roll pages и critical rules не подтверждены | Довести CI и затем общую ручную приёмку после GE-025 |
 | GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Базовая библиотека NPC/location/note + map metadata реализована; JS и DB CI PASS (run 51127928079) | Storage upload и map markers — отдельный scope после проверки self-hosted Storage |
-| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Списковый инвентарь реализуется; quantity добавлено в schema/UI, тесты добавлены | Завершить CI, продолжить экипировку и вес с сохранением legacy совместимости |
+| GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | GE-025.1 базовый списковый инвентарь реализован; JS/DB CI PASS (51134304400) | GE-025.2: согласовать/обосновать слоты экипировки и типизированные weapon/armor поля без выдуманных правил |
 
 Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными. GE-024 базовый срез завершён с CI; GE-025 проаудирован, но не реализуется до устранения противоречий в требованиях.
 
@@ -564,3 +564,10 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Добавлен тест валидных и граничных quantity значений.
 - Коммиты реализации: `9affa6b`, `ad05418`, `8d79f96`; документация: `f507218`.
 - CI для итогового коммита ещё проверяется; ручной Chrome smoke отложен в общий цикл после GE-025 по решению пользователя.
+
+
+### Дополнение GE-025.1 — CI (2026-12-22)
+
+- GitHub Actions run `51134304400` завершён успешно: JavaScript и database jobs PASS на HEAD `6ae8a8ebc3bfbb12884007c4ba89889a98909cf4`.
+- GE-025.1 базовый срез отмечен реализованным и CI-проверенным. Общая ручная приёмка по-прежнему отложена до завершения GE-025.
+- Последующее обновление документации: commit `4b95d76a099f0cbb237fdfba3e8a16e7f55ffacc`.

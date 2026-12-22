@@ -99,7 +99,7 @@ const renderJoin = createCampaignJoinRenderer({ root, getRouter: () => router, c
 const renderHome = createCampaignHomeRenderer({ root, campaignApi });
 const renderCreateCampaign = createCampaignCreateRenderer({ root, getRouter: () => router, campaignApi });
 const renderProfile = createProfileRenderer({ root, session, profileApi });
-const renderCampaignDetail = createCampaignDetailRenderer({ root, getRouter: () => router, campaignApi, sessionApi });
+const renderCampaignDetail = createCampaignDetailRenderer({ root, getRouter: () => router, campaignApi, sessionApi, characterApi });
 const renderMembers = createCampaignMembersRenderer({ root, campaignApi });
 const renderInvitations = createCampaignInvitationsRenderer({ root, campaignApi });
 const authViews = createAuthViews({ root, getRouter: () => router, session, authApi });

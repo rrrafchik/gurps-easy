@@ -25,7 +25,8 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         [canEdit, canArchive, canViewInvitations, canManageSessions] = await Promise.all([
           campaignApi.hasPermission(id, "campaign.edit"),
           campaignApi.hasPermission(id, "campaign.archive"),
-          campaignApi.hasPermission(id, "invitation.view")
+          campaignApi.hasPermission(id, "invitation.view"),
+          campaignApi.hasPermission(id, "character.manage")
         ]);
         if (canViewInvitations) links.append(link(`/campaigns/${id}/invitations`, "Приглашения"));
       } catch (error) {

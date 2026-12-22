@@ -270,3 +270,29 @@ a.campaign-room-nav-link:focus-visible {
  .material-card { grid-template-columns: 1fr; }
  .material-editor .button { width: 100%; margin: 8px 0 0; }
 }
+
+
+/* GE-025 list inventory */
+.inventory-summary {
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  font-variant-numeric: tabular-nums;
+}
+.character-entry-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(140px, .7fr));
+  gap: 10px;
+  align-items: end;
+  margin: 16px 0;
+}
+.character-entry-filters .form-field { min-width: 0; }
+.character-entry-list { display: grid; gap: 12px; }
+.character-entry-card { min-width: 0; }
+.character-entry-card h3 { margin-top: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .character-entry-filters { grid-template-columns: 1fr; }
+  .inventory-summary { line-height: 1.5; }
+}

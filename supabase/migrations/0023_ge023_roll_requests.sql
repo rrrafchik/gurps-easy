@@ -69,7 +69,7 @@ create or replace function public.submit_roll_request(
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
  v_request public.roll_requests%rowtype; v_campaign_id uuid; v_bytes bytea;
- v_dice integer[] := array[]::integer[]; v_byte integer; v_total integer;
+ v_dice integer[] := array[]::integer[]; v_byte integer; v_total integer; i integer;
 begin
  if auth.uid() is null or p_method not in ('physical','digital')
    or (p_method='physical' and (p_physical_total is null or p_physical_total not between 3 and 18))

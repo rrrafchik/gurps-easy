@@ -4,6 +4,7 @@ import { calculateAttributePointCost, calculateSecondaryCharacteristics, calcula
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
+import { filterInventoryEntries, summarizeInventory } from "./inventory.mjs";
 
 export function getCharacterEditorReturnPath(campaignId) {
   return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
@@ -349,6 +350,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const section = activeTab;
         content.append(el("p", "lead", config.description));
         const list = el("div", "character-entry-list");
+        const inventorySummary = section === "equipment" ? el("p", "inventory-summary campaign-status") : null;
         const filters = el("div", "character-entry-filters");
         const searchInput = field(filters, "entrySearch", "Поиск по названию и заметкам", { required: false });
         const kindFilter = section === "equipment"
@@ -392,13 +394,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           || `entry-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
         const renderEntries = () => {
           list.replaceChildren();
-          const query = searchInput.value.trim().toLocaleLowerCase("ru");
-          const visibleEntries = draft[section].filter(entry => {
-            if (query && !`${entry.name} ${entry.notes}`.toLocaleLowerCase("ru").includes(query)) return false;
-            if (kindFilter && kindFilter.value !== "all" && entry.kind !== kindFilter.value) return false;
-            if (carriedFilter?.value === "carried" && entry.carried === false) return false;
-            if (carriedFilter?.value === "stowed" && entry.carried !== false) return false;
-            return true;
+          if (inventorySummary) {
+            const summary = summarizeInventory(draft[section]);
+            inventorySummary.textContent = `${summary.entries} записей · ${summary.units} единиц · при себе: ${summary.carriedUnits} · на хранении: ${summary.stowedUnits}`;
+          }
+          const visibleEntries = filterInventoryEntries(draft[section], {
+            query: searchInput.value,
+            kind: kindFilter?.value || "all",
+            carried: carriedFilter?.value || "all"
           });
           if (!draft[section].length) list.append(el("p", "empty-state", "Пока записей нет."));
           else if (!visibleEntries.length) list.append(el("p", "empty-state", "По заданным условиям ничего не найдено."));
@@ -518,6 +521,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         kindFilter?.addEventListener("change", renderEntries);
         carriedFilter?.addEventListener("change", renderEntries);
         if (canEdit) content.append(addEntry, editor);
+        if (inventorySummary) content.append(inventorySummary);
         content.append(filters, list);
         renderEntries();
       } else if (activeTab === "combat") {

@@ -93,7 +93,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       const controls = {};
       for (const [key, label] of [["hp", "HP"], ["fp", "FP"]]) {
         const wrap = el("div", "form-field character-current-stat");
-        wrap.append(el("span", "", label));
+        const maximum = Number.isInteger(character.data?.attributes?.[key === "hp" ? "st" : "ht"])
+          ? character.data.attributes[key === "hp" ? "st" : "ht"]
+          : null;
+        wrap.append(el("span", "", maximum === null ? label : `${label} · максимум ${maximum}`));
         const row = el("div", "character-current-stat-controls");
         const decrease = el("button", "button button-secondary character-stat-step", "−");
         decrease.type = "button";

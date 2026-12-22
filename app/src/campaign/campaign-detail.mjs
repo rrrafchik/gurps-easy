@@ -1,5 +1,6 @@
 import { button, card, el, errorText, field, link, notice } from "../core/dom.mjs";
 import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
+import { createSessionRollPanel } from "./session-roll-panel.mjs";
 
 export function createCampaignDetailRenderer({ root, getRouter, campaignApi, sessionApi }) {
   return async function renderCampaignDetail(id) {
@@ -95,6 +96,9 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                 row.append(end);
               }
               sessionList.append(row);
+              if (gameSession.status === "active") {
+                row.append(createSessionRollPanel({ campaignId: id, sessionId: gameSession.id, sessionApi, characterApi, canManage: canManageSessions }));
+              }
             }
           } catch (error) {
             sessionList.replaceChildren(el("p", "notice-error", errorText(error)));

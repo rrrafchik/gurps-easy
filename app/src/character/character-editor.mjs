@@ -372,7 +372,41 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const quantityInput = section === "equipment"
           ? field(editor, "entryQuantity", "Количество", { type: "number", required: false, value: "1" })
           : null;
+        const equippedInput = section === "equipment" ? document.createElement("input") : null;
+        const weaponFields = section === "equipment" ? Object.fromEntries([
+          ["damage", "Урон"], ["reach", "Дистанция"], ["parry", "Парирование"], ["accuracy", "Точность"],
+          ["range", "Дальность"], ["rateOfFire", "Скорострельность"], ["shots", "Боезапас"],
+          ["bulk", "Громоздкость"], ["requiredST", "Требуемая ST"]
+        ].map(([key, label]) => [key, field(editor, `weapon_${key}`, label, { required: false })])) : null;
+        const armorFields = section === "equipment" ? Object.fromEntries([
+          ["dr", "DR"], ["locations", "Защищаемые зоны"], ["notes", "Примечания к броне"]
+        ].map(([key, label]) => [key, field(editor, `armor_${key}`, label, { required: false })])) : null;
+        const weaponGroup = section === "equipment" ? el("fieldset", "equipment-detail-group") : null;
+        const armorGroup = section === "equipment" ? el("fieldset", "equipment-detail-group") : null;
+        if (weaponGroup) {
+          weaponGroup.append(el("legend", "", "Параметры оружия"));
+          Object.values(weaponFields).forEach(input => weaponGroup.append(input.closest(".form-field")));
+          weaponGroup.hidden = true;
+          editor.append(weaponGroup);
+        }
+        if (armorGroup) {
+          armorGroup.append(el("legend", "", "Параметры брони"));
+          Object.values(armorFields).forEach(input => armorGroup.append(input.closest(".form-field")));
+          armorGroup.hidden = true;
+          editor.append(armorGroup);
+        }
+        if (equippedInput) {
+          equippedInput.type = "checkbox";
+          equippedInput.name = "entryEquipped";
+          const label = el("label", "form-field");
+          label.append(equippedInput, el("span", "", "Экипировано"));
+          editor.append(label);
+        }
         if (quantityInput) { quantityInput.min = "1"; quantityInput.max = "100000"; quantityInput.step = "1"; }
+        kindInput?.addEventListener("change", () => {
+          if (weaponGroup) weaponGroup.hidden = kindInput.value !== "weapon";
+          if (armorGroup) armorGroup.hidden = kindInput.value !== "armor";
+        });
         const weightInput = section === "equipment"
           ? field(editor, "entryWeight", "Общая масса всей записи (фунты)", { type: "number", required: false })
           : null;
@@ -419,6 +453,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             if (section === "equipment") {
               row.append(el("span", "campaign-status", ({ item: "Предмет", weapon: "Оружие", armor: "Броня", tool: "Инструмент", consumable: "Расходуемое" })[entry.kind] || "Предмет"));
               row.append(el("p", "campaign-status", `Количество: ${entry.quantity ?? 1}`));
+              if (entry.equipped) row.append(el("p", "campaign-status", "Экипировано"));
+              if (entry.kind === "weapon" && entry.weapon) row.append(el("p", "campaign-status", [entry.weapon.damage && `Урон ${entry.weapon.damage}`, entry.weapon.reach && `Дистанция ${entry.weapon.reach}`, entry.weapon.parry && `Парирование ${entry.weapon.parry}`, entry.weapon.accuracy && `Точность ${entry.weapon.accuracy}`].filter(Boolean).join(" · ")));
+              if (entry.kind === "armor" && entry.armor) row.append(el("p", "campaign-status", [entry.armor.dr && `DR ${entry.armor.dr}`, entry.armor.locations && `Зоны: ${entry.armor.locations}`].filter(Boolean).join(" · ")));
               row.append(el("p", "campaign-status", entry.weight === undefined
                 ? "Масса не указана"
                 : `Масса: ${entry.weight} фунт.`));
@@ -436,6 +473,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 notesInput.value = entry.notes;
                 if (kindInput) kindInput.value = entry.kind || "item";
                 if (quantityInput) quantityInput.value = String(entry.quantity ?? 1);
+                if (equippedInput) equippedInput.checked = entry.equipped === true;
+                if (weaponFields) for (const [key, input] of Object.entries(weaponFields)) input.value = entry.weapon?.[key] || "";
+                if (armorFields) for (const [key, input] of Object.entries(armorFields)) input.value = entry.armor?.[key] || "";
+                if (weaponGroup) weaponGroup.hidden = entry.kind !== "weapon";
+                if (armorGroup) armorGroup.hidden = entry.kind !== "armor";
                 if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
                 if (carriedInput) carriedInput.checked = entry.carried !== false;
                 submitEntry.textContent = "Сохранить изменения";
@@ -483,6 +525,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           const quantity = quantityInput ? Number(quantityInput.value || 1) : 1;
           const weight = weightInput && weightInput.value.trim() !== "" ? Number(weightInput.value) : undefined;
           const carried = carriedInput ? carriedInput.checked : true;
+          const weapon = weaponFields ? Object.fromEntries(Object.entries(weaponFields).map(([key, input]) => [key, input.value.trim()]).filter(([, value]) => value)) : null;
+          const armor = armorFields ? Object.fromEntries(Object.entries(armorFields).map(([key, input]) => [key, input.value.trim()]).filter(([, value]) => value)) : null;
           if (quantityInput && (!Number.isInteger(quantity) || quantity < 1 || quantity > 100000)) {
             quantityInput.setCustomValidity("Количество должно быть целым числом от 1 до 100000.");
             quantityInput.reportValidity();
@@ -503,6 +547,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               target.name = name; target.notes = notes;
               if (quantityInput) target.quantity = quantity;
               if (kindInput) target.kind = kind;
+              if (equippedInput) target.equipped = equippedInput.checked;
+              if (kind === "weapon" && Object.keys(weapon || {}).length) target.weapon = weapon; else delete target.weapon;
+              if (kind === "armor" && Object.keys(armor || {}).length) target.armor = armor; else delete target.armor;
               if (weightInput) {
                 if (weight === undefined) delete target.weight;
                 else target.weight = weight;
@@ -513,6 +560,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const entry = { id: newId(), name, notes };
             if (quantityInput) entry.quantity = quantity;
             if (kindInput) entry.kind = kind;
+            if (equippedInput) entry.equipped = equippedInput.checked;
+            if (kind === "weapon" && Object.keys(weapon || {}).length) entry.weapon = weapon;
+            if (kind === "armor" && Object.keys(armor || {}).length) entry.armor = armor;
             if (weightInput && weight !== undefined) entry.weight = weight;
             if (carriedInput) entry.carried = carried;
             draft[section].push(entry);

@@ -58,7 +58,6 @@ export function createCharacterListRenderer({ root, session, campaignApi, charac
           el("h2", "", canSeeIdentity ? item.name : "Персонаж · личность скрыта"),
           el("p", "", canSeeIdentity ? (item.concept || "Концепция не указана") : "Общая информация скрыта владельцем")
         );
-        row.append(el("span", "campaign-status", `Версия ${item.version}`));
         row.append(link(`/characters/${item.id}`, "Открыть лист", "button button-secondary"));
         list.append(row);
       }

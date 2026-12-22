@@ -163,6 +163,7 @@ test("rejects malformed or mismatched weapon and armor metadata", () => {
     [{ id: "x", name: "Меч", notes: "", kind: "item", weapon: { damage: "1d" } }, /данные оружия допустимы только для оружия/],
     [{ id: "x", name: "Броня", notes: "", kind: "weapon", armor: { dr: "2" } }, /данные брони допустимы только для брони/],
     [{ id: "x", name: "Меч", notes: "", kind: "weapon", weapon: { damage: 2 } }, /поле damage должно быть текстом/],
+    [{ id: "x", name: "Меч", notes: "", kind: "weapon", weapon: { customFormula: "1d" } }, /неизвестное поле customFormula/],
     [{ id: "x", name: "Броня", notes: "", kind: "armor", armor: { dr: "2", locations: "x".repeat(501) } }, /поле locations должно быть текстом/],
     [{ id: "x", name: "Меч", notes: "", kind: "weapon", equipped: "yes" }, /признак экипировки должен быть логическим/]
   ];

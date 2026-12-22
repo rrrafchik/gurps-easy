@@ -48,6 +48,38 @@ export function createSessionApi(http, session) {
       const result = await run(() => http.post("/rest/v1/rpc/list_session_events", { p_session_id: sessionId }));
       return Array.isArray(result) ? result : [];
     },
+    async createRollRequest(sessionId, characterId, request) {
+      if (!sessionId || !characterId) throw new TypeError("Не указана сессия или персонаж.");
+      const sourceType = request?.sourceType;
+      if (!["attribute", "skill", "attack"].includes(sourceType)) throw new TypeError("Некорректный тип проверки.");
+      const sourceLabel = String(request.sourceLabel ?? "").trim();
+      if (!sourceLabel || sourceLabel.length > 120) throw new TypeError("Укажите название проверки (до 120 символов).");
+      for (const [key, value] of [["baseTarget", request.baseTarget], ["publicModifier", request.publicModifier ?? 0], ["privateModifier", request.privateModifier ?? 0]]) {
+        if (!Number.isInteger(value)) throw new TypeError(`${key} должен быть целым числом.`);
+      }
+      const payload = {
+        p_session_id: sessionId, p_character_id: characterId, p_source_type: sourceType,
+        p_source_label: sourceLabel, p_base_target: request.baseTarget,
+        p_public_modifier: request.publicModifier ?? 0, p_private_modifier: request.privateModifier ?? 0,
+        p_idempotency_key: request.idempotencyKey
+      };
+      return run(() => http.post("/rest/v1/rpc/create_roll_request", payload));
+    },
+    async submitRollRequest(requestId, characterId, method, physicalTotal = null) {
+      if (!requestId || !characterId || !["physical", "digital"].includes(method)) throw new TypeError("Некорректный бросок.");
+      if (method === "physical" && (!Number.isInteger(physicalTotal) || physicalTotal < 3 || physicalTotal > 18)) {
+        throw new RangeError("Сумма физических 3d6 должна быть целым числом от 3 до 18.");
+      }
+      if (method === "digital" && physicalTotal !== null) throw new TypeError("Электронный бросок не принимает ручную сумму.");
+      return run(() => http.post("/rest/v1/rpc/submit_roll_request", {
+        p_request_id: requestId, p_character_id: characterId, p_method: method, p_physical_total: physicalTotal
+      }));
+    },
+    async listSessionRolls(sessionId) {
+      if (!sessionId) throw new TypeError("Не указана игровая сессия.");
+      const rows = await run(() => http.post("/rest/v1/rpc/list_session_rolls", { p_session_id: sessionId }));
+      return Array.isArray(rows) ? rows : [];
+    },
     async cancelEvent(sessionId, eventId) {
       if (!sessionId) throw new TypeError("Не указана игровая сессия.");
       const cancellation = sessionEventCancellation(eventId);

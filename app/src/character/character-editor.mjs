@@ -497,8 +497,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               if (weightInput) {
                 if (weight === undefined) delete target.weight;
                 else target.weight = weight;
-                target.carried = carried;
               }
+              if (carriedInput) target.carried = carried;
             }
           } else {
             const entry = { id: newId(), name, notes };

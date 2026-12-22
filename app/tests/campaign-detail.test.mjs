@@ -38,7 +38,7 @@ test("campaign detail shows base links and permission-gated invitation link", as
     await render("campaign-1");
     assert.equal(root.querySelector("h1").textContent, "Кампания");
     assert.equal(root.querySelector(".lead").textContent, "Кратко");
-    assert.deepEqual(permissions, ["campaign.edit", "campaign.archive", "invitation.view"]);
+    assert.deepEqual(permissions, ["campaign.edit", "campaign.archive", "invitation.view", "character.manage"]);
     assert.equal(root.querySelector(".home-actions").children.length, 3);
     assert.equal(root.querySelector(".home-actions").children[2].textContent, "Приглашения");
   } finally { globalThis.document = previousDocument; }

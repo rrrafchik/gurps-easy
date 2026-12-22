@@ -18,6 +18,7 @@ test("room navigation preserves campaign context and marks current section", () 
     assert.equal(nav.children[1].href, "#/campaigns/campaign-42/characters");
     assert.equal(nav.children[1].attributes["aria-current"], "page");
     assert.equal(nav.children[2].href, "#/campaigns/campaign-42/members");
+    assert.equal(nav.children[4].href, "#/campaigns/campaign-42/materials");
   } finally { globalThis.document = previousDocument; }
 });
 
@@ -27,7 +28,7 @@ test("future room sections are visibly disabled and not dead links", () => {
   try {
     const nav = createCampaignRoomNavigation("campaign-42");
     const pending = nav.children.filter(node => node.attributes["aria-disabled"] === "true");
-    assert.deepEqual(pending.map(node => node.textContent), ["Броски", "Материалы"]);
+    assert.deepEqual(pending.map(node => node.textContent), ["Броски"]);
     assert.ok(pending.every(node => !("href" in node)));
   } finally { globalThis.document = previousDocument; }
 });

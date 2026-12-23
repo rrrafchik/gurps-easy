@@ -104,6 +104,7 @@
 | GE-023 | [GE-023-rolls.md](architecture/GE-023-rolls.md) | Вертикальный срез physical/digital 3d6, GM requests, self attribute checks; точные success-roll pages и critical rules не подтверждены | Довести CI и затем общую ручную приёмку после GE-025 |
 | GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Базовая библиотека NPC/location/note + map metadata реализована; JS и DB CI PASS (run 51127928079) | Storage upload и map markers — отдельный scope после проверки self-hosted Storage |
 | GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Согласованный безопасный объём реализован; migration 0026, weapon/armor typed metadata, JS/DB CI PASS (51142857805) | Ручная приёмка вместе с GE-021–024; автоматические слоты/правила — отдельный будущий scope после источниковой проверки |
+| GE-026 | [GE-026-operational-readiness.md](architecture/GE-026-operational-readiness.md) | Документационный baseline подготовлен: актуальные Node.js/Supabase команды, секреты, миграции, deployment и backup/restore критерии | Отдельный staging deployment и backup/restore drill; production readiness не подтверждена |
 
 Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными. GE-024 базовый срез завершён с CI; GE-025 проаудирован, но не реализуется до устранения противоречий в требованиях.
 
@@ -635,3 +636,13 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Отдельно указано, что Storage uploads/map viewer/markers и автоматические критические результаты бросков не входят в реализованный объём и не должны ошибочно считаться проваленными тестами.
 - Ручные проверки ещё не выполнены и не заявляются как пройденные. Требуется локальный Supabase + Chrome; не делать reset БД.
 - Следующий пользовательский тестовый прогон должен идти по этому документу; все найденные проблемы возвращаются в разработку отдельным исправляющим блоком.
+
+
+## 21. GE-026 — эксплуатационная готовность (2026-12-23)
+
+- Создан основной документ `docs/architecture/GE-026-operational-readiness.md`.
+- Исправлен устаревший frontend startup: проект запускается через Node-based `npx --yes http-server app -p 5173`, Python не требуется.
+- Актуализированы `README.md` и `app/README.md`: они больше не описывают старый GE-015-only срез и содержат актуальный статус GE-021–GE-025.
+- Зафиксировано подтверждение пользователя: локальный Supabase CLI stack запущен, миграции 0001–0026 совпадают; приложение открылось в браузере без замеченных проблем на первичном осмотре. Это smoke check, не полная приёмка.
+- GE-026 documentation baseline опубликован. Production deployment, HTTPS/reverse proxy, backup/restore полного Supabase и restore drill не выполнялись и не считаются подтверждёнными.
+- Следующий шаг: отдельное staging deployment на чистом сервере, затем backup/restore drill на отдельном окружении. Не выполнять операции восстановления поверх пользовательской БД.

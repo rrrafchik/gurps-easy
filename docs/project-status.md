@@ -23,7 +23,7 @@
 | GURPS 4e rules engine | `tested` | GE-017.1–017.3 реализованы и проверены в согласованном объёме. Пользователь подтвердил надёжность русского Basic Set Fourth Edition; страницы 14–17 визуально сверены, расхождений с реализацией нет. Официальные `GURPS Update` pp. 2–3 и publisher-hosted `GURPS Lite` 4e pp. 5–6, 22 дополнительно подтверждают формулы, Damage ST 1–20 и encumbrance. Это пользовательская гарантия источника, не независимая библиографическая аутентификация перевода. Покрыты все строки damage ST 40–100 и промежутки. Целевой набор 17/17, JS 132/132; CI #223 / run 50829005769 PASS для `64389f459443e5e947d321803883d3d4a9a78939`. | GE-017 закрыта для реализованного объёма; новые механики требуют отдельного задания и проверки |
 | Storage / Realtime / Edge Functions | `not_started` | Отключены в локальном config | Только при появлении требований |
 | CI | `tested` | GitHub Actions run 50640127020 для `33b991c9d6a399b1d7d3c3c8f35d9403e35ad3d9` завершён успешно: JavaScript и database jobs, включая миграции и SQL regression suite. Браузерные тесты и полноценный runtime Supabase Auth/PostgREST пока не входят в CI | Добавлять runtime coverage только по мере согласованной необходимости |
-| Self-hosting/backup/restore | `partially_implemented` | Локальный стек запускается; production deployment и восстановление не проверены | Отдельная инфраструктурная задача |
+| Self-hosting/backup/restore | `documentation_baseline` | GE-026: актуализированы инструкции Node.js/Supabase и зафиксированы требования к секретам, миграциям, production rollout и restore drill. Чистое развёртывание и полный backup/restore не проверены | Отдельно реализовать и испытать staging deployment и backup/restore drill |
 | Документация | `partially_implemented` | Ключевые active docs обновлены; data model и API остаются draft | Обновлять по мере проверки |
 
 ## Активная разработка и согласованная очередь
@@ -51,7 +51,7 @@ GE-022–GE-024 реализованы в зафиксированном объ�
 1. Согласовать открытые вопросы в спецификациях GE-021–GE-025.
 2. Провести единый ручной цикл GE-021–GE-025 по `docs/testing/GE-021-025-manual-acceptance.md`; зафиксировать результаты и исправить найденные дефекты.
 3. Дальнейшие слоты/автоматические GURPS-эффекты оформлять отдельным согласованным блоком после проверки источников.
-4. Self-hosting, backup/restore и production hardening — отдельными задачами.
+4. GE-026: выполнить отдельный staging deployment и backup/restore drill по `docs/architecture/GE-026-operational-readiness.md`; не объявлять production readiness до фактического восстановления.
 
 ## Что пока не подтверждено
 

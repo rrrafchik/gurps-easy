@@ -16,22 +16,24 @@ reports/      Актуальный отчёт OpenCode и проверочные
 
 ## Статус разработки
 
-Backend foundation v2 подготовлен: миграции 0001–0009, RLS, RPC, Auth и ограниченные локальные проверки Supabase/PostgreSQL.
+Платформа v2 развивается на Supabase/PostgreSQL. Ветка development содержит append-only миграции 0001–0026, RLS/RPC, Auth, кампании, персонажей, игровые комнаты, броски, материалы и инвентарь. Подробный актуальный статус указан в docs/project-status.md.
 
 | Компонент | Состояние |
 |---|---|
 | Legacy v1 | Заморожена и сохранена |
-| Supabase/PostgreSQL | Миграции 0001–0009; локальный Supabase на PostgreSQL 17.12 запускался |
-| SQL regression tests | Полный runner после 0009 сообщил PASS на отдельной тестовой БД |
-| Auth/RLS/API | Ограниченный GE-013 runtime scope и GE-014 ACL audit подтверждены; полная поверхность не проверена |
-| Frontend foundation | Реализованы transport, router, базовые стили; 14 unit tests и syntax checks прошли локально |
-| Auth/session/profile UI | Начальная реализация GE-015.3 опубликована; ожидает локального прогона новых тестов и Supabase smoke tests |
-| Кампании/персонажи/GURPS engine | UI и игровые модули ещё не реализованы |
-| Storage / Realtime / Edge Functions | Не включены в текущем локальном профиле |
-| CI | Не настроен |
-| Production/self-hosting | Полное развёртывание и backup/restore не проверены |
+| Supabase/PostgreSQL | Append-only миграции 0001–0026; SQL regression suite запускается в CI |
+| Auth/RLS/API | Реализованы Auth, RLS и ограниченные RPC; полный независимый security audit не выполнен |
+| Frontend v2 | Нативные HTML/CSS/ES modules без сборщика |
+| Кампании и участники | Реализованы создание кампаний, роли и приглашения; Owner/GM/Player UI smoke подтверждён пользователем |
+| Персонажи | Карточки, структурированные разделы, HP/FP state и GM overview; GE-021–025 ожидают общей ручной приёмки |
+| Игровая комната | Одна постоянная комната кампании, lifecycle сессий и журнал событий |
+| Броски | Физические и электронные 3d6, GM requests, серверная фильтрация приватных полей |
+| Материалы | NPC, локации, заметки и map metadata; Storage uploads/map viewer/markers пока не включены |
+| Инвентарь | Списковый инвентарь, количество, carried, фильтры, сортировка, typed weapon/armor metadata |
+| CI | GitHub Actions: JavaScript и database jobs, миграции и SQL regression suite |
+| Self-hosting/backup/restore | Эксплуатационный baseline документируется; production deployment и полный restore drill не проверены |
 
-Подробности: [матрица статуса](docs/project-status.md), [архитектура](docs/architecture/overview.md), [спецификация фронтенда](docs/architecture/GE-015-frontend-architecture.md).
+Подробности: [матрица статуса](docs/project-status.md), [архитектура](docs/architecture/overview.md), [единая ручная приёмка GE-021–025](docs/testing/GE-021-025-manual-acceptance.md), [эксплуатационный baseline GE-026](docs/architecture/GE-026-operational-readiness.md).
 
 ## Версия 1
 
@@ -59,8 +61,8 @@ npm.cmd start
 
 ## Требования
 
-- Node.js 24.15.0+ — рекомендуемая локальная версия проекта.
-- Supabase CLI 3.6.0 в локально проверенной конфигурации; PostgreSQL major version 17.
+- Node.js — локальный frontend static server и JS test runner; используйте версию, принятую в текущем окружении проекта.
+- Supabase CLI и PostgreSQL major version 17 для локального Supabase stack.
 - Для v2 — Supabase (облако или self-hosted) и PostgreSQL.
 - Локальная SQL тестовая БД должна быть отдельной от dev базы и локального Supabase.
 

@@ -1,6 +1,6 @@
 # Frontend v2 — GURPS Easy
 
-Текущий этап: GE-015.3 — начальная реализация Auth, сессии и профиля. Приложение использует нативные ES modules, HTML и CSS без сборщика и сторонних зависимостей.
+Клиент v2: нативные ES modules, HTML и CSS без сборщика. Реализованы Auth, кампании, персонажи, игровые комнаты, броски, материалы и инвентарь в объёме GE-021–GE-025. Приложение использует нативные ES modules, HTML и CSS без сборщика и сторонних зависимостей.
 
 ## Локальный запуск
 
@@ -9,7 +9,7 @@
 ```powershell
 Copy-Item .\app\config.example.mjs .\app\config.mjs
 # Отредактируйте app/config.mjs: локальный Supabase URL и публичный publishable/anon key.
-py -m http.server 5173 --directory app
+npx --yes http-server app -p 5173
 ```
 
 Откройте `http://127.0.0.1:5173`. Не используйте `file://`: браузерные ES modules требуют HTTP(S).
@@ -40,4 +40,4 @@ node --check app/src/auth/session-manager.mjs
 
 ## Ограничения
 
-Код GE-015.3 опубликован, но новые тесты пока не подтверждены локальным запуском. Требуются Supabase Auth smoke tests: signup, login, current user/refresh, logout, recover и профиль. Production email confirmation, фактические redirect URLs и доставка recovery email зависят от конфигурации конкретного Supabase deployment. Экран установки нового пароля по recovery callback ещё не реализован.
+Полная ручная приёмка GE-021–GE-025 описана в docs/testing/GE-021-025-manual-acceptance.md. Production email confirmation, redirect URLs и доставка recovery email зависят от конфигурации конкретного Supabase deployment. Self-host deployment и полный backup/restore пока не подтверждены; см. docs/architecture/GE-026-operational-readiness.md.

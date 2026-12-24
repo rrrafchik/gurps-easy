@@ -64,7 +64,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     let nameValue = character?.name || "";
     let conceptValue = character?.concept || "";
     let activeTab = "general";
-    const visibilityKeys = CHARACTER_TABS.map(([key]) => key);
+    const visibilityKeys = CHARACTER_TABS.filter(([key]) => key !== "advancement").map(([key]) => key);
     let visibleSections = Object.fromEntries(visibilityKeys.map(key => [key, character?.visible_sections?.[key] !== false]));
     const canManageVisibility = !creating && character.owner_id === user.id;
     let dirty = false;

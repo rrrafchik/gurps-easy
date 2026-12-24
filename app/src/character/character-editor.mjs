@@ -324,7 +324,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           accountCard.append(el("h3", "", "Очки персонажа"));
           const accountStatus = el("p", "campaign-status", "Загружаем баланс…");
           accountCard.append(accountStatus);
-          if (canEdit && campaignApi.hasPermission && await campaignApi.hasPermission(campaignId,"character.manage")) {
+          if (canEdit && character.owner_id !== user.id) {
             const awardAmount = field(accountCard,"awardAmount","Начислить CP",{type:"number",value:"1"});
             awardAmount.min="1";awardAmount.max="1000";awardAmount.step="1";
             const awardReason = field(accountCard,"awardReason","Причина начисления",{required:false,maxLength:500,value:"Награда за сессию"});

@@ -675,3 +675,11 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - UI показывает earned/spent/available, GM начисляет CP, владелец покупает +1 HP/+1 FP (2/3 CP).
 - Автотесты JS прошли на commit 2d7c660; SQL CI выявил, что новый бизнес-RPC отсутствует в security allowlist 04_security_hardening.sql; allowlist обновлён commit 519fde8, ожидается новый CI.
 - Ограничение: интерфейс campaign policies и очередь подтверждения заявок GM не закончены; автоматические покупки навыков/преимуществ/недостатков не включены до каталога и проверки конкретных GURPS costs/prerequisites. GE-027 не закрывать.
+
+### GE-027 — CI и границы текущего среза (2026-12-24)
+
+- Итоговый проверенный коммит функционального среза: `48a4340ab0214d8cb1b4574f0369c48ee1ef77ce`; GitHub Actions run `51652431706`: JavaScript PASS, Database PASS (migration apply + SQL regression suite).
+- Migration 0028 добавляет ledger, баланс, GM award, campaign policies и атомарную покупку +HP/+FP. Проверена серверная блокировка самостоятельной покупки при policy `approval`.
+- В security regression allowlist включены только реализованные RPC. Request/review workflow не выдан authenticated: до структурированного применения навыков/преимуществ нельзя безопасно списывать CP за произвольное описание. Таблицы/черновые функции остаются закрытыми.
+- GE-027 остаётся частично реализованным; не объявлять систему развития целиком готовой.
+- GE-026 остаётся следующим инфраструктурным этапом. Для фактического staging deployment и restore drill требуется отдельный сервер/окружение и доступы; production deployment не запускался.

@@ -4,6 +4,7 @@ begin;
 \set owner '{"sub":"11111111-1111-1111-1111-111111111111"}'
 \set player '{"sub":"22222222-2222-2222-2222-222222222222"}'
 \set gm '{"sub":"66666666-6666-6666-6666-666666666666"}'
+\set stranger '{"sub":"33333333-3333-3333-3333-333333333333"}'
 select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 insert into public.characters(campaign_id,owner_id,name,concept,data)

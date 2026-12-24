@@ -63,7 +63,7 @@ begin
 end $$;
 
 create or replace function public.list_character_advancement_requests(p_campaign_id uuid)
-returns jsonb language plpgsql stable security definer set search_path='' as $
+returns jsonb language plpgsql stable security definer set search_path='' as $func$
 begin
  if auth.uid() is null or not app.has_permission(p_campaign_id,'character.manage') then
   raise exception 'Недостаточно прав' using errcode='42501';
@@ -74,7 +74,7 @@ begin
   'status',r.status,'created_at',r.created_at
  ) order by r.created_at) from public.character_advancement_requests r
  where r.campaign_id=p_campaign_id and r.status='pending'),'[]'::jsonb);
-end $;
+end $func$;
 
 create or replace function public.award_character_points(
  p_character_id uuid,p_amount integer,p_description text
@@ -176,7 +176,7 @@ begin
 end $func$;
 
 create or replace function public.get_campaign_advancement_policy(p_campaign_id uuid)
-returns jsonb language plpgsql stable security definer set search_path='' as $
+returns jsonb language plpgsql stable security definer set search_path='' as $func$
 begin
  if auth.uid() is null or not app.is_member(p_campaign_id) then return null; end if;
  if not app.has_permission(p_campaign_id,'character.manage') then
@@ -184,7 +184,7 @@ begin
  end if;
  return coalesce((select policies from public.campaign_advancement_settings where campaign_id=p_campaign_id),
   '{"attributes":"self","secondary":"self","skills":"approval","advantages":"approval","disadvantages":"approval","abilities":"approval"}'::jsonb);
-end $;
+end $func$;
 
 create or replace function public.set_campaign_advancement_policy(p_campaign_id uuid,p_policies jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$

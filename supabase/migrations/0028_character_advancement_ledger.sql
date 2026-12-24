@@ -148,13 +148,15 @@ end $$;
 create or replace function public.purchase_secondary_adjustment(
  p_character_id uuid,p_key text,p_levels integer
 ) returns jsonb language plpgsql security definer set search_path='' as $func$
-declare v_character public.characters%rowtype; v_cost integer; v_current integer; v_next integer; v_balance integer; v_state public.character_states%rowtype;
+declare v_character public.characters%rowtype; v_cost integer; v_current integer; v_next integer; v_balance integer; v_state public.character_states%rowtype; v_policy text;
 begin
  if auth.uid() is null or p_key not in ('hp','fp') or p_levels not between 1 and 20 then
   raise exception 'Некорректное улучшение вторичной характеристики' using errcode='22023';
  end if;
  select * into v_character from public.characters where id=p_character_id and archived_at is null for update;
  if not found or v_character.owner_id<>auth.uid() then raise exception 'Только владелец персонажа может покупать улучшения' using errcode='42501'; end if;
+ select coalesce((select policies->>'secondary' from public.campaign_advancement_settings where campaign_id=v_character.campaign_id),'self') into v_policy;
+ if v_policy<>'self' then raise exception 'Покупка вторичных характеристик требует одобрения GM или запрещена настройками кампании' using errcode='42501'; end if;
  v_cost:=p_levels*case when p_key='hp' then 2 else 3 end;
  select coalesce(sum(delta),0) into v_balance from public.character_point_ledger where character_id=p_character_id;
  if v_balance<v_cost then raise exception 'Недостаточно свободных очков персонажа' using errcode='22023'; end if;

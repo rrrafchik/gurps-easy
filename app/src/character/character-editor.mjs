@@ -371,6 +371,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               policies[key]=selectField(policyPanel,`policy_${key}`,label,[["self","Самостоятельно"],["approval","С подтверждением GM"],["disabled","Запрещено"]]);
               policies[key].value=["skills","advantages","disadvantages","abilities"].includes(key)?"approval":"self";
             }
+            characterApi.getAdvancementPolicy(campaignId).then(saved=>{
+              for(const [key,input] of Object.entries(policies)) if(saved?.[key]) input.value=saved[key];
+            }).catch(error=>notice(policyPanel,errorText(error),"error"));
             const savePolicies=button("Сохранить правила развития","button button-secondary");
             savePolicies.addEventListener("click",async()=>{
               savePolicies.disabled=true;

@@ -314,3 +314,45 @@ a.campaign-room-nav-link:focus-visible {
 @media (max-width: 640px) {
   .equipment-detail-group { grid-template-columns: 1fr; }
 }
+
+
+/* GE-027 advancement and NPC material sheets */
+.npc-material-file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+}
+.npc-material-file-icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  border-radius: 9px;
+  background: var(--color-surface-raised);
+  font-size: 25px;
+}
+.npc-material-file strong { overflow-wrap: anywhere; }
+.npc-material-file .campaign-status { overflow-wrap: anywhere; }
+.npc-sheet { margin-top: 20px; }
+.npc-sheet-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.npc-sheet-heading h2 { margin: 0; }
+.npc-sheet-tabs { margin-top: 16px; }
+.npc-sheet-content { min-width: 0; }
+.npc-sheet-data { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1.3fr); gap: 8px 14px; }
+.npc-sheet-data dt { color: var(--color-muted); }
+.npc-sheet-data dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.npc-sheet-list { padding-left: 22px; }
+.npc-sheet-empty { color: var(--color-muted); }
+.npc-sheet-json-editor { width: 100%; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.character-point-account { width: 100%; }
+@media (max-width: 640px) {
+  .npc-sheet-heading { align-items: stretch; }
+  .npc-sheet-heading .button { width: 100%; }
+  .npc-sheet-data { grid-template-columns: 1fr; gap: 3px; }
+  .npc-sheet-data dd { margin-bottom: 8px; }
+}

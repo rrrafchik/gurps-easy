@@ -1,83 +1,52 @@
-# Latest OpenCode report — GE-026 operational readiness baseline
+# Latest development report — GE-024.4, GE-027 and GE-026 handoff
 
-## Task
+## Scope
 
-Prepare the next infrastructure-readiness block after GE-021–GE-025. The user asked to continue development while local pull is unavailable for about one hour. Work was limited to documentation and safe onboarding corrections; no production infrastructure or database was changed.
+User approved two fixes: (1) consolidate NPC editor into one short NPC card plus one JSON import/stat block supporting GURPS Easy and external JSON; (2) add CP progression, with GM awards, owner spending and campaign-configurable self/approval/disabled policy. User also asked to proceed to the next item in the development diary.
 
-## Starting point
+## NPC card — GE-024.4
 
-- Branch: development
-- Starting HEAD: 8c3ce4ff5aac46d40e7785039d3ffa8691cb0104
-- Local Supabase CLI stack was running on the user's machine.
-- User-provided migration list confirmed Local and Local DB match through 0026.
-- User opened the app at http://127.0.0.1:5173 and reported the first visual check looked normal. This is a preliminary smoke check, not full manual acceptance.
+- Replaced fragmented NPC JSON fields with one public-facing NPC card and one stat-block import field.
+- Supports `.json` file upload or pasted JSON, 32 KB limit, malformed/non-object rejection, native GURPS Easy and common external wrapper recognition. Unknown source fields remain preserved in the GM-only stat block.
+- GM sees a collapsible JSON stat block; player-visible projection excludes stat_block and GM notes.
+- Append-only migration 0027 consolidates legacy stats/skills/advantages/disadvantages/abilities/equipment/secrets into stat_block and tightens player visibility allowlist.
+- JavaScript and database CI passed for the NPC slice (run 51652326115, commit c803376052a142cee51651eaa5d9993d92bf0d95).
+- Manual Chrome role acceptance after local migration 0027 remains pending.
 
-## Changes
+## Character progression — GE-027 (partial)
 
-1. Added docs/architecture/GE-026-operational-readiness.md:
-   - actual local Node.js + Supabase workflow;
-   - safe local preflight commands;
-   - client config and secret-handling rules;
-   - migration/update ordering;
-   - explicit requirements for complete Supabase backup/restore;
-   - staging deployment and restore-drill checklists;
-   - distinction between confirmed local behavior and unverified production readiness.
-2. Updated app/README.md:
-   - replaced stale Python server command with npx --yes http-server app -p 5173;
-   - updated the description to the current GE-021–GE-025 capabilities;
-   - linked the unified manual acceptance and GE-026 docs.
-3. Updated README.md:
-   - removed the obsolete GE-015-only feature status;
-   - documented current GE-021–GE-025 product capabilities and their acceptance status;
-   - corrected local frontend startup to Node.js.
-4. Updated docs/project-status.md:
-   - added the GE-026 documentation baseline status;
-   - explicitly left staging deployment and full backup/restore unverified.
-5. Updated docs/DEVELOPMENT-DIARY.md:
-   - registered GE-026 and recorded the actual work and boundaries.
+- Added `secondary_adjustments` to normalized character data, validation and derived calculations.
+- Added append-only migration 0028 with campaign advancement policies, CP ledger and secure RPCs for account balance, GM awards, policy read/update and atomic +HP/+FP purchases.
+- UI shows earned/spent/available CP; GM can award CP; character owner can buy +1 maximum HP (2 CP) or +1 maximum FP (3 CP).
+- HP/FP purchases are performed in one SQL transaction with balance validation and character update; current HP/FP remain separate in character_states.
+- GM campaign policy can set categories to self, approval or disabled. HP/FP purchase RPC explicitly blocks non-self policy. Default policy: self for basic/secondary stats, approval for skills/advantages/disadvantages/abilities.
+- Security hardening allowlist contains only implemented authenticated business RPCs. Draft generic request/review functions/tables are not granted to authenticated until each purchase can be atomically applied to a structured trait; UI does not expose a false-positive request flow.
+- Added SQL regression for GM award, account balance, HP cost, insufficient funds, player award denial, stranger privacy, and campaign approval blocking self-purchase.
+- JavaScript and database jobs passed in CI run 51652431706 on commit 48a4340ab0214d8cb1b4574f0369c48ee1ef77ce.
+- GE-027 is NOT complete: request queue and real purchases for attributes/skills/advantages/disadvantages/abilities require further implementation, GURPS source-backed cost/prerequisite catalog, concurrency tests and UI. Current base attribute editing still needs integration with CP accounting before full advancement acceptance.
+- Manual browser acceptance for CP/HP/FP not run.
 
-## Changed files
+## Next diary stage — GE-026 operational readiness
 
-- docs/architecture/GE-026-operational-readiness.md
-- app/README.md
-- README.md
-- docs/project-status.md
-- docs/DEVELOPMENT-DIARY.md
-- reports/latest-opencode-report.md
+- GE-026 documentation baseline exists and local Node/Supabase instructions are current.
+- Actual staging deployment, reverse proxy/HTTPS, SMTP configuration and full backup/restore drill cannot be executed from this repository-only session. They require a separate staging host/environment and operator-provided access/configuration.
+- No production server was changed; no database reset or destructive operation performed.
+- Next actionable external dependency: user provides/chooses a staging server or local clean test host, deployment topology and a safe backup destination. Restore must be tested in a separate clean environment, never over the user's working database.
 
-## Commits
+## Branch and checks
 
-- b3b48ddeda2eed5c175d71c1e51e8bf2b36bcfa6 — add GE-026 operational baseline
-- 9a0ffb0bb9a11a87ff40d8bdf0303bacaf8788db — update app README and Node startup
-- 7304dabc8fa095b410213afd3ccf546d263ba6ae — refresh root README
-- cbc0f77bafde33c3a5bb99bf4ebe240eeef44d87 — update project status
-- 5c6af0031348bbc41505404fb1f04dc18189c39c — register GE-026 in diary
+- All work was committed to `development`; `main` untouched.
+- Latest code-validation commit: `48a4340ab0214d8cb1b4574f0369c48ee1ef77ce` (CI run 51652431706: JavaScript PASS, Database PASS).
+- Subsequent commits update documentation and diary; their CI is checked separately before reporting final completion.
+- Local Chrome, Docker and Supabase were not run by the assistant. The user must pull and apply migrations 0027–0028 locally before browser acceptance.
 
-## Checks
+## Required user-side verification after pull
 
-- GitHub Actions status: checked after publication; final result is recorded in the completion message only after both jobs completed.
-- User local checks (reported before this documentation block):
-  - npx supabase status — local stack running; Edge Runtime stopped (not required for the currently checked scenarios).
-  - npx supabase migration list — Local and Local DB matched for migrations 0001–0026.
-  - npx --yes http-server app -p 5173 — server started.
-  - User opened the app and reported the first visual check looked normal.
-- Not run by this work: clean Linux deployment, production HTTPS/reverse proxy, SMTP configuration, full backup/restore, Storage object backup, load testing, monitoring, rollback drill.
-- No local browser, Docker or Supabase commands were executed by the assistant.
+1. `git pull --ff-only origin development`
+2. `npx supabase migration list` — Local and Local DB should match through 0028.
+3. `npx supabase migration up` — apply pending append-only migrations; do not reset.
+4. Start `npx --yes http-server app -p 5173`.
+5. Test NPC JSON import as Owner/GM, confirm player sees only published short fields and never the stat block.
+6. Test GM CP award, player balance, +HP/+FP purchases, insufficient balance, reload persistence, and campaign policy `approval` blocking direct purchase.
 
-## Security and data safety
-
-- No production credentials were added to Git.
-- No database reset, migration edit, destructive SQL, restore or production action was performed.
-- No new runtime dependency was added.
-- main was not modified.
-
-## Remaining work
-
-GE-026 is not fully complete. The documentation/preflight baseline is prepared. Next required evidence:
-1. deploy a clean staging instance using the selected self-hosted Supabase topology;
-2. verify HTTPS, reverse proxy, Auth redirects, SMTP and restart behavior;
-3. create encrypted backups including database/global objects and external Storage files if Storage is enabled;
-4. restore into a separate clean environment and verify representative user/campaign/character/session/roll/material/inventory and ACL data;
-5. record actual RPO/RTO and operational gaps.
-
-Do not claim production readiness until staging and restore drill pass.
+Do not mark GE-024.4 or GE-027 manually accepted until these browser checks are reported.

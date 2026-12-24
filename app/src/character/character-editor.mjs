@@ -342,27 +342,6 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             });
             accountCard.append(awardButton);
           }
-          if (character.owner_id === user.id) {
-            const requestCategory = selectField(accountCard,"advancementCategory","Категория улучшения",[
-              ["attributes","Основные характеристики"],["secondary","Вторичные характеристики"],["skills","Навыки"],
-              ["advantages","Преимущества"],["disadvantages","Недостатки"],["abilities","Способности"]
-            ]);
-            const requestCost = field(accountCard,"advancementCost","Стоимость в CP",{type:"number",value:"1"});
-            requestCost.min="1";requestCost.max="10000";requestCost.step="1";
-            const requestDescription = field(accountCard,"advancementDescription","Что хочешь приобрести",{required:false,maxLength:500});
-            const requestButton = button("Отправить заявку на улучшение","button button-secondary");
-            requestButton.addEventListener("click",async()=>{
-              const amount=Number(requestCost.value);
-              if(!Number.isInteger(amount)||amount<1||amount>10000||!requestDescription.value.trim()){accountStatus.textContent="Укажи стоимость и описание улучшения.";return;}
-              requestButton.disabled=true;
-              try{
-                const result=await characterApi.requestAdvancement(character.id,requestCategory.value,amount,requestDescription.value);
-                accountStatus.textContent=result.status==="approved"?"Улучшение одобрено политикой кампании.":"Заявка отправлена мастеру.";
-              }catch(error){accountStatus.textContent=errorText(error);}
-              finally{requestButton.disabled=false;}
-            });
-            accountCard.append(el("h4","","Другие улучшения"),requestCategory,requestCost,requestDescription,requestButton);
-          }
           if (canEdit && character.owner_id !== user.id && characterApi.listAdvancementRequests) {
             const policyPanel=el("section","feature-card");
             policyPanel.append(el("h4","","Правила развития кампании"));
@@ -382,27 +361,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               finally{savePolicies.disabled=false;}
             });
             policyPanel.append(savePolicies);
-            const queue = el("section","feature-card");
-            queue.append(el("h4","","Заявки на развитие"));
-            characterApi.listAdvancementRequests(campaignId).then(requests=>{
-              const own=requests.filter(item=>item.character_id===character.id);
-              if(!own.length){queue.append(el("p","empty-state","Нет ожидающих заявок."));return;}
-              for(const request of own){
-                const row=el("article","member-row");
-                row.append(el("p","",`${request.description} · ${request.cost} CP`));
-                for(const [label,approve] of [["Одобрить",true],["Отклонить",false]]){
-                  const action=button(label,"button button-secondary");
-                  action.addEventListener("click",async()=>{
-                    action.disabled=true;
-                    try{await characterApi.reviewAdvancement(request.id,approve);row.remove();}
-                    catch(error){notice(queue,errorText(error),"error");action.disabled=false;}
-                  });
-                  row.append(action);
-                }
-                queue.append(row);
-              }
-            }).catch(error=>queue.append(el("p","notice-error",errorText(error))));
-            accountCard.append(policyPanel,queue);
+            accountCard.append(policyPanel);
           }
 
           if (character.owner_id === user.id) {

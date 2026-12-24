@@ -11,7 +11,7 @@
 | Исходное ТЗ v2.0 | `tested` | Файл сохранён; контрольная сумма зафиксирована | Не изменять оригинал |
 | Legacy v1 | `audit_required` | Исходники сохранены и заморожены; независимый аудит не выполнен | Отдельный аудит при необходимости |
 | Архитектура и ADR | `implemented` | Supabase + PostgreSQL, нативный JS/fetch; GE-015.1 сверена с миграциями | Поддерживать синхронность |
-| PostgreSQL schema | `tested` | Append-only migrations 0001–0026; CI database job runs migrations and SQL regression suite. GE-021 state overview and GE-022 session invariant covered by SQL tests | Сохранять regression coverage |
+| PostgreSQL schema | `tested` | Append-only migrations 0001–0028; latest GE-027 migration/RPC suite under CI verification. GE-021 state overview and GE-022 session invariant covered by SQL tests | Сохранять regression coverage |
 | SQL-функции/RPC | `partially_implemented` | Функции кампаний/участников/приглашений существуют; GE-013 проверил ограниченный набор сценариев | GE-015.4 local Supabase smoke tests |
 | RLS и права | `tested` | Ограниченные GE-013 JWT-сценарии и GE-014 ACL audit PASS; не полный security audit | Не присваивать `audited` |
 | Supabase local | `tested` | Локальный stack и PostgreSQL 17.12 запускались; миграции 0001–0009 синхронизированы | Адресные smoke tests |
@@ -19,12 +19,12 @@
 | Frontend foundation | `tested` | GE-015.2: 14/14 unit tests и 3 syntax checks; GE-015.3: 30/30 unit tests и 4 syntax checks PASS | Не повторять без изменений |
 | Auth/session/profile UI | `partially_tested` | Пользователь подтвердил регистрацию, вход и редактирование профиля; GE-020 закрыта 2026-12-20: обычный клик Mailpit, PKCE callback, смена пароля и повторный вход успешны; multi-tab logout не реализован | Продолжать по дорожной карте; отдельно планировать multi-tab logout |
 | Campaign/member/invitation API and UI | `tested` | GE-015.4: пользователь подтвердил создание кампании/приглашения, вступление второго аккаунта и доступ к разделам. GE-015.5: unit tests покрывают owner/GM/player permission UI matrix; пользователь подтвердил успешную ручную проверку интерфейса и доступных действий под аккаунтами Owner, GM и Player в Chrome. | При изменениях прав повторять role smoke; отдельно проверять серверные негативные RPC-сценарии |
-| Персонажи | `implemented_pending_manual_qa` | GE-021 HP/FP, GM overview, owner-only writes, server-filtered RPC; JS/SQL CI PASS. Подготовлен единый ручной план GE-021–025 в `docs/testing/GE-021-025-manual-acceptance.md` | Выполнить ручную приёмку по плану на локальном Supabase и в Chrome |
+| Персонажи | `partially_implemented` | GE-021 state/GM overview; GE-027 добавил CP ledger, GM awards и покупки +HP/+FP. UI campaign policies, GM request queue и покупки остальных trait categories не завершены; ручная приёмка после migrations 0027–0028 ожидается | Завершить GE-027 policy/request UI и расширенные regression tests, затем Chrome role acceptance |
 | GURPS 4e rules engine | `tested` | GE-017.1–017.3 реализованы и проверены в согласованном объёме. Пользователь подтвердил надёжность русского Basic Set Fourth Edition; страницы 14–17 визуально сверены, расхождений с реализацией нет. Официальные `GURPS Update` pp. 2–3 и publisher-hosted `GURPS Lite` 4e pp. 5–6, 22 дополнительно подтверждают формулы, Damage ST 1–20 и encumbrance. Это пользовательская гарантия источника, не независимая библиографическая аутентификация перевода. Покрыты все строки damage ST 40–100 и промежутки. Целевой набор 17/17, JS 132/132; CI #223 / run 50829005769 PASS для `64389f459443e5e947d321803883d3d4a9a78939`. | GE-017 закрыта для реализованного объёма; новые механики требуют отдельного задания и проверки |
 | Storage / Realtime / Edge Functions | `not_started` | Отключены в локальном config | Только при появлении требований |
 | CI | `tested` | GitHub Actions run 50640127020 для `33b991c9d6a399b1d7d3c3c8f35d9403e35ad3d9` завершён успешно: JavaScript и database jobs, включая миграции и SQL regression suite. Браузерные тесты и полноценный runtime Supabase Auth/PostgREST пока не входят в CI | Добавлять runtime coverage только по мере согласованной необходимости |
 | Self-hosting/backup/restore | `documentation_baseline` | GE-026: актуализированы инструкции Node.js/Supabase и зафиксированы требования к секретам, миграциям, production rollout и restore drill. Чистое развёртывание и полный backup/restore не проверены | Отдельно реализовать и испытать staging deployment и backup/restore drill |
-| Документация | `partially_implemented` | Ключевые active docs обновлены; data model и API остаются draft | Обновлять по мере проверки |
+| Документация | `partially_implemented` | GE-024.4 NPC import и GE-027 CP/advancement progress documented; GE-026 staging/restore остаётся внешне заблокированным до отдельного окружения | Синхронизировать статусы с фактическим CI и ручной приёмкой |
 
 ## Активная разработка и согласованная очередь
 
@@ -48,10 +48,9 @@ GE-022–GE-024 реализованы в зафиксированном объ�
 
 ## Очередь работ
 
-1. Согласовать открытые вопросы в спецификациях GE-021–GE-025.
-2. Провести единый ручной цикл GE-021–GE-025 по `docs/testing/GE-021-025-manual-acceptance.md`; зафиксировать результаты и исправить найденные дефекты.
-3. Дальнейшие слоты/автоматические GURPS-эффекты оформлять отдельным согласованным блоком после проверки источников.
-4. GE-026: выполнить отдельный staging deployment и backup/restore drill по `docs/architecture/GE-026-operational-readiness.md`; не объявлять production readiness до фактического восстановления.
+1. GE-027: завершить UI настроек advancement policies, очередь GM approval/rejection и безопасные компенсационные операции CP; затем добавлять остальные GURPS traits только после проверки стоимости/предпосылок по источникам.
+2. Применить migrations 0027–0028 на локальном Supabase и провести Chrome проверку NPC/CP с ролями Owner/GM/Player; затем выполнить отложенную общую приёмку GE-021–GE-025.
+3. GE-026: staging deployment и backup/restore drill остаются следующим инфраструктурным этапом; требуется отдельное staging окружение и согласованный сервер/доступ. Не объявлять production readiness до фактического восстановления.
 
 ## Что пока не подтверждено
 

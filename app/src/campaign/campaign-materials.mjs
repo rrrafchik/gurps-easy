@@ -1,8 +1,9 @@
 import { button, card, el, errorText, field, notice, selectField } from "../core/dom.mjs";
 import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
+import { parseNpcJson, getNpcPublicFields } from "./npc-json.mjs";
 
 const SCHEMAS = {
- npc: [["name","Имя"],["description","Описание"],["appearance","Внешность"],["role","Роль"],["faction","Фракция"],["location","Местоположение"],["gm_notes","Заметки GM"],["stats","Характеристики и статы"],["skills","Навыки"],["advantages","Преимущества"],["disadvantages","Недостатки"],["abilities","Способности"],["equipment","Экипировка"],["secrets","Секреты"]],
+ npc: [["name","Имя"],["description","Краткое описание"],["appearance","Внешность"],["role","Роль"],["faction","Фракция"],["location","Местоположение"],["gm_notes","Заметки GM"],["stat_block","Статы персонажа"]],
  location: [["name","Название"],["description","Описание"],["region","Регион"],["gm_notes","Заметки GM"],["secrets","Секреты"]],
  note: [["category","Категория"],["body","Текст заметки"],["gm_notes","Заметки GM"]],
  map: [["description","Описание карты"],["region","Регион"],["gm_notes","Заметки GM"],["storage_path","Путь к файлу (резерв для Storage)"]]
@@ -30,13 +31,25 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
       const article=el("article","campaign-card material-card");
       article.append(el("h3","",item.title),el("span","campaign-status",LABELS[item.type]||item.type));
       const fields=SCHEMAS[item.type]||[];
-      for(const [key,label] of fields){
-       const value=item.payload?.[key];
-       if(value===undefined||value===null||value==="")continue;
-       const block=el("div","material-field");
-       block.append(el("strong","",label));
-       block.append(el("p","",typeof value==="string"?value:JSON.stringify(value)));
-       article.append(block);
+      if(item.type==="npc"){
+       const publicFields=fields.filter(([key])=>key!=="gm_notes"&&key!=="stat_block");
+       for(const [key,label] of publicFields){
+        const value=item.payload?.[key];if(value===undefined||value===null||value==="")continue;
+        const block=el("div","material-field");block.append(el("strong","",label),el("p","",String(value)));article.append(block);
+       }
+       if(canManage && item.payload?.stat_block){
+        const details=el("details","npc-stat-block");
+        const summary=el("summary","", "📄 Статы персонажа · JSON");
+        const pre=el("pre","npc-json-preview",JSON.stringify(item.payload.stat_block,null,2));
+        details.append(summary,pre);article.append(details);
+       }
+       if(canManage && item.payload?.gm_notes) article.append(el("p","material-field","Заметки GM: "+item.payload.gm_notes));
+      }else{
+       for(const [key,label] of fields){
+        const value=item.payload?.[key];if(value===undefined||value===null||value==="")continue;
+        const block=el("div","material-field");block.append(el("strong","",label));
+        block.append(el("p","",typeof value==="string"?value:JSON.stringify(value)));article.append(block);
+       }
       }
       if(canManage){
        const visibility=el("details","material-visibility");
@@ -46,7 +59,8 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
        publicToggle.append(visible,el("span","","Материал доступен игрокам"));
        visibility.append(publicToggle);
        const selected=new Set(item.visible_fields||[]);
-       for(const [key,label] of fields){
+       const visibilityFields=item.type==="npc"?fields.filter(([key])=>key!=="gm_notes"&&key!=="stat_block"):fields;
+       for(const [key,label] of visibilityFields){
         if(!(key in (item.payload||{})))continue;
         const wrap=el("label","material-toggle");
         const check=el("input");check.type="checkbox";check.checked=selected.has(key);check.disabled=!visible.checked;
@@ -87,9 +101,29 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
     const inputs=new Map();
     const renderFields=()=>{
      payloadFields.replaceChildren();inputs.clear();
-     for(const [key,label] of SCHEMAS[type.value]){
-      const input=field(payloadFields,key,label,{required:false,value:typeof item?.payload?.[key]==="string"?item.payload[key]:item?.payload?.[key]?JSON.stringify(item.payload[key],null,2):"",rows:2,maxLength:12000});
-      inputs.set(key,input);
+     if(type.value==="npc"){
+      for(const [key,label] of SCHEMAS.npc.filter(([key])=>key!=="stat_block")){
+       const input=field(payloadFields,key,label,{required:false,value:typeof item?.payload?.[key]==="string"?item.payload[key]:"",rows:key==="description"||key==="gm_notes"?3:1,maxLength:12000});
+       inputs.set(key,input);
+      }
+      const importHeading=el("h3","","Статы персонажа");
+      payloadFields.append(importHeading);
+      const fileWrap=el("label","form-field");fileWrap.append(el("span","","Загрузить JSON-файл"));
+      const fileInput=el("input","form-input");fileInput.type="file";fileInput.accept=".json,application/json";fileWrap.append(fileInput);payloadFields.append(fileWrap);
+      const jsonInput=field(payloadFields,"stat_block_json","Или вставить JSON целиком",{required:false,value:item?.payload?.stat_block?JSON.stringify(item.payload.stat_block,null,2):"",rows:8,maxLength:32768});
+      inputs.set("stat_block_json",jsonInput);
+      fileInput.addEventListener("change",async()=>{
+       const file=fileInput.files?.[0];if(!file)return;
+       if(file.size>32768){notice(editor,"Файл NPC превышает 32 КБ.","error");fileInput.value="";return;}
+       jsonInput.value=await file.text();
+      });
+      const hint=el("p","form-hint","Поддерживаются экспорт GURPS Easy и внешние JSON-структуры. Неизвестные поля сохраняются в блоке мастера.");
+      payloadFields.append(hint);
+     }else{
+      for(const [key,label] of SCHEMAS[type.value]){
+       const input=field(payloadFields,key,label,{required:false,value:typeof item?.payload?.[key]==="string"?item.payload[key]:item?.payload?.[key]?JSON.stringify(item.payload[key],null,2):"",rows:2,maxLength:12000});
+       inputs.set(key,input);
+      }
      }
     };
     type.value=item?.type||"npc";type.disabled=Boolean(item);renderFields();
@@ -103,10 +137,12 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
       const payload={};
       for(const [key,input] of inputs){
        const value=input.value.trim();if(!value)continue;
-       if(["stats","skills","abilities","equipment","secrets"].includes(key)){
-        try{payload[key]=JSON.parse(value);}catch{throw new TypeError(`Поле «${key}» должно содержать корректный JSON.`);}
+       if(key==="stat_block_json"){
+        const imported=parseNpcJson(value);
+        payload.stat_block=imported.stat_block;
        }else payload[key]=value;
       }
+      if(type.value==="npc" && !payload.stat_block && item?.payload?.stat_block) payload.stat_block=item.payload.stat_block;
       await campaignApi.saveMaterial(campaignId,{id:item?.id||null,type:type.value,title:title.value,payload});
       editor.remove();await refresh();
      }catch(error){notice(editor,errorText(error),"error");save.disabled=false;}

@@ -15,7 +15,7 @@ select tests.assert(
 select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 select (public.save_campaign_material(:'campaign_id',null,'npc','Барон',
- '{"name":"Барон","description":"Хозяин замка","gm_notes":"Он вампир","stats":{"st":15},"secrets":"Боится огня"}')->>'id')::uuid as npc_id \gset
+ '{"name":"Барон","description":"Хозяин замка","gm_notes":"Он вампир","stat_block":{"stats":{"st":15},"secrets":"Боится огня"}}')->>'id')::uuid as npc_id \gset
 select (public.save_campaign_material(:'campaign_id',null,'location','Старый замок',
  '{"name":"Старый замок","description":"Заброшенная крепость","gm_notes":"Подвал населён упырями"}')->>'id')::uuid as location_id \gset
 select (public.save_campaign_material(:'campaign_id',null,'note','Зацепки',

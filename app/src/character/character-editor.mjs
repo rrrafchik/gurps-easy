@@ -103,7 +103,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           ? character.data.attributes[key === "hp" ? "st" : "ht"] : null;
         const adjustment = Number.isInteger(character.data?.secondary_adjustments?.[key]) ? character.data.secondary_adjustments[key] : 0;
         const maximum = baseMaximum === null ? null : baseMaximum + adjustment;
-        wrap.append(el("span", "", maximum === null ? label : `${label} · максимум ${maximum}`));
+        const maxLabel = el("span", "", maximum === null ? label : `${label} · максимум ${maximum}`);
+        maxLabel.dataset.currentMaximum = key;
+        wrap.append(maxLabel);
         const row = el("div", "character-current-stat-controls");
         const decrease = el("button", "button button-secondary character-stat-step", "−");
         decrease.type = "button";
@@ -780,10 +782,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             } else {
               const action = el("button", "button button-secondary", key === "weapons" ? "Запросить атаку" : "Запросить проверку");
               action.type = "button";
-              action.disabled = !canManage || !sessionApi;
-              action.title = action.disabled ? "Запрос броска с листа доступен мастеру; игрок может бросать по запросу в игровой комнате." : "";
-              action.addEventListener("click", () => createRoll(key === "weapons" ? "attack" : "skill", entry.name));
-              row.append(action);
+              if (canManage && sessionApi) {
+                action.addEventListener("click", () => createRoll(key === "weapons" ? "attack" : "skill", entry.name));
+                row.append(action);
+              } else {
+                row.append(el("span", "campaign-status", "Запрос броска создаёт мастер в игровой сессии."));
+              }
             }
             if (canEdit) {
               const unpin = el("button", "button button-secondary", "Убрать");
@@ -804,12 +808,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const defenseActions = el("div", "character-combat-actions");
         defenseActions.append(el("h3", "", "Боевые действия"));
         defenseActions.append(el("p", "campaign-status", "Мастер может создать запрос на бросок. Целевое число парирования, блока и уклонения пока задаётся мастером вручную, поскольку полная автоматизация этих расчётов ещё не реализована."));
-        for (const [label, targetName] of [["Атака", "attack"], ["Парирование", "skill"], ["Уклонение", "skill"], ["Блок", "skill"]]) {
-          const action = el("button", "button button-secondary", label);
-          action.type = "button";
-          action.disabled = !canManage || !sessionApi;
-          action.addEventListener("click", () => createRoll(targetName, label));
-          defenseActions.append(action);
+        if (canManage && sessionApi) {
+          for (const [label, targetName] of [["Атака", "attack"], ["Парирование", "skill"], ["Уклонение", "skill"], ["Блок", "skill"]]) {
+            const action = el("button", "button button-secondary", label);
+            action.type = "button";
+            action.addEventListener("click", () => createRoll(targetName, label));
+            defenseActions.append(action);
+          }
+        } else {
+          defenseActions.append(el("p", "campaign-status", "Ожидает запроса мастера из активной игровой сессии."));
         }
         quickAccess.append(defenseActions);
         content.append(quickAccess);
@@ -897,6 +904,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           character = await characterApi.update(character.id, {
             name: nameValue, concept: conceptValue, data: draft, expectedVersion: character.version
           });
+          try {
+            const derived = calculateSecondaryCharacteristics(character.data.attributes, character.data.secondary_adjustments || {});
+            for (const [key, maximum] of [["hp", derived.hp], ["fp", derived.fp]]) {
+              const label = panel.querySelector(`[data-current-maximum="${key}"]`);
+              if (label) label.textContent = `${key.toUpperCase()} · максимум ${maximum}`;
+            }
+          } catch { /* Invalid drafts are rejected by the character API before this point. */ }
           dirty = false;
           status.textContent = `Сохранено · версия ${character.version}`;
           notice(panel, "Персонаж сохранён.", "success");

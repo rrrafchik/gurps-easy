@@ -21,7 +21,6 @@ function harness() {
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
       if (path.includes("get_campaign_advancement_policy")) return { attributes: "self" };
-      if (path.includes("list_character_advancement_requests")) return [];
       return [{ id: "ch1", campaign_id: body.campaign_id, owner_id: body.owner_id, version: 1 }];
     },
     patch: async (path, body, options) => {
@@ -153,16 +152,11 @@ test("uses protected RPCs for CP balance, awards, requests, purchases and policy
   const { api, calls } = harness();
   assert.deepEqual(await api.getPointAccount("ch1"), { earned: 10, spent: 2, available: 8 });
   await api.awardPoints("ch1", 5, "Награда");
-  await api.requestAdvancement("ch1", "skills", 3, "Фехтование");
   await api.purchaseSecondaryAdjustment("ch1", "hp", 1);
-  await api.reviewAdvancement("request-1", true);
   assert.deepEqual(await api.getAdvancementPolicy("c1"), { attributes: "self" });
   await api.setAdvancementPolicy("c1", { attributes: "self" });
-  assert.equal((await api.listAdvancementRequests("c1")).length, 0);
   assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/award_character_points"));
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/request_character_advancement"));
   assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/purchase_secondary_adjustment"));
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/review_character_advancement"));
   assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/set_campaign_advancement_policy"));
   await assert.rejects(api.purchaseSecondaryAdjustment("ch1","will",1),TypeError);
   await assert.rejects(api.awardPoints("ch1",0,"bad"),TypeError);

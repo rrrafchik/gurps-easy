@@ -10,7 +10,7 @@ test("new character data carries schema version 2 and GURPS attribute defaults",
   assert.deepEqual(data.attributes, { st: 10, dx: 10, iq: 10, ht: 10 });
   assert.deepEqual(data.secondary_adjustments, { hp: 0, fp: 0, will: 0, per: 0, basicSpeed: 0, basicMove: 0 });
   assert.deepEqual(data.skills, []);
-  assert.deepEqual(data.combat.quick_access, { skills: [], weapons: [] });
+  assert.deepEqual(data.combat.quick_access, { attributes: [], skills: [], weapons: [] });
 });
 
 test("normalizes missing and malformed sections without discarding valid sections", () => {
@@ -112,6 +112,7 @@ test("validates equipment kinds and quick access references", () => {
   const data = emptyCharacterData();
   data.skills.push({ id: "skill-1", name: "Фехтование", notes: "" });
   data.equipment.push({ id: "weapon-1", name: "Рапира", notes: "", kind: "weapon" });
+  data.combat.quick_access.attributes.push("dx");
   data.combat.quick_access.skills.push("skill-1");
   data.combat.quick_access.weapons.push("weapon-1");
   assert.equal(validateCharacterData(data), data);
@@ -127,6 +128,14 @@ test("validates equipment kinds and quick access references", () => {
   const duplicate = structuredClone(data);
   duplicate.combat.quick_access.weapons.push("weapon-1");
   assert.throws(() => validateCharacterData(duplicate), /повторяется ссылка/);
+  const badAttribute = structuredClone(data);
+  badAttribute.combat.quick_access.attributes.push("luck");
+  assert.throws(() => validateCharacterData(badAttribute), /ссылка на отсутствующую запись/);
+
+  const duplicateAttribute = structuredClone(data);
+  duplicateAttribute.combat.quick_access.attributes.push("dx");
+  assert.throws(() => validateCharacterData(duplicateAttribute), /повторяется ссылка/);
+
 });
 
 

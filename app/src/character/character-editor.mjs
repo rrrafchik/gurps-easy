@@ -316,7 +316,38 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           input.step = String(step);
           input.dataset.draftPath = `secondary_adjustments.${key}`;
           input.dataset.valueType = "number";
+          input.readOnly = true;
           adjustmentInputs[key] = input;
+        }
+        if (!creating && characterApi.getPointAccount) {
+          const accountCard = el("section", "feature-card character-point-account");
+          accountCard.append(el("h3", "", "Очки персонажа"));
+          const accountStatus = el("p", "campaign-status", "Загружаем баланс…");
+          accountCard.append(accountStatus);
+          if (character.owner_id === user.id) {
+            for (const [key,label,cost] of [["hp","Повысить максимум HP",2],["fp","Повысить максимум FP",3]]) {
+              const purchase = button(`${label} · ${cost} CP`, "button button-secondary");
+              purchase.addEventListener("click", async () => {
+                purchase.disabled = true;
+                try {
+                  const result = await characterApi.purchaseSecondaryAdjustment(character.id,key,1);
+                  accountStatus.textContent = `Покупка выполнена. Потрачено ${result.cost} CP, осталось ${result.available} CP.`;
+                  const latest = await characterApi.get(character.id);
+                  character = latest;
+                  Object.assign(draft.secondary_adjustments, latest.data.secondary_adjustments || {});
+                  renderTab();
+                } catch (error) {
+                  accountStatus.textContent = errorText(error);
+                  purchase.disabled = false;
+                }
+              });
+              accountCard.append(purchase);
+            }
+          }
+          characterApi.getPointAccount(character.id).then(account => {
+            accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Свободно: ${account.available} CP`;
+          }).catch(error => { accountStatus.textContent = errorText(error); });
+          content.append(accountCard);
         }
         const derivedCard = el("section", "feature-card");
         derivedCard.append(el("h3", "", "Вторичные характеристики"));

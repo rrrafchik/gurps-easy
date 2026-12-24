@@ -8,7 +8,7 @@ export function emptyCharacterData() {
     advantages: [],
     disadvantages: [],
     equipment: [],
-    combat: { quick_access: { skills: [], weapons: [] } },
+    combat: { quick_access: { attributes: [], skills: [], weapons: [] } },
     notes: ""
   };
 }

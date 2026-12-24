@@ -64,6 +64,38 @@ export function createCharacterApi(http, session) {
       return this.get(inserted.id);
     },
 
+    async getPointAccount(characterId) {
+      if (!characterId) throw new TypeError("Не указан персонаж.");
+      return run(() => http.post("/rest/v1/rpc/get_character_point_account", { p_character_id: characterId }));
+    },
+
+    async awardPoints(characterId, amount, description) {
+      if (!characterId || !Number.isInteger(amount) || amount < 1 || amount > 1000) throw new TypeError("Некорректное начисление очков.");
+      const clean = requiredText(description, "Причина начисления", 500);
+      return run(() => http.post("/rest/v1/rpc/award_character_points", { p_character_id: characterId, p_amount: amount, p_description: clean }));
+    },
+
+    async requestAdvancement(characterId, category, cost, description) {
+      if (!characterId || !Number.isInteger(cost) || cost < 1 || cost > 10000) throw new TypeError("Некорректная покупка.");
+      const clean = requiredText(description, "Описание улучшения", 500);
+      return run(() => http.post("/rest/v1/rpc/request_character_advancement", { p_character_id: characterId, p_category: category, p_cost: cost, p_description: clean }));
+    },
+
+    async purchaseSecondaryAdjustment(characterId, key, levels = 1) {
+      if (!characterId || !["hp", "fp"].includes(key) || !Number.isInteger(levels) || levels < 1 || levels > 20) throw new TypeError("Некорректное улучшение HP/FP.");
+      return run(() => http.post("/rest/v1/rpc/purchase_secondary_adjustment", { p_character_id: characterId, p_key: key, p_levels: levels }));
+    },
+
+    async reviewAdvancement(requestId, approve) {
+      if (!requestId || typeof approve !== "boolean") throw new TypeError("Некорректное решение по заявке.");
+      return run(() => http.post("/rest/v1/rpc/review_character_advancement", { p_request_id: requestId, p_approve: approve }));
+    },
+
+    async setAdvancementPolicy(campaignId, policies) {
+      if (!campaignId || !policies || typeof policies !== "object" || Array.isArray(policies)) throw new TypeError("Некорректные настройки развития.");
+      return run(() => http.post("/rest/v1/rpc/set_campaign_advancement_policy", { p_campaign_id: campaignId, p_policies: policies }));
+    },
+
     async updateVisibility(characterId, visibleSections) {
       if (!characterId) throw new TypeError("Не указан персонаж.");
       const keys = ["general", "attributes", "skills", "advantages", "disadvantages", "combat", "equipment", "notes"];

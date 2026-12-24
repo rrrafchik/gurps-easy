@@ -85,12 +85,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     if (canEdit) footer.append(save);
     panel.append(tabNav, content, footer);
 
+    let compactCpValue = null;
     if (!creating) {
       const statePanel = el("section", "feature-card character-current-state character-vitals-strip");
       statePanel.setAttribute("data-testid", "character-current-state");
       const stateStatus = el("p", "campaign-status character-vitals-status", "Загружаем HP и FP…");
       const stateFields = el("div", "character-vitals-grid");
-      const compactCpValue = el("button", "character-vitals-cp", "CP · …");
+      compactCpValue = el("button", "character-vitals-cp", "CP · …");
       compactCpValue.type = "button";
       compactCpValue.setAttribute("aria-label", "Открыть характеристики и баланс очков персонажа");
       compactCpValue.addEventListener("click", () => { activeTab = "attributes"; renderTab(); });

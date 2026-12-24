@@ -397,6 +397,18 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           input.dataset.draftPath = `attributes.${key}`;
           input.dataset.valueType = "number";
           attributeInputs[key] = input;
+          if (canEdit) {
+            const pin = el("button", "button button-secondary character-attribute-pin",
+              draft.combat.quick_access.attributes.includes(key) ? "Убрать из боевого быстрого доступа" : "В боевой быстрый доступ");
+            pin.type = "button";
+            pin.addEventListener("click", () => {
+              const ids = draft.combat.quick_access.attributes;
+              draft.combat.quick_access.attributes = ids.includes(key) ? ids.filter(id => id !== key) : [...ids, key];
+              markDirty();
+              renderTab();
+            });
+            content.append(pin);
+          }
         }
         const adjustmentHeading = el("h3", "", "Корректировки вторичных характеристик");
         content.append(adjustmentHeading);
@@ -760,7 +772,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const quickAccess = el("section", "feature-card character-quick-access");
         quickAccess.append(el("h3", "", "Быстрый доступ"));
         quickAccess.append(el("p", "campaign-status", "Здесь собраны закреплённые навыки и оружие. Управлять списком можно прямо в разделах «Навыки» и «Снаряжение»."));
-        const createRoll = async (sourceType, sourceLabel) => {
+        const createRoll = async (sourceType, sourceLabel, suggestedTarget = null) => {
           if (!canManage || !sessionApi) {
             notice(panel, "Самостоятельные броски навыков и атак с листа пока не подключены. Мастер может создать запрос из активной игровой сессии.", "info");
             return;
@@ -769,7 +781,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const sessions = await sessionApi.listCampaign(campaignId);
             const active = sessions.find(item => item.status === "active");
             if (!active) throw new Error("В кампании нет активной игровой сессии.");
-            const rawTarget = globalThis.prompt(`Целевое число для «${sourceLabel}» (мастер задаёт его по листу и правилам):`, "");
+            const rawTarget = globalThis.prompt(`Целевое число для «${sourceLabel}» (мастер задаёт его по листу и правилам):`, suggestedTarget === null ? "" : String(suggestedTarget));
             if (rawTarget === null) return;
             const baseTarget = Number(rawTarget);
             if (!Number.isInteger(baseTarget) || baseTarget < 1 || baseTarget > 100) {
@@ -780,6 +792,20 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               idempotencyKey: globalThis.crypto?.randomUUID?.() || `sheet-${Date.now()}-${Math.random().toString(36).slice(2)}`
             });
             notice(panel, `Запрос «${sourceLabel}» отправлен в активную игровую сессию.`, "success");
+          } catch (error) {
+            notice(panel, errorText(error), "error");
+          }
+        };
+        const createSelfAttributeRoll = async key => {
+          try {
+            const sessions = await sessionApi.listCampaign(campaignId);
+            const active = sessions.find(item => item.status === "active");
+            if (!active) throw new Error("В кампании нет активной игровой сессии.");
+            await sessionApi.createSelfAttributeRoll(
+              active.id, character.id, key, 0,
+              globalThis.crypto?.randomUUID?.() || `attribute-${character.id}-${key}-${Date.now()}`
+            );
+            notice(panel, `Запрос проверки ${key.toUpperCase()} отправлен в активную игровую сессию.`, "success");
           } catch (error) {
             notice(panel, errorText(error), "error");
           }
@@ -819,6 +845,44 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
           quickAccess.append(group);
         };
+        if (canEdit || visibleSections.attributes) {
+          const attributeGroup = el("div", "character-quick-access-group");
+          attributeGroup.append(el("h4", "", "Характеристики"));
+          const attributeLabels = { st: "СИЛ (ST)", dx: "ЛОВ (DX)", iq: "ИНТ (IQ)", ht: "ЗДР (HT)" };
+          const pinnedAttributes = draft.combat.quick_access.attributes.filter(key => Object.hasOwn(attributeLabels, key));
+          if (!pinnedAttributes.length) attributeGroup.append(el("p", "empty-state", "Характеристики не закреплены."));
+          for (const key of pinnedAttributes) {
+            const row = el("article", "character-quick-access-item");
+            row.append(el("strong", "", `${attributeLabels[key]} · ${draft.attributes[key]}`));
+            if (character.owner_id === user.id && !canManage && sessionApi) {
+              const action = el("button", "button button-secondary", "Проверка");
+              action.type = "button";
+              action.addEventListener("click", () => createSelfAttributeRoll(key));
+              row.append(action);
+            } else if (canManage && sessionApi) {
+              const action = el("button", "button button-secondary", "Запросить проверку");
+              action.type = "button";
+              action.addEventListener("click", () => createRoll("attribute", attributeLabels[key], draft.attributes[key]));
+              row.append(action);
+            } else {
+              row.append(el("span", "campaign-status", "Самостоятельная проверка недоступна."));
+            }
+            if (canEdit) {
+              const unpin = el("button", "button button-secondary", "Убрать");
+              unpin.type = "button";
+              unpin.addEventListener("click", () => {
+                draft.combat.quick_access.attributes = draft.combat.quick_access.attributes.filter(id => id !== key);
+                markDirty();
+                renderTab();
+              });
+              row.append(unpin);
+            }
+            attributeGroup.append(row);
+          }
+          quickAccess.append(attributeGroup);
+        } else {
+          quickAccess.append(el("p", "campaign-status", "Характеристики скрыты владельцем персонажа."));
+        }
         appendPinnedGroup("Навыки", "skills", draft.skills);
         appendPinnedGroup("Оружие", "weapons", draft.equipment.filter(item => item.kind === "weapon"));
         const defenseActions = el("div", "character-combat-actions");

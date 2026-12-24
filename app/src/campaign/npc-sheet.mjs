@@ -112,7 +112,15 @@ export function createNpcSheet({ item, canManage, onClose, onSave }) {
         save.disabled = true;
         try {
           const imported = parseNpcJson(editor.value);
-          await onSave({ ...item.payload, stat_block: imported.stat_block });
+          const nextPayload = { ...item.payload, stat_block: { ...imported.stat_block } };
+          if (Object.hasOwn(nextPayload.stat_block, "secrets")) {
+            if (!nextPayload.secrets) {
+              const secrets = nextPayload.stat_block.secrets;
+              nextPayload.secrets = typeof secrets === "string" ? secrets : JSON.stringify(secrets, null, 2);
+            }
+            delete nextPayload.stat_block.secrets;
+          }
+          await onSave(nextPayload);
           notice(sheet, "Лист NPC сохранён.", "success");
         } catch (error) {
           notice(sheet, error?.message || "Не удалось сохранить лист NPC.", "error");

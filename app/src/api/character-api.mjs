@@ -97,6 +97,11 @@ export function createCharacterApi(http, session) {
       return run(() => http.post("/rest/v1/rpc/review_character_advancement", { p_request_id: requestId, p_approve: approve }));
     },
 
+    async getAdvancementPolicy(campaignId) {
+      if (!campaignId) throw new TypeError("Не указана кампания.");
+      return run(() => http.post("/rest/v1/rpc/get_campaign_advancement_policy", { p_campaign_id: campaignId }));
+    },
+
     async setAdvancementPolicy(campaignId, policies) {
       if (!campaignId || !policies || typeof policies !== "object" || Array.isArray(policies)) throw new TypeError("Некорректные настройки развития.");
       return run(() => http.post("/rest/v1/rpc/set_campaign_advancement_policy", { p_campaign_id: campaignId, p_policies: policies }));

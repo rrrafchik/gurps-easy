@@ -21,7 +21,7 @@ test("accepts a recognizable legacy envelope without a version", () => {
   delete legacy.schema_version;
   assert.equal(resolveCharacterSchemaVersion(legacy), 1);
   assert.equal(prepare(legacy).schema_version, 2);
-  assert.deepEqual(prepare(legacy).combat.quick_access, { skills: [], weapons: [] });
+  assert.deepEqual(prepare(legacy).combat.quick_access, { attributes: [], skills: [], weapons: [] });
 });
 
 test("rejects a versionless object that does not match the known legacy envelope", () => {
@@ -90,7 +90,7 @@ test("migrates schema v1 equipment to v2 without guessing item kinds", () => {
   assert.equal(result.equipment[0].kind, "item");
   assert.equal(result.equipment[0].custom, "keep");
   assert.equal(result.equipment[1].kind, "weapon");
-  assert.deepEqual(result.combat.quick_access, { skills: [], weapons: [] });
+  assert.deepEqual(result.combat.quick_access, { attributes: [], skills: [], weapons: [] });
   assert.deepEqual(source, before);
 });
 

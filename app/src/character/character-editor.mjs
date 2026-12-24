@@ -1,6 +1,6 @@
 import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "../character-data.mjs";
 import { areCharacterDataEqual, migrateCharacterData } from "../character/character-migrations.mjs";
-import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateSecondaryAdjustmentPointCost, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
@@ -94,10 +94,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       const controls = {};
       for (const [key, label] of [["hp", "HP"], ["fp", "FP"]]) {
         const wrap = el("div", "form-field character-current-stat");
-        const maximum = Number.isInteger(character.data?.attributes?.[key === "hp" ? "st" : "ht"])
-          ? character.data.attributes[key === "hp" ? "st" : "ht"]
-          : null;
-        wrap.append(el("span", "", maximum === null ? label : `${label} · базовый максимум ${maximum}`));
+        const baseMaximum = Number.isInteger(character.data?.attributes?.[key === "hp" ? "st" : "ht"])
+          ? character.data.attributes[key === "hp" ? "st" : "ht"] : null;
+        const adjustment = Number.isInteger(character.data?.secondary_adjustments?.[key]) ? character.data.secondary_adjustments[key] : 0;
+        const maximum = baseMaximum === null ? null : baseMaximum + adjustment;
+        wrap.append(el("span", "", maximum === null ? label : `${label} · максимум ${maximum}`));
         const row = el("div", "character-current-stat-controls");
         const decrease = el("button", "button button-secondary character-stat-step", "−");
         decrease.type = "button";
@@ -306,6 +307,17 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           input.dataset.valueType = "number";
           attributeInputs[key] = input;
         }
+        const adjustmentHeading = el("h3", "", "Купленные вторичные характеристики");
+        content.append(adjustmentHeading);
+        const adjustmentInputs = {};
+        for (const [key, label, step] of [["hp","Дополнительные HP",1],["fp","Дополнительные FP",1],["will","Дополнительная Воля",1],["per","Дополнительное Восприятие",1],["basicSpeed","Дополнительная базовая скорость",0.25],["basicMove","Дополнительное перемещение",1]]) {
+          makeInput(content, label, `adjustment_${key}`, draft.secondary_adjustments?.[key] ?? 0, { type: "number" });
+          const input = content.lastChild.querySelector("input");
+          input.step = String(step);
+          input.dataset.draftPath = `secondary_adjustments.${key}`;
+          input.dataset.valueType = "number";
+          adjustmentInputs[key] = input;
+        }
         const derivedCard = el("section", "feature-card");
         derivedCard.append(el("h3", "", "Вторичные характеристики"));
         const derivedGrid = el("div", "character-derived-grid");
@@ -320,7 +332,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             return;
           }
           try {
-            const derived = calculateSecondaryCharacteristics(values);
+            const adjustments = Object.fromEntries(Object.entries(draft.secondary_adjustments || {}).map(([key, value]) => [key, Number(value)]));
+            const derived = calculateSecondaryCharacteristics(values, adjustments);
             derivedGrid.replaceChildren();
             for (const [label, value, unit] of [
               ["HP", derived.hp, ""], ["Воля", derived.will, ""], ["Восприятие", derived.per, ""],
@@ -332,13 +345,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               item.append(el("span", "derived-stat-label", label), el("strong", "derived-stat-value", `${value}${unit}`));
               derivedGrid.append(item);
             }
-            cost.textContent = `Стоимость базовых характеристик: ${calculateAttributePointCost(values)} оч.`;
+            cost.textContent = `Стоимость характеристик: ${calculateAttributePointCost(values) + calculateSecondaryAdjustmentPointCost(adjustments)} оч. (базовые ${calculateAttributePointCost(values)}, вторичные ${calculateSecondaryAdjustmentPointCost(adjustments)})`;
           } catch {
             derivedGrid.replaceChildren(el("p", "notice-error", "Не удалось рассчитать характеристики."));
             cost.textContent = "";
           }
         };
         Object.values(attributeInputs).forEach(input => input.addEventListener("input", refreshDerived));
+        Object.values(adjustmentInputs).forEach(input => input.addEventListener("input", refreshDerived));
         refreshDerived();
       } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
         const config = {
@@ -585,7 +599,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         content.append(el("p", "lead", "Базовые боевые показатели рассчитываются по GURPS 4e. Здесь отображаются значения до учёта оружия, брони, преимуществ и ситуационных модификаторов."));
         const grid = el("div", "character-derived-grid");
         try {
-          const derived = calculateSecondaryCharacteristics(draft.attributes);
+          const derived = calculateSecondaryCharacteristics(draft.attributes, draft.secondary_adjustments || {});
           const damage = calculateBasicDamage(draft.attributes.st);
           const equipment = summarizeEquipmentWeight(draft.equipment);
           for (const [label, value] of [

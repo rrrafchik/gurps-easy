@@ -356,3 +356,111 @@ a.campaign-room-nav-link:focus-visible {
   .npc-sheet-data { grid-template-columns: 1fr; gap: 3px; }
   .npc-sheet-data dd { margin-bottom: 8px; }
 }
+
+
+/* GE-027.2 compact vitals, character stats and combat quick access */
+.character-vitals-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+}
+.character-vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.character-vitals-grid .character-current-stat { min-width: 0; margin: 0; }
+.character-vitals-grid .character-current-stat > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.character-current-stat-controls { display: flex; align-items: center; gap: 5px; }
+.character-current-stat-input {
+  width: 58px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 6px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.character-stat-step {
+  width: 32px;
+  min-width: 32px;
+  min-height: 34px;
+  padding: 2px;
+}
+.character-vitals-cp {
+  min-height: 42px;
+  padding: 8px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.character-vitals-cp:hover,
+.character-vitals-cp:focus-visible { border-color: var(--color-accent); }
+.character-vitals-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+}
+.character-point-account { margin-top: 20px; }
+.character-quick-access { display: grid; gap: 14px; }
+.character-quick-access-group { display: grid; gap: 8px; }
+.character-quick-access-group h4 { margin: 4px 0; }
+.character-quick-access-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.character-quick-access-item strong { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.character-quick-access-item p { flex: 1 1 100%; margin: 0; }
+.character-combat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.character-combat-actions h3,
+.character-combat-actions p { flex: 1 1 100%; margin: 0; }
+.character-combat-actions .button { margin: 0; }
+@media (max-width: 640px) {
+  .character-vitals-strip { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .character-vitals-grid { grid-column: 1 / -1; }
+  .character-vitals-cp { grid-column: 2; grid-row: 1; }
+  .character-vitals-status { grid-column: 1 / -1; }
+  .character-quick-access-item { align-items: stretch; }
+  .character-quick-access-item .button { flex: 1 1 auto; }
+}
+
+.character-point-details { margin: 10px 0 16px; }
+.character-point-details > summary {
+  width: fit-content;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  color: var(--color-accent-strong);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.character-point-details[open] > summary { margin-bottom: 10px; }
+.character-point-details .character-point-account { margin-top: 0; }
+
+.character-attribute-pin { margin: 0 0 12px; }

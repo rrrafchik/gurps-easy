@@ -24,5 +24,5 @@ test("removing an unlinked item leaves quick access unchanged", () => {
   data.equipment.push({ id: "item-1", name: "Факел", kind: "item", notes: "" });
   const next = removeCharacterEntryAndReferences(data, "equipment", "item-1");
   assert.deepEqual(next.equipment, []);
-  assert.deepEqual(next.combat.quick_access, { skills: [], weapons: [] });
+  assert.deepEqual(next.combat.quick_access, { attributes: [], skills: [], weapons: [] });
 });

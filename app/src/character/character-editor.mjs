@@ -10,11 +10,11 @@ export function getCharacterEditorReturnPath(campaignId) {
   return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
 }
 
-export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi }) {
+export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi }) {
   const CHARACTER_TABS = [
-    ["general", "Общее"], ["attributes", "Характеристики"], ["skills", "Навыки"],
+    ["general", "Общее"], ["attributes", "Характеристики и статы"], ["skills", "Навыки"],
     ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
-    ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"], ["advancement", "Развитие"]
+    ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
   ];
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
     const creating = !characterId;
@@ -27,6 +27,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     let character = null;
     let campaign = null;
     let canEdit = creating;
+    let canManage = false;
     try {
       if (creating) {
         campaign = await campaignApi.get(campaignId);
@@ -38,8 +39,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         if (!character) throw new Error("Персонаж не найден или недоступен.");
         campaignId = character.campaign_id;
         campaign = await campaignApi.get(campaignId);
-        canEdit = character.owner_id === user.id
-          || await campaignApi.hasPermission(campaignId, "character.manage");
+        canManage = await campaignApi.hasPermission(campaignId, "character.manage");
+        canEdit = character.owner_id === user.id || canManage;
       }
       backLink.href = `#${getCharacterEditorReturnPath(campaignId)}`;
     } catch (error) {
@@ -84,12 +85,25 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     if (canEdit) footer.append(save);
     panel.append(tabNav, content, footer);
 
+    let compactCpValue = null;
+    let accountDetails = null;
     if (!creating) {
-      const statePanel = el("section", "feature-card character-current-state");
+      const statePanel = el("section", "feature-card character-current-state character-vitals-strip");
       statePanel.setAttribute("data-testid", "character-current-state");
-      statePanel.append(el("h2", "", "Текущее состояние"));
-      const stateStatus = el("p", "campaign-status", "Загружаем HP и FP…");
-      const stateFields = el("div", "character-derived-grid");
+      const stateStatus = el("p", "campaign-status character-vitals-status", "Загружаем HP и FP…");
+      const stateFields = el("div", "character-vitals-grid");
+      compactCpValue = el("button", "character-vitals-cp", "CP · …");
+      compactCpValue.type = "button";
+      compactCpValue.setAttribute("aria-label", "Открыть характеристики и баланс очков персонажа");
+      compactCpValue.addEventListener("click", () => {
+        if (accountDetails) {
+          accountDetails.open = true;
+          accountDetails.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+        } else {
+          activeTab = "attributes";
+          renderTab();
+        }
+      });
       const canEditState = canEditCharacterState(character, user);
       const controls = {};
       for (const [key, label] of [["hp", "HP"], ["fp", "FP"]]) {
@@ -98,7 +112,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           ? character.data.attributes[key === "hp" ? "st" : "ht"] : null;
         const adjustment = Number.isInteger(character.data?.secondary_adjustments?.[key]) ? character.data.secondary_adjustments[key] : 0;
         const maximum = baseMaximum === null ? null : baseMaximum + adjustment;
-        wrap.append(el("span", "", maximum === null ? label : `${label} · максимум ${maximum}`));
+        const maxLabel = el("span", "", maximum === null ? label : `${label} · максимум ${maximum}`);
+        maxLabel.dataset.currentMaximum = key;
+        wrap.append(maxLabel);
         const row = el("div", "character-current-stat-controls");
         const decrease = el("button", "button button-secondary character-stat-step", "−");
         decrease.type = "button";
@@ -119,7 +135,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         stateFields.append(wrap);
         controls[key] = { input, decrease, increase };
       }
-      statePanel.append(stateStatus, stateFields);
+      statePanel.append(stateFields, compactCpValue, stateStatus);
       panel.insertBefore(statePanel, tabNav);
       let currentState = null;
       let stateSaving = false;
@@ -216,10 +232,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       loadState();
     }
 
-    let advancementPanel = null;
     if (!creating && characterApi.getPointAccount) {
       const accountCard = el("section", "feature-card character-point-account");
-      advancementPanel = accountCard;
       accountCard.setAttribute("data-testid", "character-point-account");
       accountCard.append(el("h2", "", "Очки развития персонажа"));
       const accountStatus = el("p", "campaign-status", "Загружаем баланс CP…");
@@ -227,6 +241,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       const refreshAccount = async (message = "") => {
         const account = await characterApi.getPointAccount(character.id);
         accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP${message ? " · " + message : ""}`;
+        if (typeof compactCpValue !== "undefined" && compactCpValue) compactCpValue.textContent = `CP · ${account.available}`;
         return account;
       };
       if (canEdit && character.owner_id !== user.id) {
@@ -260,6 +275,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               const latest = await characterApi.get(character.id);
               character = latest;
               Object.assign(draft.secondary_adjustments, latest.data.secondary_adjustments || {});
+              try {
+                const derived = calculateSecondaryCharacteristics(latest.data.attributes, latest.data.secondary_adjustments || {});
+                for (const [stat, maximum] of [["hp", derived.hp], ["fp", derived.fp]]) {
+                  const labelNode = panel.querySelector(`[data-current-maximum="${stat}"]`);
+                  if (labelNode) labelNode.textContent = `${stat.toUpperCase()} · максимум ${maximum}`;
+                }
+              } catch { /* The saved character remains the source of truth. */ }
               await refreshAccount(`Куплено +1 ${key.toUpperCase()} за ${result.cost} CP.`);
               renderTab();
             } catch (error) {
@@ -272,8 +294,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       }
       characterApi.getPointAccount(character.id).then(account => {
         accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP`;
-      }).catch(error => { accountStatus.textContent = errorText(error); });
-
+        if (compactCpValue) compactCpValue.textContent = `CP · ${account.available}`;
+      }).catch(error => {
+        accountStatus.textContent = errorText(error);
+        if (compactCpValue) compactCpValue.textContent = "CP · ошибка";
+      });
+      accountDetails = el("details", "character-point-details");
+      const summary = el("summary", "", "Баланс и покупки CP");
+      accountDetails.append(summary, accountCard);
+      panel.insertBefore(accountDetails, tabNav);
     }
 
     const syncFields = () => {
@@ -323,11 +352,6 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       content.setAttribute("aria-labelledby", `character-tab-${activeTab}`);
       const heading = CHARACTER_TABS.find(([key]) => key === activeTab)?.[1];
       content.append(el("h2", "character-section-title", heading));
-      if (activeTab === "advancement") {
-        if (advancementPanel) content.append(advancementPanel);
-        else content.append(el("p", "empty-state", "Развитие доступно после создания персонажа."));
-        return;
-      }
       if (canManageVisibility) {
         const visibilityToggle = el("button", "button button-secondary character-visibility-toggle",
           visibleSections[activeTab] ? "Скрыть раздел от игроков" : "Открыть раздел для игроков");
@@ -367,13 +391,30 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         for (const [key, label] of [["st","СИЛ (ST)"],["dx","ЛОВ (DX)"],["iq","ИНТ (IQ)"],["ht","ЗДР (HT)"]]) {
           makeInput(content, label, key, draft.attributes[key], { type: "number" });
           const input = content.lastChild.querySelector("input");
+          input.readOnly = !creating && !canManage;
+          input.title = creating || canManage ? "Изменение характеристики пересчитает зависимые показатели." : "Базовые характеристики изменяет мастер; игроку доступны разрешённые покупки за CP.";
           input.step = "1";
           input.dataset.draftPath = `attributes.${key}`;
           input.dataset.valueType = "number";
           attributeInputs[key] = input;
+          if (canEdit) {
+            const pin = el("button", "button button-secondary character-attribute-pin",
+              draft.combat.quick_access.attributes.includes(key) ? "Убрать из боевого быстрого доступа" : "В боевой быстрый доступ");
+            pin.type = "button";
+            pin.addEventListener("click", () => {
+              const ids = draft.combat.quick_access.attributes;
+              draft.combat.quick_access.attributes = ids.includes(key) ? ids.filter(id => id !== key) : [...ids, key];
+              markDirty();
+              renderTab();
+            });
+            content.append(pin);
+          }
         }
-        const adjustmentHeading = el("h3", "", "Купленные вторичные характеристики");
+        const adjustmentHeading = el("h3", "", "Корректировки вторичных характеристик");
         content.append(adjustmentHeading);
+        content.append(el("p", "campaign-status", canManage
+          ? "Мастер может вручную скорректировать эти значения. Такая корректировка не списывает CP."
+          : "Покупки за CP доступны в блоке очков персонажа ниже. Остальные корректировки изменяет мастер."));
         const adjustmentInputs = {};
         for (const [key, label, step] of [["hp","Дополнительные HP",1],["fp","Дополнительные FP",1],["will","Дополнительная Воля",1],["per","Дополнительное Восприятие",1],["basicSpeed","Дополнительная базовая скорость",0.25],["basicMove","Дополнительное перемещение",1]]) {
           makeInput(content, label, `adjustment_${key}`, draft.secondary_adjustments?.[key] ?? 0, { type: "number" });
@@ -381,7 +422,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           input.step = String(step);
           input.dataset.draftPath = `secondary_adjustments.${key}`;
           input.dataset.valueType = "number";
-          input.readOnly = true;
+          input.readOnly = !canManage;
+          input.title = canManage ? "Ручная корректировка мастером; не списывает CP." : "Корректировки меняются мастером или покупаются через доступные улучшения.";
           adjustmentInputs[key] = input;
         }
         const derivedCard = el("section", "feature-card");
@@ -398,7 +440,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             return;
           }
           try {
-            const adjustments = Object.fromEntries(Object.entries(draft.secondary_adjustments || {}).map(([key, value]) => [key, Number(value)]));
+            const adjustments = Object.fromEntries(Object.entries(adjustmentInputs).map(([key, input]) => [key, Number(input.value)]));
             const derived = calculateSecondaryCharacteristics(values, adjustments);
             derivedGrid.replaceChildren();
             for (const [label, value, unit] of [
@@ -545,6 +587,20 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             }
             if (canEdit) {
               const actions = el("div", "home-actions");
+              const quickSection = section === "skills" ? "skills" : section === "equipment" && entry.kind === "weapon" ? "weapons" : null;
+              if (quickSection) {
+                const isPinned = draft.combat.quick_access[quickSection].includes(entry.id);
+                const pin = el("button", "button button-secondary", isPinned ? "Убрать из быстрого доступа" : "В быстрый доступ");
+                pin.type = "button";
+                pin.disabled = !isPinned && section === "equipment" && entry.carried === false;
+                pin.addEventListener("click", () => {
+                  const ids = draft.combat.quick_access[quickSection];
+                  draft.combat.quick_access[quickSection] = isPinned ? ids.filter(id => id !== entry.id) : [...ids, entry.id];
+                  markDirty();
+                  renderEntries();
+                });
+                actions.append(pin);
+              }
               const edit = el("button", "button button-secondary", "Изменить");
               edit.type = "button";
               edit.addEventListener("click", () => {
@@ -713,35 +769,136 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           content.append(el("p", "notice-error", "Не удалось рассчитать нагрузку. Проверьте массу снаряжения."));
         }
         content.append(el("p", "campaign-status", "Масса указана в фунтах (lb). В нагрузку входят только предметы с отметкой «Персонаж несёт». Старые записи без отдельного признака считаются переносимыми для совместимости; неизвестная масса переносимого предмета блокирует итоговый расчёт."));
-        const quickAccess = el("section", "feature-card");
+        const quickAccess = el("section", "feature-card character-quick-access");
         quickAccess.append(el("h3", "", "Быстрый доступ"));
-        const appendQuickList = (label, key, entries) => {
+        quickAccess.append(el("p", "campaign-status", "Здесь собраны закреплённые навыки и оружие. Управлять списком можно прямо в разделах «Навыки» и «Снаряжение»."));
+        const createRoll = async (sourceType, sourceLabel, suggestedTarget = null) => {
+          if (!canManage || !sessionApi) {
+            notice(panel, "Самостоятельные броски навыков и атак с листа пока не подключены. Мастер может создать запрос из активной игровой сессии.", "info");
+            return;
+          }
+          try {
+            const sessions = await sessionApi.listCampaign(campaignId);
+            const active = sessions.find(item => item.status === "active");
+            if (!active) throw new Error("В кампании нет активной игровой сессии.");
+            const rawTarget = globalThis.prompt(`Целевое число для «${sourceLabel}» (мастер задаёт его по листу и правилам):`, suggestedTarget === null ? "" : String(suggestedTarget));
+            if (rawTarget === null) return;
+            const baseTarget = Number(rawTarget);
+            if (!Number.isInteger(baseTarget) || baseTarget < 1 || baseTarget > 100) {
+              throw new Error("Целевое число должно быть целым от 1 до 100.");
+            }
+            await sessionApi.createRollRequest(active.id, character.id, {
+              sourceType, sourceLabel, baseTarget, publicModifier: 0, privateModifier: 0,
+              idempotencyKey: globalThis.crypto?.randomUUID?.() || `sheet-${Date.now()}-${Math.random().toString(36).slice(2)}`
+            });
+            notice(panel, `Запрос «${sourceLabel}» отправлен в активную игровую сессию.`, "success");
+          } catch (error) {
+            notice(panel, errorText(error), "error");
+          }
+        };
+        const createSelfAttributeRoll = async key => {
+          try {
+            const sessions = await sessionApi.listCampaign(campaignId);
+            const active = sessions.find(item => item.status === "active");
+            if (!active) throw new Error("В кампании нет активной игровой сессии.");
+            await sessionApi.createSelfAttributeRoll(
+              active.id, character.id, key, 0,
+              globalThis.crypto?.randomUUID?.() || `attribute-${character.id}-${key}-${Date.now()}`
+            );
+            notice(panel, `Запрос проверки ${key.toUpperCase()} отправлен в активную игровую сессию.`, "success");
+          } catch (error) {
+            notice(panel, errorText(error), "error");
+          }
+        };
+        const appendPinnedGroup = (label, key, entries) => {
           const group = el("div", "character-quick-access-group");
           group.append(el("h4", "", label));
-          if (!entries.length) group.append(el("p", "empty-state", "Нет записей для быстрого доступа."));
-          for (const entry of entries) {
-            const row = el("div", "member-row");
-            row.append(el("span", "", entry.name));
-            if (key === "weapons" && entry.carried === false) row.append(el("span", "campaign-status", "На хранении · недоступно"));
-            const included = draft.combat.quick_access[key].includes(entry.id);
+          const pinned = entries.filter(entry => draft.combat.quick_access[key].includes(entry.id));
+          if (!pinned.length) group.append(el("p", "empty-state", "Пока ничего не закреплено. Добавьте запись из соответствующего раздела."));
+          for (const entry of pinned) {
+            const row = el("article", "character-quick-access-item");
+            row.append(el("strong", "", entry.name));
+            if (entry.notes) row.append(el("p", "campaign-status", entry.notes));
+            if (key === "weapons" && entry.carried === false) {
+              row.append(el("p", "campaign-status", "На хранении · оружие недоступно"));
+            } else {
+              const action = el("button", "button button-secondary", key === "weapons" ? "Запросить атаку" : "Запросить проверку");
+              action.type = "button";
+              if (canManage && sessionApi) {
+                action.addEventListener("click", () => createRoll(key === "weapons" ? "attack" : "skill", entry.name));
+                row.append(action);
+              } else {
+                row.append(el("span", "campaign-status", "Запрос броска создаёт мастер в игровой сессии."));
+              }
+            }
             if (canEdit) {
-              const toggle = el("button", "button button-secondary", included ? "Убрать из быстрого доступа" : "Добавить в быстрый доступ");
-              toggle.type = "button";
-              toggle.disabled = !included && key === "weapons" && entry.carried === false;
-              toggle.addEventListener("click", () => {
-                const ids = draft.combat.quick_access[key];
-                draft.combat.quick_access[key] = included ? ids.filter(id => id !== entry.id) : [...ids, entry.id];
+              const unpin = el("button", "button button-secondary", "Убрать");
+              unpin.type = "button";
+              unpin.addEventListener("click", () => {
+                draft.combat.quick_access[key] = draft.combat.quick_access[key].filter(id => id !== entry.id);
                 markDirty();
                 renderTab();
               });
-              row.append(toggle);
+              row.append(unpin);
             }
             group.append(row);
           }
           quickAccess.append(group);
         };
-        appendQuickList("Навыки", "skills", draft.skills);
-        appendQuickList("Оружие", "weapons", draft.equipment.filter(item => item.kind === "weapon"));
+        if (canEdit || visibleSections.attributes) {
+          const attributeGroup = el("div", "character-quick-access-group");
+          attributeGroup.append(el("h4", "", "Характеристики"));
+          const attributeLabels = { st: "СИЛ (ST)", dx: "ЛОВ (DX)", iq: "ИНТ (IQ)", ht: "ЗДР (HT)" };
+          const pinnedAttributes = draft.combat.quick_access.attributes.filter(key => Object.hasOwn(attributeLabels, key));
+          if (!pinnedAttributes.length) attributeGroup.append(el("p", "empty-state", "Характеристики не закреплены."));
+          for (const key of pinnedAttributes) {
+            const row = el("article", "character-quick-access-item");
+            row.append(el("strong", "", `${attributeLabels[key]} · ${draft.attributes[key]}`));
+            if (character.owner_id === user.id && !canManage && sessionApi) {
+              const action = el("button", "button button-secondary", "Проверка");
+              action.type = "button";
+              action.addEventListener("click", () => createSelfAttributeRoll(key));
+              row.append(action);
+            } else if (canManage && sessionApi) {
+              const action = el("button", "button button-secondary", "Запросить проверку");
+              action.type = "button";
+              action.addEventListener("click", () => createRoll("attribute", attributeLabels[key], draft.attributes[key]));
+              row.append(action);
+            } else {
+              row.append(el("span", "campaign-status", "Самостоятельная проверка недоступна."));
+            }
+            if (canEdit) {
+              const unpin = el("button", "button button-secondary", "Убрать");
+              unpin.type = "button";
+              unpin.addEventListener("click", () => {
+                draft.combat.quick_access.attributes = draft.combat.quick_access.attributes.filter(id => id !== key);
+                markDirty();
+                renderTab();
+              });
+              row.append(unpin);
+            }
+            attributeGroup.append(row);
+          }
+          quickAccess.append(attributeGroup);
+        } else {
+          quickAccess.append(el("p", "campaign-status", "Характеристики скрыты владельцем персонажа."));
+        }
+        appendPinnedGroup("Навыки", "skills", draft.skills);
+        appendPinnedGroup("Оружие", "weapons", draft.equipment.filter(item => item.kind === "weapon"));
+        const defenseActions = el("div", "character-combat-actions");
+        defenseActions.append(el("h3", "", "Боевые действия"));
+        defenseActions.append(el("p", "campaign-status", "Мастер может создать запрос на бросок. Целевое число парирования, блока и уклонения пока задаётся мастером вручную, поскольку полная автоматизация этих расчётов ещё не реализована."));
+        if (canManage && sessionApi) {
+          for (const [label, targetName] of [["Атака", "attack"], ["Парирование", "skill"], ["Уклонение", "skill"], ["Блок", "skill"]]) {
+            const action = el("button", "button button-secondary", label);
+            action.type = "button";
+            action.addEventListener("click", () => createRoll(targetName, label));
+            defenseActions.append(action);
+          }
+        } else {
+          defenseActions.append(el("p", "campaign-status", "Ожидает запроса мастера из активной игровой сессии."));
+        }
+        quickAccess.append(defenseActions);
         content.append(quickAccess);
       } else if (activeTab === "notes") {
         makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
@@ -827,6 +984,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           character = await characterApi.update(character.id, {
             name: nameValue, concept: conceptValue, data: draft, expectedVersion: character.version
           });
+          try {
+            const derived = calculateSecondaryCharacteristics(character.data.attributes, character.data.secondary_adjustments || {});
+            for (const [key, maximum] of [["hp", derived.hp], ["fp", derived.fp]]) {
+              const label = panel.querySelector(`[data-current-maximum="${key}"]`);
+              if (label) label.textContent = `${key.toUpperCase()} · максимум ${maximum}`;
+            }
+          } catch { /* Invalid drafts are rejected by the character API before this point. */ }
           dirty = false;
           status.textContent = `Сохранено · версия ${character.version}`;
           notice(panel, "Персонаж сохранён.", "success");

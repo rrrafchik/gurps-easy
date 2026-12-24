@@ -96,7 +96,7 @@ const authApi = (() => {
   sessionApi = createSessionApi(http, session);
   return api;
 })();
-const renderCharacterEditor = createCharacterEditorRenderer({ root, getRouter: () => router, session, campaignApi, characterApi, characterStateApi });
+const renderCharacterEditor = createCharacterEditorRenderer({ root, getRouter: () => router, session, campaignApi, characterApi, characterStateApi, sessionApi });
 const renderCharacterList = createCharacterListRenderer({ root, session, campaignApi, characterApi, characterStateApi });
 const renderJoin = createCampaignJoinRenderer({ root, getRouter: () => router, campaignApi });
 const renderHome = createCampaignHomeRenderer({ root, campaignApi });

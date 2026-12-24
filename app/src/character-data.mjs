@@ -8,7 +8,7 @@ export function emptyCharacterData() {
     advantages: [],
     disadvantages: [],
     equipment: [],
-    combat: { quick_access: { skills: [], weapons: [] } },
+    combat: { quick_access: { attributes: [], skills: [], weapons: [] } },
     notes: ""
   };
 }
@@ -62,6 +62,7 @@ export function normalizeCharacterData(data) {
     combat: {
       ...(isPlainObject(source.combat) ? source.combat : {}),
       quick_access: {
+        attributes: Array.isArray(source.combat?.quick_access?.attributes) ? source.combat.quick_access.attributes : [],
         skills: Array.isArray(source.combat?.quick_access?.skills) ? source.combat.quick_access.skills : [],
         weapons: Array.isArray(source.combat?.quick_access?.weapons) ? source.combat.quick_access.weapons : []
       }
@@ -158,9 +159,10 @@ export function validateCharacterData(data) {
   if (!isPlainObject(data.combat) || !isPlainObject(data.combat.quick_access)) {
     throw new TypeError("Боевой лист должен содержать быстрый доступ к записям.");
   }
+  const attributes = new Set(["st", "dx", "iq", "ht"]);
   const skillIds = new Set(data.skills.map(item => item.id));
   const weapons = new Set(data.equipment.filter(item => item.kind === "weapon").map(item => item.id));
-  for (const [section, available] of [["skills", skillIds], ["weapons", weapons]]) {
+  for (const [section, available] of [["attributes", attributes], ["skills", skillIds], ["weapons", weapons]]) {
     const ids = data.combat.quick_access[section];
     if (!Array.isArray(ids)) throw new TypeError(`combat.quick_access.${section} должен быть списком.`);
     const seen = new Set();

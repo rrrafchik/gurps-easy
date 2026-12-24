@@ -21,8 +21,8 @@ function unwrap(root) {
  */
 export function parseNpcJson(input) {
   const text = typeof input === "string" ? input : "";
-  if (!text.trim()) throw new TypeError("Вставьте JSON или выберите файл.");
   if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) throw new TypeError("Файл NPC превышает 32 КБ.");
+  if (!text.trim()) throw new TypeError("Вставьте JSON или выберите файл.");
   let parsed;
   try { parsed = JSON.parse(text); } catch { throw new TypeError("Файл не является корректным JSON."); }
   if (!plainObject(parsed)) throw new TypeError("Корень JSON должен быть объектом.");

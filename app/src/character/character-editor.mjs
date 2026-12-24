@@ -364,6 +364,21 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             accountCard.append(el("h4","","Другие улучшения"),requestCategory,requestCost,requestDescription,requestButton);
           }
           if (canEdit && character.owner_id !== user.id && characterApi.listAdvancementRequests) {
+            const policyPanel=el("section","feature-card");
+            policyPanel.append(el("h4","","Правила развития кампании"));
+            const policies={};
+            for(const [key,label] of [["attributes","Основные характеристики"],["secondary","Вторичные характеристики"],["skills","Навыки"],["advantages","Преимущества"],["disadvantages","Недостатки"],["abilities","Способности"]]){
+              policies[key]=selectField(policyPanel,`policy_${key}`,label,[["self","Самостоятельно"],["approval","С подтверждением GM"],["disabled","Запрещено"]]);
+              policies[key].value=["skills","advantages","disadvantages","abilities"].includes(key)?"approval":"self";
+            }
+            const savePolicies=button("Сохранить правила развития","button button-secondary");
+            savePolicies.addEventListener("click",async()=>{
+              savePolicies.disabled=true;
+              try{await characterApi.setAdvancementPolicy(campaignId,Object.fromEntries(Object.entries(policies).map(([key,input])=>[key,input.value])));notice(policyPanel,"Правила развития сохранены.","success");}
+              catch(error){notice(policyPanel,errorText(error),"error");}
+              finally{savePolicies.disabled=false;}
+            });
+            policyPanel.append(savePolicies);
             const queue = el("section","feature-card");
             queue.append(el("h4","","Заявки на развитие"));
             characterApi.listAdvancementRequests(campaignId).then(requests=>{
@@ -384,7 +399,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 queue.append(row);
               }
             }).catch(error=>queue.append(el("p","notice-error",errorText(error))));
-            accountCard.append(queue);
+            accountCard.append(policyPanel,queue);
           }
 
             for (const [key,label,cost] of [["hp","Повысить максимум HP",2],["fp","Повысить максимум FP",3]]) {

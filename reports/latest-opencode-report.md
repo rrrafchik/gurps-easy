@@ -50,3 +50,13 @@ User approved two fixes: (1) consolidate NPC editor into one short NPC card plus
 6. Test GM CP award, player balance, +HP/+FP purchases, insufficient balance, reload persistence, and campaign policy `approval` blocking direct purchase.
 
 Do not mark GE-024.4 or GE-027 manually accepted until these browser checks are reported.
+
+
+## Corrective UI slice — NPC sheet and character advancement
+
+- Branch: fix/npc-sheet-and-character-advancement.
+- NPC materials now render as file-like icon cards. Opening a card displays a sheet with sections for overview, attributes, skills, advantages, disadvantages, abilities, equipment, secrets and unknown data.
+- GM can edit/save the source stat block in the sheet's JSON section. Arbitrary external formats are preserved and grouped where recognized; semantic conversion into native GURPS fields is not claimed.
+- Secrets are again a separate GM-only NPC field. Append-only migration 0029 extracts legacy secrets from stat_block and keeps secrets outside the player-visible allowlist.
+- The ordinary character editor now has a dedicated Development tab. CP balance, GM awards and owner purchases (+1 max HP for 2 CP, +1 max FP for 3 CP) are placed there. Current HP/FP remain separate.
+- JavaScript syntax/unit tests and database migration/regression CI are pending PR run. No local browser test was performed. Do not mark the slice manually accepted until Owner/GM/Player browser checks pass.

@@ -449,3 +449,16 @@ a.campaign-room-nav-link:focus-visible {
   .character-quick-access-item { align-items: stretch; }
   .character-quick-access-item .button { flex: 1 1 auto; }
 }
+
+.character-point-details { margin: 10px 0 16px; }
+.character-point-details > summary {
+  width: fit-content;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  color: var(--color-accent-strong);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.character-point-details[open] > summary { margin-bottom: 10px; }
+.character-point-details .character-point-account { margin-top: 0; }

@@ -731,3 +731,6 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Существующие unit tests уже покрывают корректность ссылок quick_access (valid, dangling, wrong-kind, duplicate).
 - Проверка локального clone в контейнере невозможна из-за отсутствия сетевого доступа к GitHub. Нужен GitHub Actions CI после открытия PR.
 - Ручная браузерная проверка не выполнялась. Не заявлять функцию принятой до smoke tests Owner/GM/Player и мобильной ширины.
+- PR #2 (`https://github.com/rrrafchik/gurps-easy/pull/2`) squash-merged в `development`; merge commit `cb0ec851dbe6c17a78fc874eca5386d5967cfb03`.
+- GitHub Actions run `51657526303` на PR head `346f9f5567c82e4583ca6a728ca24850952882b6`: JavaScript syntax PASS, unit tests PASS (178 tests, 0 failures), migrations PASS, SQL regression PASS.
+- Изменения подтверждены чтением файлов из `development`. БД не менялась, новая миграция не требуется.

@@ -1,9 +1,10 @@
 import { button, card, el, errorText, field, notice, selectField } from "../core/dom.mjs";
 import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
-import { parseNpcJson, getNpcPublicFields } from "./npc-json.mjs";
+import { parseNpcJson } from "./npc-json.mjs";
+import { createNpcSheet } from "./npc-sheet.mjs";
 
 const SCHEMAS = {
- npc: [["name","Имя"],["description","Краткое описание"],["appearance","Внешность"],["role","Роль"],["faction","Фракция"],["location","Местоположение"],["gm_notes","Заметки GM"],["stat_block","Статы персонажа"]],
+ npc: [["name","Имя"],["description","Краткое описание"],["appearance","Внешность"],["role","Роль"],["faction","Фракция"],["location","Местоположение"],["gm_notes","Заметки GM"],["secrets","Секреты"]],
  location: [["name","Название"],["description","Описание"],["region","Регион"],["gm_notes","Заметки GM"],["secrets","Секреты"]],
  note: [["category","Категория"],["body","Текст заметки"],["gm_notes","Заметки GM"]],
  map: [["description","Описание карты"],["region","Регион"],["gm_notes","Заметки GM"],["storage_path","Путь к файлу (резерв для Storage)"]]
@@ -21,6 +22,22 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
    const list=el("section","feature-card campaign-material-list");
    list.append(el("h2","","Библиотека материалов"));
    panel.append(list);
+   let editor;
+   let activeSheet;
+   const openNpcSheet=(item)=>{
+    activeSheet?.remove();
+    list.hidden=true;
+    activeSheet=createNpcSheet({
+     item,canManage,
+     onClose:()=>{activeSheet?.remove();activeSheet=null;list.hidden=false;},
+     onSave:async payload=>{
+      await campaignApi.saveMaterial(campaignId,{id:item.id,type:"npc",title:item.title,payload});
+      item.payload=payload;
+      await refresh();
+     }
+    });
+    list.after(activeSheet);
+   };
    const refresh=async()=>{
     list.replaceChildren(el("h2","","Библиотека материалов"),el("p","loading-state","Загружаем материалы…"));
     try{
@@ -32,17 +49,15 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
       article.append(el("h3","",item.title),el("span","campaign-status",LABELS[item.type]||item.type));
       const fields=SCHEMAS[item.type]||[];
       if(item.type==="npc"){
-       const publicFields=fields.filter(([key])=>key!=="gm_notes"&&key!=="stat_block");
-       for(const [key,label] of publicFields){
-        const value=item.payload?.[key];if(value===undefined||value===null||value==="")continue;
-        const block=el("div","material-field");block.append(el("strong","",label),el("p","",String(value)));article.append(block);
-       }
-       if(canManage && item.payload?.stat_block){
-        const details=el("details","npc-stat-block");
-        const summary=el("summary","", "📄 Статы персонажа · JSON");
-        const pre=el("pre","npc-json-preview",JSON.stringify(item.payload.stat_block,null,2));
-        details.append(summary,pre);article.append(details);
-       }
+       const open=button("", "npc-material-file");
+       open.type="button";
+       open.setAttribute("aria-label", "Открыть лист NPC: "+item.title);
+       const fileIcon=el("span","npc-material-file-icon","📄");
+       const fileTitle=el("strong","",""+item.title);
+       const fileHint=el("span","campaign-status",item.payload?.description||"Открыть лист NPC");
+       open.append(fileIcon,fileTitle,fileHint);
+       open.addEventListener("click",()=>openNpcSheet(item));
+       article.append(open);
        if(canManage && item.payload?.gm_notes) article.append(el("p","material-field","Заметки GM: "+item.payload.gm_notes));
       }else{
        for(const [key,label] of fields){
@@ -59,7 +74,7 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
        publicToggle.append(visible,el("span","","Материал доступен игрокам"));
        visibility.append(publicToggle);
        const selected=new Set(item.visible_fields||[]);
-       const visibilityFields=item.type==="npc"?fields.filter(([key])=>key!=="gm_notes"&&key!=="stat_block"):fields;
+       const visibilityFields=item.type==="npc"?fields.filter(([key])=>key!=="gm_notes"&&key!=="secrets"):fields;
        for(const [key,label] of visibilityFields){
         if(!(key in (item.payload||{})))continue;
         const wrap=el("label","material-toggle");
@@ -89,7 +104,6 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
      }
     }catch(error){list.replaceChildren(el("h2","","Библиотека материалов"),el("p","notice-error",errorText(error)));}
    };
-   let editor;
    const showEditor=(item=null)=>{
     editor?.remove();
     editor=el("section","feature-card material-editor");
@@ -102,11 +116,13 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
     const renderFields=()=>{
      payloadFields.replaceChildren();inputs.clear();
      if(type.value==="npc"){
-      for(const [key,label] of SCHEMAS.npc.filter(([key])=>key!=="stat_block")){
+      for(const [key,label] of SCHEMAS.npc.filter(([key])=>key!=="secrets")){
        const input=field(payloadFields,key,label,{required:false,value:typeof item?.payload?.[key]==="string"?item.payload[key]:"",rows:key==="description"||key==="gm_notes"?3:1,maxLength:12000});
        inputs.set(key,input);
       }
-      const importHeading=el("h3","","Статы персонажа");
+      const secrets=field(payloadFields,"secrets","Секреты (только для мастера)",{required:false,value:typeof item?.payload?.secrets==="string"?item.payload.secrets:"",rows:3,maxLength:12000});
+      inputs.set("secrets",secrets);
+      const importHeading=el("h3","","Файл статов NPC");
       payloadFields.append(importHeading);
       const fileWrap=el("label","form-field");fileWrap.append(el("span","","Загрузить JSON-файл"));
       const fileInput=el("input","form-input");fileInput.type="file";fileInput.accept=".json,application/json";fileWrap.append(fileInput);payloadFields.append(fileWrap);

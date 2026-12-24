@@ -14,7 +14,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики"], ["skills", "Навыки"],
     ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
-    ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
+    ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"], ["advancement", "Развитие"]
   ];
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
     const creating = !characterId;
@@ -216,8 +216,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       loadState();
     }
 
+    let advancementPanel = null;
     if (!creating && characterApi.getPointAccount) {
       const accountCard = el("section", "feature-card character-point-account");
+      advancementPanel = accountCard;
       accountCard.setAttribute("data-testid", "character-point-account");
       accountCard.append(el("h2", "", "Очки развития персонажа"));
       const accountStatus = el("p", "campaign-status", "Загружаем баланс CP…");
@@ -271,7 +273,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       characterApi.getPointAccount(character.id).then(account => {
         accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP`;
       }).catch(error => { accountStatus.textContent = errorText(error); });
-      panel.insertBefore(accountCard, tabNav);
+
     }
 
     const syncFields = () => {
@@ -321,6 +323,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       content.setAttribute("aria-labelledby", `character-tab-${activeTab}`);
       const heading = CHARACTER_TABS.find(([key]) => key === activeTab)?.[1];
       content.append(el("h2", "character-section-title", heading));
+      if (activeTab === "advancement") {
+        if (advancementPanel) content.append(advancementPanel);
+        else content.append(el("p", "empty-state", "Развитие доступно после создания персонажа."));
+        return;
+      }
       if (canManageVisibility) {
         const visibilityToggle = el("button", "button button-secondary character-visibility-toggle",
           visibleSections[activeTab] ? "Скрыть раздел от игроков" : "Открыть раздел для игроков");

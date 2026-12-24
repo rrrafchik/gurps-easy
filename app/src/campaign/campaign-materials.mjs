@@ -155,7 +155,11 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
        const value=input.value.trim();if(!value)continue;
        if(key==="stat_block_json"){
         const imported=parseNpcJson(value);
-        payload.stat_block=imported.stat_block;
+        payload.stat_block={...imported.stat_block};
+        if(Object.hasOwn(payload.stat_block,"secrets")){
+         if(!payload.secrets) payload.secrets=typeof payload.stat_block.secrets==="string"?payload.stat_block.secrets:JSON.stringify(payload.stat_block.secrets,null,2);
+         delete payload.stat_block.secrets;
+        }
        }else payload[key]=value;
       }
       if(type.value==="npc" && !payload.stat_block && item?.payload?.stat_block) payload.stat_block=item.payload.stat_block;

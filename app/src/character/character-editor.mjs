@@ -300,7 +300,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         if (compactCpValue) compactCpValue.textContent = "CP · ошибка";
       });
       accountDetails = el("details", "character-point-details");
-      const summary = el("summary", "", "Баланс, история и покупки CP");
+      const summary = el("summary", "", "Баланс и покупки CP");
       accountDetails.append(summary, accountCard);
       panel.insertBefore(accountDetails, tabNav);
     }
@@ -580,6 +580,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 const isPinned = draft.combat.quick_access[quickSection].includes(entry.id);
                 const pin = el("button", "button button-secondary", isPinned ? "Убрать из быстрого доступа" : "В быстрый доступ");
                 pin.type = "button";
+                pin.disabled = !isPinned && section === "equipment" && entry.carried === false;
                 pin.addEventListener("click", () => {
                   const ids = draft.combat.quick_access[quickSection];
                   draft.combat.quick_access[quickSection] = isPinned ? ids.filter(id => id !== entry.id) : [...ids, entry.id];

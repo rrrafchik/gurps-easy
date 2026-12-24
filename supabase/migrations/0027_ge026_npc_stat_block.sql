@@ -33,6 +33,8 @@ alter table public.campaign_materials
  );
 
 -- stat_block is deliberately absent from the player-visible allowlist.
+update public.campaign_materials set visible_fields = array(select f from unnest(visible_fields) f where f = any(array['name','description','appearance','role','faction','location','portrait_path']::text[])) where material_type='npc';
+
 alter table public.campaign_materials
  drop constraint campaign_materials_visibility_fields;
 alter table public.campaign_materials

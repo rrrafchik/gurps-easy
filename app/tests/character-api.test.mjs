@@ -134,7 +134,7 @@ test("prepares a recognizable legacy character in memory before explicit update"
   assert.deepEqual(calls[0][2].data.skills, [
     { id: "legacy-skills-1", name: "Фехтование", notes: "" }
   ]);
-  assert.deepEqual(calls[0][2].data.combat.quick_access, { skills: [], weapons: [] });
+  assert.deepEqual(calls[0][2].data.combat.quick_access, { attributes: [], skills: [], weapons: [] });
 });
 
 test("does not send an update for unknown or malformed character schema versions", async () => {

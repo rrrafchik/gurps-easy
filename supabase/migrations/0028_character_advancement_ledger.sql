@@ -62,6 +62,20 @@ begin
   'pending_requests',(select count(*) from public.character_advancement_requests where character_id=p_character_id and status='pending'));
 end $$;
 
+create or replace function public.list_character_advancement_requests(p_campaign_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $
+begin
+ if auth.uid() is null or not app.has_permission(p_campaign_id,'character.manage') then
+  raise exception 'Недостаточно прав' using errcode='42501';
+ end if;
+ return coalesce((select jsonb_agg(jsonb_build_object(
+  'id',r.id,'character_id',r.character_id,'requester_id',r.requester_id,
+  'category',r.category,'cost',r.cost,'description',r.description,
+  'status',r.status,'created_at',r.created_at
+ ) order by r.created_at) from public.character_advancement_requests r
+ where r.campaign_id=p_campaign_id and r.status='pending'),'[]'::jsonb);
+end $;
+
 create or replace function public.award_character_points(
  p_character_id uuid,p_amount integer,p_description text
 ) returns jsonb language plpgsql security definer set search_path='' as $$
@@ -178,12 +192,14 @@ begin
 end $$;
 
 revoke all on function public.get_character_point_account(uuid) from public,anon;
+revoke all on function public.list_character_advancement_requests(uuid) from public,anon;
 revoke all on function public.award_character_points(uuid,integer,text) from public,anon;
 revoke all on function public.request_character_advancement(uuid,text,integer,text) from public,anon;
 revoke all on function public.review_character_advancement(uuid,boolean) from public,anon;
 revoke all on function public.purchase_secondary_adjustment(uuid,text,integer) from public,anon;
 revoke all on function public.set_campaign_advancement_policy(uuid,jsonb) from public,anon;
 grant execute on function public.get_character_point_account(uuid) to authenticated,service_role;
+grant execute on function public.list_character_advancement_requests(uuid) to authenticated,service_role;
 grant execute on function public.award_character_points(uuid,integer,text) to authenticated,service_role;
 grant execute on function public.request_character_advancement(uuid,text,integer,text) to authenticated,service_role;
 grant execute on function public.review_character_advancement(uuid,boolean) to authenticated,service_role;

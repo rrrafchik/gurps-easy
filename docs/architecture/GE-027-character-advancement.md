@@ -50,3 +50,10 @@
 ### 2026-12-24
 - GE-024.4 NPC single JSON stat block is implemented; CI JS test initially exposed whitespace/size validation ordering; fixed by checking byte length before empty input.
 - GE-027 foundation added. Do not mark the complete advancement system accepted until policies UI, request queue, additional trait purchases and missing regression cases are implemented.
+
+
+### CI verification update — 2026-12-24
+
+- JavaScript job PASS; database job PASS (migration apply + complete SQL regression suite), GitHub Actions run 51652431706 on commit 48a4340ab0214d8cb1b4574f0369c48ee1ef77ce.
+- SQL regression verifies GM award, owner balance, +HP CP deduction, insufficient balance, player award denial, stranger balance denial and GM policy blocking self-purchase when secondary policy is approval.
+- Browser/Chrome verification is not performed. GE-027 remains partially implemented: generic request/review workflow is deliberately not exposed to authenticated users until each purchase can be atomically applied to a real structured character trait.

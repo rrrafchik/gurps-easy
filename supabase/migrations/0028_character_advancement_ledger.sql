@@ -175,6 +175,17 @@ begin
  return jsonb_build_object('key',p_key,'levels',v_next,'cost',v_cost,'available',v_balance-v_cost);
 end $func$;
 
+create or replace function public.get_campaign_advancement_policy(p_campaign_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $
+begin
+ if auth.uid() is null or not app.is_member(p_campaign_id) then return null; end if;
+ if not app.has_permission(p_campaign_id,'character.manage') then
+  raise exception 'Недостаточно прав' using errcode='42501';
+ end if;
+ return coalesce((select policies from public.campaign_advancement_settings where campaign_id=p_campaign_id),
+  '{"attributes":"self","secondary":"self","skills":"approval","advantages":"approval","disadvantages":"approval","abilities":"approval"}'::jsonb);
+end $;
+
 create or replace function public.set_campaign_advancement_policy(p_campaign_id uuid,p_policies jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_key text; v_value text;
@@ -197,6 +208,7 @@ revoke all on function public.award_character_points(uuid,integer,text) from pub
 revoke all on function public.request_character_advancement(uuid,text,integer,text) from public,anon;
 revoke all on function public.review_character_advancement(uuid,boolean) from public,anon;
 revoke all on function public.purchase_secondary_adjustment(uuid,text,integer) from public,anon;
+revoke all on function public.get_campaign_advancement_policy(uuid) from public,anon;
 revoke all on function public.set_campaign_advancement_policy(uuid,jsonb) from public,anon;
 grant execute on function public.get_character_point_account(uuid) to authenticated,service_role;
 grant execute on function public.list_character_advancement_requests(uuid) to authenticated,service_role;
@@ -204,6 +216,7 @@ grant execute on function public.award_character_points(uuid,integer,text) to au
 grant execute on function public.request_character_advancement(uuid,text,integer,text) to authenticated,service_role;
 grant execute on function public.review_character_advancement(uuid,boolean) to authenticated,service_role;
 grant execute on function public.purchase_secondary_adjustment(uuid,text,integer) to authenticated,service_role;
+grant execute on function public.get_campaign_advancement_policy(uuid) to authenticated,service_role;
 grant execute on function public.set_campaign_advancement_policy(uuid,jsonb) to authenticated,service_role;
 
 commit;

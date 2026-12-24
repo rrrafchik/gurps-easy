@@ -216,6 +216,64 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       loadState();
     }
 
+    if (!creating && characterApi.getPointAccount) {
+      const accountCard = el("section", "feature-card character-point-account");
+      accountCard.setAttribute("data-testid", "character-point-account");
+      accountCard.append(el("h2", "", "Очки развития персонажа"));
+      const accountStatus = el("p", "campaign-status", "Загружаем баланс CP…");
+      accountCard.append(accountStatus);
+      const refreshAccount = async (message = "") => {
+        const account = await characterApi.getPointAccount(character.id);
+        accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP${message ? " · " + message : ""}`;
+        return account;
+      };
+      if (canEdit && character.owner_id !== user.id) {
+        const awardAmount = field(accountCard, "awardAmount", "Начислить очки персонажа (CP)", { type: "number", value: "1" });
+        awardAmount.min = "1"; awardAmount.max = "1000"; awardAmount.step = "1";
+        const awardReason = field(accountCard, "awardReason", "Причина начисления", { value: "Награда за сессию", maxLength: 500 });
+        const awardButton = button("Начислить CP", "button button-secondary");
+        awardButton.addEventListener("click", async () => {
+          const amount = Number(awardAmount.value);
+          if (!Number.isInteger(amount) || amount < 1 || amount > 1000 || !awardReason.value.trim()) {
+            accountStatus.textContent = "Укажите целое количество CP от 1 до 1000 и причину.";
+            return;
+          }
+          awardButton.disabled = true;
+          try {
+            await characterApi.awardPoints(character.id, amount, awardReason.value);
+            await refreshAccount("Очки начислены.");
+          } catch (error) { accountStatus.textContent = errorText(error); }
+          finally { awardButton.disabled = false; }
+        });
+        accountCard.append(awardButton);
+      }
+      if (character.owner_id === user.id) {
+        accountCard.append(el("p", "lead", "Здесь покупаются дополнительные максимальные HP и FP. Текущее состояние HP/FP выше изменяется отдельно и не затрагивается."));
+        for (const [key, label, cost] of [["hp", "Купить +1 к максимуму HP", 2], ["fp", "Купить +1 к максимуму FP", 3]]) {
+          const purchase = button(`${label} · ${cost} CP`, "button button-secondary");
+          purchase.addEventListener("click", async () => {
+            purchase.disabled = true;
+            try {
+              const result = await characterApi.purchaseSecondaryAdjustment(character.id, key, 1);
+              const latest = await characterApi.get(character.id);
+              character = latest;
+              Object.assign(draft.secondary_adjustments, latest.data.secondary_adjustments || {});
+              await refreshAccount(`Куплено +1 ${key.toUpperCase()} за ${result.cost} CP.`);
+              renderTab();
+            } catch (error) {
+              accountStatus.textContent = errorText(error);
+              purchase.disabled = false;
+            }
+          });
+          accountCard.append(purchase);
+        }
+      }
+      characterApi.getPointAccount(character.id).then(account => {
+        accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP`;
+      }).catch(error => { accountStatus.textContent = errorText(error); });
+      panel.insertBefore(accountCard, tabNav);
+    }
+
     const syncFields = () => {
       const name = content.querySelector('[name="characterName"]');
       const concept = content.querySelector('[name="characterConcept"]');
@@ -318,76 +376,6 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           input.dataset.valueType = "number";
           input.readOnly = true;
           adjustmentInputs[key] = input;
-        }
-        if (!creating && characterApi.getPointAccount) {
-          const accountCard = el("section", "feature-card character-point-account");
-          accountCard.append(el("h3", "", "Очки персонажа"));
-          const accountStatus = el("p", "campaign-status", "Загружаем баланс…");
-          accountCard.append(accountStatus);
-          if (canEdit && character.owner_id !== user.id) {
-            const awardAmount = field(accountCard,"awardAmount","Начислить CP",{type:"number",value:"1"});
-            awardAmount.min="1";awardAmount.max="1000";awardAmount.step="1";
-            const awardReason = field(accountCard,"awardReason","Причина начисления",{required:false,maxLength:500,value:"Награда за сессию"});
-            const awardButton = button("Начислить очки","button button-secondary");
-            awardButton.addEventListener("click",async()=>{
-              const amount=Number(awardAmount.value);
-              if(!Number.isInteger(amount)||amount<1||amount>1000||!awardReason.value.trim()){accountStatus.textContent="Укажите целое количество от 1 до 1000 и причину.";return;}
-              awardButton.disabled=true;
-              try{
-                await characterApi.awardPoints(character.id,amount,awardReason.value);
-                const account=await characterApi.getPointAccount(character.id);
-                accountStatus.textContent=`Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Свободно: ${account.available} CP`;
-              }catch(error){accountStatus.textContent=errorText(error);}
-              finally{awardButton.disabled=false;}
-            });
-            accountCard.append(awardButton);
-          }
-          if (canEdit && character.owner_id !== user.id && characterApi.listAdvancementRequests) {
-            const policyPanel=el("section","feature-card");
-            policyPanel.append(el("h4","","Правила развития кампании"));
-            const policies={};
-            for(const [key,label] of [["attributes","Основные характеристики"],["secondary","Вторичные характеристики"],["skills","Навыки"],["advantages","Преимущества"],["disadvantages","Недостатки"],["abilities","Способности"]]){
-              policies[key]=selectField(policyPanel,`policy_${key}`,label,[["self","Самостоятельно"],["approval","С подтверждением GM"],["disabled","Запрещено"]]);
-              policies[key].value=["skills","advantages","disadvantages","abilities"].includes(key)?"approval":"self";
-            }
-            characterApi.getAdvancementPolicy(campaignId).then(saved=>{
-              for(const [key,input] of Object.entries(policies)) if(saved?.[key]) input.value=saved[key];
-            }).catch(error=>notice(policyPanel,errorText(error),"error"));
-            const savePolicies=button("Сохранить правила развития","button button-secondary");
-            savePolicies.addEventListener("click",async()=>{
-              savePolicies.disabled=true;
-              try{await characterApi.setAdvancementPolicy(campaignId,Object.fromEntries(Object.entries(policies).map(([key,input])=>[key,input.value])));notice(policyPanel,"Правила развития сохранены.","success");}
-              catch(error){notice(policyPanel,errorText(error),"error");}
-              finally{savePolicies.disabled=false;}
-            });
-            policyPanel.append(savePolicies);
-            accountCard.append(policyPanel);
-          }
-
-          if (character.owner_id === user.id) {
-            for (const [key,label,cost] of [["hp","Повысить максимум HP",2],["fp","Повысить максимум FP",3]]) {
-              const purchase = button(`${label} · ${cost} CP`, "button button-secondary");
-              purchase.addEventListener("click", async () => {
-                purchase.disabled = true;
-                try {
-                  const result = await characterApi.purchaseSecondaryAdjustment(character.id,key,1);
-                  accountStatus.textContent = `Покупка выполнена. Потрачено ${result.cost} CP, осталось ${result.available} CP.`;
-                  const latest = await characterApi.get(character.id);
-                  character = latest;
-                  Object.assign(draft.secondary_adjustments, latest.data.secondary_adjustments || {});
-                  renderTab();
-                } catch (error) {
-                  accountStatus.textContent = errorText(error);
-                  purchase.disabled = false;
-                }
-              });
-              accountCard.append(purchase);
-            }
-          }
-          characterApi.getPointAccount(character.id).then(account => {
-            accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Свободно: ${account.available} CP`;
-          }).catch(error => { accountStatus.textContent = errorText(error); });
-          content.append(accountCard);
         }
         const derivedCard = el("section", "feature-card");
         derivedCard.append(el("h3", "", "Вторичные характеристики"));

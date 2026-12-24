@@ -405,6 +405,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             accountCard.append(policyPanel,queue);
           }
 
+          if (character.owner_id === user.id) {
             for (const [key,label,cost] of [["hp","Повысить максимум HP",2],["fp","Повысить максимум FP",3]]) {
               const purchase = button(`${label} · ${cost} CP`, "button button-secondary");
               purchase.addEventListener("click", async () => {

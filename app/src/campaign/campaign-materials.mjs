@@ -120,7 +120,7 @@ export function createCampaignMaterialsRenderer({ root, campaignApi }) {
        const input=field(payloadFields,key,label,{required:false,value:typeof item?.payload?.[key]==="string"?item.payload[key]:"",rows:key==="description"||key==="gm_notes"?3:1,maxLength:12000});
        inputs.set(key,input);
       }
-      const secrets=field(payloadFields,"secrets","Секреты (только для мастера)",{required:false,value:typeof item?.payload?.secrets==="string"?item.payload.secrets:"",rows:3,maxLength:12000});
+      const secrets=field(payloadFields,"secrets","Секреты (только для мастера)",{required:false,value:typeof item?.payload?.secrets==="string"?item.payload.secrets:item?.payload?.secrets?JSON.stringify(item.payload.secrets,null,2):"",rows:3,maxLength:12000});
       inputs.set("secrets",secrets);
       const importHeading=el("h3","","Файл статов NPC");
       payloadFields.append(importHeading);

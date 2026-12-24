@@ -133,7 +133,7 @@ end $$;
 
 create or replace function public.purchase_secondary_adjustment(
  p_character_id uuid,p_key text,p_levels integer
-) returns jsonb language plpgsql security definer set search_path='' as $
+) returns jsonb language plpgsql security definer set search_path='' as $func$
 declare v_character public.characters%rowtype; v_cost integer; v_current integer; v_next integer; v_balance integer; v_state public.character_states%rowtype;
 begin
  if auth.uid() is null or p_key not in ('hp','fp') or p_levels not between 1 and 20 then

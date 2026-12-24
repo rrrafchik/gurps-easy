@@ -131,6 +131,36 @@ begin
  return jsonb_build_object('id',v_request.id,'status',v_request.status,'reviewed_at',v_request.reviewed_at);
 end $$;
 
+create or replace function public.purchase_secondary_adjustment(
+ p_character_id uuid,p_key text,p_levels integer
+) returns jsonb language plpgsql security definer set search_path='' as $
+declare v_character public.characters%rowtype; v_cost integer; v_current integer; v_next integer; v_balance integer; v_state public.character_states%rowtype;
+begin
+ if auth.uid() is null or p_key not in ('hp','fp') or p_levels not between 1 and 20 then
+  raise exception 'Некорректное улучшение вторичной характеристики' using errcode='22023';
+ end if;
+ select * into v_character from public.characters where id=p_character_id and archived_at is null for update;
+ if not found or v_character.owner_id<>auth.uid() then raise exception 'Только владелец персонажа может покупать улучшения' using errcode='42501'; end if;
+ v_cost:=p_levels*case when p_key='hp' then 2 else 3 end;
+ select coalesce(sum(delta),0) into v_balance from public.character_point_ledger where character_id=p_character_id;
+ if v_balance<v_cost then raise exception 'Недостаточно свободных очков персонажа' using errcode='22023'; end if;
+ v_current:=coalesce((v_character.data#>>array['secondary_adjustments',p_key])::integer,0);
+ v_next:=v_current+p_levels;
+ update public.characters set data=jsonb_set(
+  case when jsonb_typeof(data->'secondary_adjustments')='object' then data else jsonb_set(data,'{secondary_adjustments}','{}'::jsonb,true) end,
+  array['secondary_adjustments',p_key],to_jsonb(v_next),true),version=version+1,updated_at=now()
+ where id=p_character_id;
+ update public.character_states set
+  current_hp=case when p_key='hp' then least(current_hp,(v_character.data#>>'{attributes,st}')::integer+v_next) else current_hp end,
+  current_fp=case when p_key='fp' then least(current_fp,(v_character.data#>>'{attributes,ht}')::integer+v_next) else current_fp end,
+  version=version+1,updated_at=now()
+ where character_id=p_character_id;
+ insert into public.character_point_ledger(campaign_id,character_id,actor_id,entry_type,category,delta,description)
+ values(v_character.campaign_id,p_character_id,auth.uid(),'spend','secondary',-v_cost,
+  case when p_key='hp' then 'Повышение максимума HP на ' else 'Повышение максимума FP на ' end||p_levels);
+ return jsonb_build_object('key',p_key,'levels',v_next,'cost',v_cost,'available',v_balance-v_cost);
+end $;
+
 create or replace function public.set_campaign_advancement_policy(p_campaign_id uuid,p_policies jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_key text; v_value text;
@@ -151,11 +181,13 @@ revoke all on function public.get_character_point_account(uuid) from public,anon
 revoke all on function public.award_character_points(uuid,integer,text) from public,anon;
 revoke all on function public.request_character_advancement(uuid,text,integer,text) from public,anon;
 revoke all on function public.review_character_advancement(uuid,boolean) from public,anon;
+revoke all on function public.purchase_secondary_adjustment(uuid,text,integer) from public,anon;
 revoke all on function public.set_campaign_advancement_policy(uuid,jsonb) from public,anon;
 grant execute on function public.get_character_point_account(uuid) to authenticated,service_role;
 grant execute on function public.award_character_points(uuid,integer,text) to authenticated,service_role;
 grant execute on function public.request_character_advancement(uuid,text,integer,text) to authenticated,service_role;
 grant execute on function public.review_character_advancement(uuid,boolean) to authenticated,service_role;
+grant execute on function public.purchase_secondary_adjustment(uuid,text,integer) to authenticated,service_role;
 grant execute on function public.set_campaign_advancement_policy(uuid,jsonb) to authenticated,service_role;
 
 commit;

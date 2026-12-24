@@ -462,3 +462,5 @@ a.campaign-room-nav-link:focus-visible {
 }
 .character-point-details[open] > summary { margin-bottom: 10px; }
 .character-point-details .character-point-account { margin-top: 0; }
+
+.character-attribute-pin { margin: 0 0 12px; }

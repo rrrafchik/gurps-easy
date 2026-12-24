@@ -211,10 +211,7 @@ revoke all on function public.purchase_secondary_adjustment(uuid,text,integer) f
 revoke all on function public.get_campaign_advancement_policy(uuid) from public,anon;
 revoke all on function public.set_campaign_advancement_policy(uuid,jsonb) from public,anon;
 grant execute on function public.get_character_point_account(uuid) to authenticated,service_role;
-grant execute on function public.list_character_advancement_requests(uuid) to authenticated,service_role;
 grant execute on function public.award_character_points(uuid,integer,text) to authenticated,service_role;
-grant execute on function public.request_character_advancement(uuid,text,integer,text) to authenticated,service_role;
-grant execute on function public.review_character_advancement(uuid,boolean) to authenticated,service_role;
 grant execute on function public.purchase_secondary_adjustment(uuid,text,integer) to authenticated,service_role;
 grant execute on function public.get_campaign_advancement_policy(uuid) to authenticated,service_role;
 grant execute on function public.set_campaign_advancement_policy(uuid,jsonb) to authenticated,service_role;

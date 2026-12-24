@@ -324,6 +324,24 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           accountCard.append(el("h3", "", "Очки персонажа"));
           const accountStatus = el("p", "campaign-status", "Загружаем баланс…");
           accountCard.append(accountStatus);
+          if (canEdit && campaignApi.hasPermission && await campaignApi.hasPermission(campaignId,"character.manage")) {
+            const awardAmount = field(accountCard,"awardAmount","Начислить CP",{type:"number",value:"1"});
+            awardAmount.min="1";awardAmount.max="1000";awardAmount.step="1";
+            const awardReason = field(accountCard,"awardReason","Причина начисления",{required:false,maxLength:500,value:"Награда за сессию"});
+            const awardButton = button("Начислить очки","button button-secondary");
+            awardButton.addEventListener("click",async()=>{
+              const amount=Number(awardAmount.value);
+              if(!Number.isInteger(amount)||amount<1||amount>1000||!awardReason.value.trim()){accountStatus.textContent="Укажите целое количество от 1 до 1000 и причину.";return;}
+              awardButton.disabled=true;
+              try{
+                await characterApi.awardPoints(character.id,amount,awardReason.value);
+                const account=await characterApi.getPointAccount(character.id);
+                accountStatus.textContent=`Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Свободно: ${account.available} CP`;
+              }catch(error){accountStatus.textContent=errorText(error);}
+              finally{awardButton.disabled=false;}
+            });
+            accountCard.append(awardButton);
+          }
           if (character.owner_id === user.id) {
             for (const [key,label,cost] of [["hp","Повысить максимум HP",2],["fp","Повысить максимум FP",3]]) {
               const purchase = button(`${label} · ${cost} CP`, "button button-secondary");

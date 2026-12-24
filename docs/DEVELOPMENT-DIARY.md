@@ -105,6 +105,7 @@
 | GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Базовая библиотека NPC/location/note + map metadata реализована; JS и DB CI PASS (run 51127928079) | Storage upload и map markers — отдельный scope после проверки self-hosted Storage |
 | GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Согласованный безопасный объём реализован; migration 0026, weapon/armor typed metadata, JS/DB CI PASS (51142857805) | Ручная приёмка вместе с GE-021–024; автоматические слоты/правила — отдельный будущий scope после источниковой проверки |
 | GE-026 | [GE-026-operational-readiness.md](architecture/GE-026-operational-readiness.md) | Документационный baseline подготовлен: актуальные Node.js/Supabase команды, секреты, миграции, deployment и backup/restore критерии | Отдельный staging deployment и backup/restore drill; production readiness не подтверждена |
+| GE-027 | [GE-027-character-advancement.md](architecture/GE-027-character-advancement.md) | Частично реализованы CP ledger, GM awards и покупки +HP/+FP; UI campaign policies и полный каталог улучшений не готовы | Довести заявки/настройки GM, GURPS purchase catalogs и SQL concurrency/security regressions |
 
 Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными. GE-024 базовый срез завершён с CI; GE-025 проаудирован, но не реализуется до устранения противоречий в требованиях.
 
@@ -656,3 +657,21 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Добавлена append-only миграция 0027: старые поля NPC объединяются в stat_block; server allowlist исключает stat_block из публикации игрокам.
 - Добавлены unit tests для импорта, ошибок формата, сохранения старых данных и публичной проекции.
 - Не объявлять ручную Chrome-приёмку завершённой до проверки Owner/GM/Player после pull миграции 0027.
+
+## 23. GE-024.4 и GE-027 — NPC import и развитие персонажа (2026-12-24)
+
+### GE-024.4 — единая карточка NPC
+- NPC editor заменён на одну карточку с краткой информацией и одним блоком «Статы персонажа».
+- Поддержан импорт файла JSON и вставка текста. Парсер ограничивает размер 32 КБ, проверяет JSON/object root, распознаёт экспорт GURPS Easy и типовые внешние wrappers; неизвестные поля сохраняет в GM-only stat_block.
+- GM получает сворачиваемый JSON block. Player projection исключает stat_block и gm_notes.
+- Migration 0027 объединяет прежние поля stats/skills/advantages/disadvantages/abilities/equipment/secrets в stat_block и ограничивает visibility allowlist.
+- Исправлена проверка размера пустого/пробельного ввода: byte limit проверяется до empty-input validation.
+- Ручная приёмка после локального применения 0027 и role tests ещё не выполнена.
+
+### GE-027 — CP и повышение максимальных HP/FP
+- По согласованному варианту В: GM начисляет CP; игрок тратит свободные CP; политика кампании задаёт self/approval/disabled.
+- Migration 0028 добавляет ledger, requests, campaign policies и защищённые RPC. API подключает чтение баланса, award, request/review, policy update и atomic HP/FP purchase.
+- Карточка хранит secondary_adjustments; купленные HP/FP участвуют в расчёте максимума и point cost. Текущие HP/FP остаются в character_states.
+- UI показывает earned/spent/available, GM начисляет CP, владелец покупает +1 HP/+1 FP (2/3 CP).
+- Автотесты JS прошли на commit 2d7c660; SQL CI выявил, что новый бизнес-RPC отсутствует в security allowlist 04_security_hardening.sql; allowlist обновлён commit 519fde8, ожидается новый CI.
+- Ограничение: интерфейс campaign policies и очередь подтверждения заявок GM не закончены; автоматические покупки навыков/преимуществ/недостатков не включены до каталога и проверки конкретных GURPS costs/prerequisites. GE-027 не закрывать.

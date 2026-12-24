@@ -31,6 +31,17 @@ select tests.assert_raises(
  format('select public.purchase_secondary_adjustment(%L,%L,%s)', :'character_id','fp',10),
  '22023','покупка не может уйти в отрицательный баланс');
 reset role;
+select set_config('request.jwt.claims', :'gm', true);
+set local role authenticated;
+select public.set_campaign_advancement_policy(:'campaign_id','{"secondary":"approval"}'::jsonb);
+reset role;
+select set_config('request.jwt.claims', :'owner', true);
+set local role authenticated;
+select tests.assert_raises(
+ format('select public.purchase_secondary_adjustment(%L,%L,%s)', :'character_id','fp',1),
+ '42501','политика кампании блокирует самостоятельную покупку вторичных характеристик'
+);
+reset role;
 select set_config('request.jwt.claims', :'player', true);
 set local role authenticated;
 select tests.assert_raises(

@@ -275,6 +275,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               const latest = await characterApi.get(character.id);
               character = latest;
               Object.assign(draft.secondary_adjustments, latest.data.secondary_adjustments || {});
+              try {
+                const derived = calculateSecondaryCharacteristics(latest.data.attributes, latest.data.secondary_adjustments || {});
+                for (const [stat, maximum] of [["hp", derived.hp], ["fp", derived.fp]]) {
+                  const labelNode = panel.querySelector(`[data-current-maximum="${stat}"]`);
+                  if (labelNode) labelNode.textContent = `${stat.toUpperCase()} · максимум ${maximum}`;
+                }
+              } catch { /* The saved character remains the source of truth. */ }
               await refreshAccount(`Куплено +1 ${key.toUpperCase()} за ${result.cost} CP.`);
               renderTab();
             } catch (error) {
@@ -421,7 +428,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             return;
           }
           try {
-            const adjustments = Object.fromEntries(Object.entries(draft.secondary_adjustments || {}).map(([key, value]) => [key, Number(value)]));
+            const adjustments = Object.fromEntries(Object.entries(adjustmentInputs).map(([key, input]) => [key, Number(input.value)]));
             const derived = calculateSecondaryCharacteristics(values, adjustments);
             derivedGrid.replaceChildren();
             for (const [label, value, unit] of [

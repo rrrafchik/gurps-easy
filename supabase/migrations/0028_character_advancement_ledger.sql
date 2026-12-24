@@ -159,7 +159,7 @@ begin
  values(v_character.campaign_id,p_character_id,auth.uid(),'spend','secondary',-v_cost,
   case when p_key='hp' then 'Повышение максимума HP на ' else 'Повышение максимума FP на ' end||p_levels);
  return jsonb_build_object('key',p_key,'levels',v_next,'cost',v_cost,'available',v_balance-v_cost);
-end $;
+end $func$;
 
 create or replace function public.set_campaign_advancement_policy(p_campaign_id uuid,p_policies jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$

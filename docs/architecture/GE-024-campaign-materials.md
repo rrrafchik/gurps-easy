@@ -87,3 +87,12 @@ Typed tables vs JSONB; какие поля можно раскрывать ти�
 
 - Migration 0027 and NPC JSON parser passed the full GitHub Actions run 51652326115 on commit c803376052a142cee51651eaa5d9993d92bf0d95: JavaScript and database jobs PASS. Subsequent GE-027 changes are validated in run 51652431706.
 - Manual Chrome role checks for NPC public/private projection are still pending after the user pulls migrations 0027–0028.
+
+
+## GE-024.5 — открываемый лист NPC (2026-12-24)
+
+- В списке материалов NPC представлен как файловая карточка с иконкой; открытие показывает отдельный лист с разделами GURPS-данных, а не исходный JSON.
+- Для внешних JSON используется безопасное универсальное отображение: распознанные группы выводятся в соответствующих разделах, неизвестные поля доступны в «Прочих данных».
+- Редактирование импортированного stat block пока выполняется через отдельный JSON-раздел листа. Семантическое преобразование произвольных сторонних схем в нативную GURPS Easy модель не заявляется.
+- Секреты хранятся отдельным GM-only полем. Migration 0029 переносит прежние secrets из stat_block и не включает их в player-visible allowlist.
+- Полноценная field-by-field редактура внешних схем, portrait upload, а также ручная ролевая приёмка остаются отдельными задачами.

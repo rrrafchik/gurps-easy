@@ -85,3 +85,11 @@
 - Существующие character-data tests уже покрывают сохранение и валидацию ссылок combat.quick_access, включая отсутствующие и дублирующиеся ID.
 - Требуются CI JS/database для этой ветки, а также ручной браузерный smoke: owner, GM, player, скрытая вкладка характеристик, CP award/purchase, reload persistence, mobile layout и активная/неактивная сессия для боевых запросов.
 - GE-027 остаётся частично реализованным; этот UI-срез не закрывает полный advancement catalog и боевую автоматику.
+
+
+### Merge and CI verification — 2026-12-24
+
+- PR #2 merged into `development`; merge commit: `cb0ec851dbe6c17a78fc874eca5386d5967cfb03`.
+- GitHub Actions run `51657526303` on PR head `346f9f5567c82e4583ca6a728ca24850952882b6`: JavaScript syntax PASS, 178 unit tests PASS, all migrations PASS, SQL regression PASS.
+- No database migration was introduced by GE-027.2.
+- Browser acceptance remains pending; do not mark GE-027 complete.

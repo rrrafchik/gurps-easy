@@ -81,3 +81,9 @@ Typed tables vs JSONB; какие поля можно раскрывать ти�
 - Внешний JSON не может быть семантически преобразован в универсальную GURPS-модель без известного формата. Сейчас неизвестные поля сохраняются без потери в stat_block; распознанные атрибуты извлекаются для preview.
 - Полный визуальный редактор GURPS-статов внутри карточки и маппинг конкретных сторонних генераторов — отдельные улучшения.
 - Старые записи консолидируются миграцией 0027; миграция append-only и не переписывает уже применённые файлы.
+
+
+### GE-024.4 verification update — 2026-12-24
+
+- Migration 0027 and NPC JSON parser passed the full GitHub Actions run 51652326115 on commit c803376052a142cee51651eaa5d9993d92bf0d95: JavaScript and database jobs PASS. Subsequent GE-027 changes are validated in run 51652431706.
+- Manual Chrome role checks for NPC public/private projection are still pending after the user pulls migrations 0027–0028.

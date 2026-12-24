@@ -29,6 +29,9 @@ select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{sec
 select tests.assert_raises(
  format('select public.purchase_secondary_adjustment(%L,%L,%s)', :'character_id','fp',10),
  '22023','покупка не может уйти в отрицательный баланс');
+reset role;
+select set_config('request.jwt.claims', :'player', true);
+set local role authenticated;
 select tests.assert_raises(
  format('select public.award_character_points(%L,%s,%L)', :'character_id',1,'Самоначисление'),
  '42501','игрок не может сам начислять себе CP'

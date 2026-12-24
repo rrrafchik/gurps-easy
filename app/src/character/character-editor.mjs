@@ -86,6 +86,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     panel.append(tabNav, content, footer);
 
     let compactCpValue = null;
+    let accountDetails = null;
     if (!creating) {
       const statePanel = el("section", "feature-card character-current-state character-vitals-strip");
       statePanel.setAttribute("data-testid", "character-current-state");
@@ -94,7 +95,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       compactCpValue = el("button", "character-vitals-cp", "CP · …");
       compactCpValue.type = "button";
       compactCpValue.setAttribute("aria-label", "Открыть характеристики и баланс очков персонажа");
-      compactCpValue.addEventListener("click", () => { activeTab = "attributes"; renderTab(); });
+      compactCpValue.addEventListener("click", () => {
+        if (accountDetails) {
+          accountDetails.open = true;
+          accountDetails.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+        } else {
+          activeTab = "attributes";
+          renderTab();
+        }
+      });
       const canEditState = canEditCharacterState(character, user);
       const controls = {};
       for (const [key, label] of [["hp", "HP"], ["fp", "FP"]]) {
@@ -223,10 +232,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       loadState();
     }
 
-    let advancementPanel = null;
     if (!creating && characterApi.getPointAccount) {
       const accountCard = el("section", "feature-card character-point-account");
-      advancementPanel = accountCard;
       accountCard.setAttribute("data-testid", "character-point-account");
       accountCard.append(el("h2", "", "Очки развития персонажа"));
       const accountStatus = el("p", "campaign-status", "Загружаем баланс CP…");
@@ -285,7 +292,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         accountStatus.textContent = errorText(error);
         if (compactCpValue) compactCpValue.textContent = "CP · ошибка";
       });
-
+      accountDetails = el("details", "character-point-details");
+      const summary = el("summary", "", "Баланс, история и покупки CP");
+      accountDetails.append(summary, accountCard);
+      panel.insertBefore(accountDetails, tabNav);
     }
 
     const syncFields = () => {
@@ -433,8 +443,6 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         Object.values(attributeInputs).forEach(input => input.addEventListener("input", refreshDerived));
         Object.values(adjustmentInputs).forEach(input => input.addEventListener("input", refreshDerived));
         refreshDerived();
-        if (advancementPanel) content.append(advancementPanel);
-        else if (!creating) content.append(el("p", "empty-state", "Баланс CP пока недоступен."));
       } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
         const config = {
           skills: { title: "Навыки", singular: "навык", description: "Записывайте название и произвольные заметки. Уровни и стоимость появятся после внедрения проверенных правил." },

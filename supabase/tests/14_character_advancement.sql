@@ -37,9 +37,9 @@ reset role;
 
 select set_config('request.jwt.claims', :'stranger', true);
 set local role authenticated;
-select tests.assert_raises(
- format('select public.get_character_point_account(%L)', :'character_id'),
- '42501','посторонний не читает баланс персонажа'
+select tests.assert(
+ public.get_character_point_account(:'character_id') is null,
+ 'посторонний не получает баланс персонажа'
 );
 reset role;
 rollback;

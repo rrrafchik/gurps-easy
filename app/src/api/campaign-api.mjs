@@ -89,7 +89,7 @@ export function createCampaignApi(http, session) {
       if (!cleanTitle || cleanTitle.length > 160) throw new TypeError("Название должно содержать от 1 до 160 символов.");
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new TypeError("Содержимое материала должно быть объектом.");
       const allowed = {
-        npc: ["name","description","appearance","role","faction","location","gm_notes","stats","skills","advantages","disadvantages","abilities","equipment","secrets","portrait_path"],
+        npc: ["name","description","appearance","role","faction","location","gm_notes","stat_block","portrait_path"],
         location: ["name","description","region","gm_notes","secrets"],
         note: ["body","category","gm_notes"],
         map: ["description","region","gm_notes","storage_path"]

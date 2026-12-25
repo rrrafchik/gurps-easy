@@ -308,6 +308,7 @@ $$;
 
 -- The previous direct HP/FP purchase path is intentionally closed. All six
 -- secondary characteristics now use the same GM approval workflow.
+revoke all on function public.guard_owner_secondary_adjustments() from public,anon,authenticated;
 revoke all on function public.purchase_secondary_adjustment(uuid,text,integer) from public,anon,authenticated;
 revoke all on function public.request_secondary_character_advancement(uuid,text) from public,anon;
 revoke all on function public.list_campaign_secondary_advancement_requests(uuid) from public,anon;

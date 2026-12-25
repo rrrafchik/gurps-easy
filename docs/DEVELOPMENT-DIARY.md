@@ -745,5 +745,5 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - В листе персонажа отображаются итоговые вторичные характеристики, запросы на повышение и история решений. Ручные корректировки GM хранятся отдельно в `secondary_manual_adjustments`, оплаченные повышения — в `secondary_adjustments`; итоговые показатели суммируют оба слоя. Ручные правки не списывают CP.
 - В комнате кампании добавлена очередь заявок для GM с одобрением/отклонением и обновлением списка. Очередь контекстная для кампании; фоновые push/realtime уведомления и автообновление пока не реализованы.
 - Прямой authenticated доступ к старому RPC мгновенной покупки HP/FP отозван, чтобы не обходить подтверждение мастера.
-- Добавлены SQL regression tests и обновлены JS API tests. На момент записи CI ещё не подтверждён; браузерная проверка Owner/GM/Player/mobile не выполнялась.
-- Ветка: `feat/ge-027-3-secondary-advancement-requests`. Следующий шаг — CI, исправление выявленных проблем, затем ручная проверка локального Supabase без `db reset`.
+- Добавлены SQL regression tests и обновлены JS API/data tests. GitHub Actions run `51829292764` прошёл: JavaScript — 179/179 тестов, database migrations и SQL regression — PASS. Браузерная проверка Owner/GM/Player/mobile ещё не выполнялась.
+- Ветка: `feat/ge-027-3-secondary-advancement-requests`, PR #3. Следующий шаг после merge — ручная проверка локального Supabase и браузерный smoke test Owner/GM/Player/mobile без `db reset`.

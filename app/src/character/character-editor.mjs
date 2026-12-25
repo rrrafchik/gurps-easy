@@ -11,12 +11,17 @@ export function getCharacterEditorReturnPath(campaignId) {
 }
 
 export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi }) {
+  let advancementHistoryPoll = null;
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики и статы"], ["skills", "Навыки"],
     ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
     ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
   ];
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
+    if (advancementHistoryPoll !== null) {
+      globalThis.clearInterval(advancementHistoryPoll);
+      advancementHistoryPoll = null;
+    }
     const creating = !characterId;
     const panel = card(creating ? "Новый персонаж" : "Лист персонажа", "Вкладочный редактор персонажа GURPS 4e.");
     const backLink = link(getCharacterEditorReturnPath(campaignId), "← Назад к персонажам");
@@ -303,6 +308,20 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       const summary = el("summary", "", "Баланс и заявки на развитие");
       accountDetails.append(summary, accountCard);
       panel.insertBefore(accountDetails, tabNav);
+      if (character.owner_id === user.id) {
+        advancementHistoryPoll = globalThis.setInterval(() => {
+          const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
+          if (currentPath !== `/characters/${encodeURIComponent(character.id)}`) {
+            globalThis.clearInterval(advancementHistoryPoll);
+            advancementHistoryPoll = null;
+            return;
+          }
+          if (globalThis.document?.visibilityState !== "hidden") {
+            refreshAdvancementRequests();
+            refreshAccount().catch(() => {});
+          }
+        }, 30000);
+      }
     }
 
     const syncFields = () => {

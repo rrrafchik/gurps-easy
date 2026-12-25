@@ -110,7 +110,7 @@
 
 ### Серверные объекты
 
-- Append-only migration: `0030_secondary_advancement_requests.sql`.
+- Append-only migration: `0030_secondary_advancement_requests.sql`. Дополнительная migration `0031_character_state_adjusted_maxima.sql` синхронизирует максимумы HP/FP в GM-обзоре группы с оплаченными и ручными корректировками.
 - Структурированный snapshot в `character_advancement_requests`: stat key, прежняя/запрошенная корректировка и прежнее/запрошенное итоговое значение.
 - RPC: `request_secondary_character_advancement`, `list_campaign_secondary_advancement_requests`, `list_character_secondary_advancement_requests`, `review_secondary_character_advancement`.
 - Уникальный partial index не допускает дублирующие pending заявки на одну характеристику.
@@ -131,4 +131,12 @@
 
 - Добавлены SQL regression cases для pending без списания, duplicate request, запрета прямого owner PATCH обоих полей корректировок, GM inbox, approval, списания по цене, применения повышения, шага Basic Speed, stale request после ручной корректировки, rejection без списания, исчерпания CP между двумя одобрениями и отказа постороннему.
 - JS API tests проверяют новые RPC маршруты и локальную валидацию.
-- CI и браузерная проверка Owner/GM/Player/mobile должны быть подтверждены отдельно до приёмки.
+- CI проверяется для этого исправляющего PR. По сообщению пользователя, ручная desktop-проверка ролей Owner/GM/Player проведена; мобильная проверка остаётся открытой. Отдельно нужно применить миграции на локальном Supabase и проверить мобильные ширины.
+
+### Follow-up: GE-027.3.1 — согласование максимумов и мобильной раскладки
+
+- Максимумы HP/FP в верхней панели листа теперь учитывают базовое ST/HT, оплаченные улучшения и ручные корректировки GM.
+- GM-обзор HP/FP кампании больше не показывает только базовые максимумы: migration `0031_character_state_adjusted_maxima.sql` добавляет оба слоя корректировок в значения maximum_hp/maximum_fp.
+- SQL regression test проверяет максимум HP 16 и FP 13 при тестовых базовых и дополнительных значениях.
+- На узких экранах карточки вторичных характеристик переходят на две колонки, а при ширине до 380 px — на одну; кнопки заявок растягиваются по ширине, история заявок и очередь GM перестраиваются вертикально.
+- Это CSS/SQL улучшение не является подтверждением реальной мобильной браузерной приёмки: её нужно провести после обновления локального приложения.

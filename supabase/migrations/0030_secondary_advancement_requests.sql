@@ -333,7 +333,7 @@ language plpgsql
 stable
 security definer
 set search_path=''
-as $
+as $$
 begin
   if auth.uid() is null or not app.is_member(p_campaign_id) then return null; end if;
   if not app.has_permission(p_campaign_id,'character.manage') then
@@ -342,14 +342,14 @@ begin
   return coalesce((select policies from public.campaign_advancement_settings where campaign_id=p_campaign_id),
     '{"attributes":"self","secondary":"approval","skills":"approval","advantages":"approval","disadvantages":"approval","abilities":"approval"}'::jsonb);
 end
-$;
+$$;
 
 create or replace function public.set_campaign_advancement_policy(p_campaign_id uuid,p_policies jsonb)
 returns jsonb
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare v_key text; v_value text;
 begin
   if auth.uid() is null or not app.has_permission(p_campaign_id,'character.manage') then
@@ -373,7 +373,7 @@ begin
     set policies=excluded.policies,updated_by=excluded.updated_by,updated_at=now();
   return p_policies;
 end
-$;
+$$;
 
 -- The previous direct HP/FP purchase path is intentionally closed. All six
 -- secondary characteristics now use the same GM approval workflow.

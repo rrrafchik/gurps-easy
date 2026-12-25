@@ -105,6 +105,74 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           }
         };
         await refreshSessions();
+        if (canManageSessions && characterApi?.listCampaignSecondaryAdvancementRequests) {
+          const advancementInbox = el("section", "feature-card campaign-advancement-inbox");
+          const inboxHeading = el("div", "campaign-advancement-inbox-heading");
+          const inboxTitle = el("h2", "", "Заявки на развитие персонажей");
+          const inboxRefresh = button("Обновить", "button button-secondary");
+          inboxRefresh.type = "button";
+          inboxHeading.append(inboxTitle, inboxRefresh);
+          const inboxStatus = el("p", "campaign-status", "Загружаем заявки…");
+          const inboxList = el("div", "campaign-advancement-inbox-list");
+          advancementInbox.append(inboxHeading, inboxStatus, inboxList);
+          room.append(advancementInbox);
+          const refreshAdvancementInbox = async () => {
+            inboxRefresh.disabled = true;
+            inboxStatus.textContent = "Проверяем новые заявки…";
+            try {
+              const requests = await characterApi.listCampaignSecondaryAdvancementRequests(id);
+              inboxList.replaceChildren();
+              inboxStatus.textContent = requests.length
+                ? `Ожидают решения: ${requests.length}`
+                : "Новых заявок нет.";
+              for (const request of requests) {
+                const row = el("article", "campaign-advancement-request-row");
+                const statLabel = ({ hp: "HP", fp: "FP", will: "Воля", per: "Восприятие", basicSpeed: "Базовая скорость", basicMove: "Перемещение" })[request.stat_key] || request.stat_key;
+                const details = el("div", "campaign-advancement-request-details");
+                details.append(
+                  el("strong", "", request.character_name || "Персонаж"),
+                  el("span", "", `${statLabel}: ${request.previous_value} → ${request.requested_value}`),
+                  el("span", "campaign-status", `${request.cost} CP · доступно сейчас: ${request.available} CP`)
+                );
+                if (request.created_at) details.append(el("time", "", new Date(request.created_at).toLocaleString("ru-RU")));
+                const actions = el("div", "home-actions");
+                const approve = button("Одобрить", "button button-primary");
+                const reject = button("Отклонить", "button button-secondary");
+                approve.type = "button";
+                reject.type = "button";
+                const decide = async (approved, control) => {
+                  approve.disabled = true;
+                  reject.disabled = true;
+                  control.textContent = approved ? "Одобряем…" : "Отклоняем…";
+                  try {
+                    await characterApi.reviewSecondaryAdvancement(request.id, approved);
+                    inboxStatus.textContent = approved
+                      ? `Заявка на ${statLabel} одобрена.`
+                      : `Заявка на ${statLabel} отклонена.`;
+                    await refreshAdvancementInbox();
+                  } catch (error) {
+                    inboxStatus.textContent = errorText(error);
+                    approve.disabled = false;
+                    reject.disabled = false;
+                    control.textContent = approved ? "Одобрить" : "Отклонить";
+                  }
+                };
+                approve.addEventListener("click", () => decide(true, approve));
+                reject.addEventListener("click", () => decide(false, reject));
+                actions.append(approve, reject);
+                row.append(details, actions);
+                inboxList.append(row);
+              }
+            } catch (error) {
+              inboxList.replaceChildren();
+              inboxStatus.textContent = errorText(error);
+            } finally {
+              inboxRefresh.disabled = false;
+            }
+          };
+          inboxRefresh.addEventListener("click", refreshAdvancementInbox);
+          await refreshAdvancementInbox();
+        }
         if (canManageSessions) {
           const createForm = el("form", "auth-form");
           const titleInput = field(createForm, "session-title", "Новая игровая сессия", { maxLength: 160 });

@@ -309,10 +309,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       accountDetails.append(summary, accountCard);
       panel.insertBefore(accountDetails, tabNav);
       if (character.owner_id === user.id) {
-        advancementHistoryPoll = globalThis.setInterval(() => {
+        const pollId = globalThis.setInterval(() => {
+          if (advancementHistoryPoll !== pollId) return;
           const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
           if (currentPath !== `/characters/${encodeURIComponent(character.id)}`) {
-            globalThis.clearInterval(advancementHistoryPoll);
+            globalThis.clearInterval(pollId);
             advancementHistoryPoll = null;
             return;
           }
@@ -321,6 +322,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             refreshAccount().catch(() => {});
           }
         }, 30000);
+        advancementHistoryPoll = pollId;
       }
     }
 

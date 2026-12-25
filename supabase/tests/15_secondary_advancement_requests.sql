@@ -1,0 +1,117 @@
+\\set ON_ERROR_STOP on
+begin;
+\\i fixtures.sql
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+insert into public.characters(campaign_id,owner_id,name,concept,data)
+values(:'campaign_id','22222222-2222-2222-2222-222222222222','Элара','',
+ '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}')
+returning id as character_id \\gset
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.award_character_points(:'character_id',50,'Награда для тестов развития');
+reset role;
+
+-- Owner requests +HP. No CP is spent until the GM approves.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select (public.request_secondary_character_advancement(:'character_id','hp')->>'id') as hp_request \\gset
+select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=50,
+  'ожидающая заявка не списывает CP');
+select tests.assert_raises(
+  format('select public.request_secondary_character_advancement(%L,%L)', :'character_id','hp'),
+  '23505','нельзя создать две ожидающие заявки на одну характеристику'
+);
+select tests.assert_raises(
+  format('update public.characters set data=jsonb_set(data, %L, %L::jsonb, true) where id=%L',
+    '{secondary_adjustments,hp}','1',:'character_id'),
+  '42501','владелец не может обойти заявку прямым PATCH secondary_adjustments'
+);
+select tests.assert(jsonb_array_length(public.list_character_secondary_advancement_requests(:'character_id'))=1,
+  'владелец видит историю собственных заявок');
+reset role;
+
+-- GM sees the request in campaign context and approves it atomically.
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select tests.assert(jsonb_array_length(public.list_campaign_secondary_advancement_requests(:'campaign_id'))=1,
+  'мастер видит ожидающую заявку кампании');
+select public.review_secondary_character_advancement(:'hp_request',true);
+select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=48,
+  'одобрение списывает ровно 2 CP');
+select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{secondary_adjustments,hp}')::numeric=1,
+  'одобрение применяет +1 HP к карточке');
+reset role;
+
+-- FP, Will, Basic Speed and Basic Move use the agreed costs and steps.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select (public.request_secondary_character_advancement(:'character_id','fp')->>'id') as fp_request \\gset
+select tests.assert((public.request_secondary_character_advancement(:'character_id','fp')->>'cost')::integer=3,
+  'стоимость +1 FP равна 3 CP');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.review_secondary_character_advancement(:'fp_request',true);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select (public.request_secondary_character_advancement(:'character_id','will')->>'id') as will_request \\gset
+select tests.assert((public.request_secondary_character_advancement(:'character_id','will')->>'cost')::integer=5,
+  'стоимость +1 Will равна 5 CP при повторной заявке должна быть заблокирована');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.review_secondary_character_advancement(:'will_request',true);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select (public.request_secondary_character_advancement(:'character_id','basicSpeed')->>'id') as speed_request \\gset
+select tests.assert((public.request_secondary_character_advancement(:'character_id','basicSpeed')->>'requested_value')::numeric=5.25,
+  'Basic Speed повышается шагом 0.25');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.review_secondary_character_advancement(:'speed_request',true);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select (public.request_secondary_character_advancement(:'character_id','basicMove')->>'id') as move_request \\gset
+select tests.assert((public.request_secondary_character_advancement(:'character_id','basicMove')->>'cost')::integer=5,
+  'стоимость +1 Basic Move равна 5 CP при повторной заявке должна быть заблокирована');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.review_secondary_character_advancement(:'move_request',true);
+reset role;
+
+-- Stale requests cannot be approved after a GM changes the underlying attribute.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select (public.request_secondary_character_advancement(:'character_id','per')->>'id') as per_request \\gset
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+update public.characters set data=jsonb_set(data,'{attributes,iq}','11'::jsonb,true) where id=:'character_id';
+select tests.assert_raises(
+  format('select public.review_secondary_character_advancement(%L,true)', :'per_request'),
+  '22023','устаревшую заявку нельзя одобрить после изменения базовой характеристики'
+);
+select public.review_secondary_character_advancement(:'per_request',false);
+select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=30,
+  'отклонение и устаревшая заявка не списывают CP');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333"}', true);
+set local role authenticated;
+select tests.assert_raises(
+  format('select public.list_character_secondary_advancement_requests(%L)', :'character_id'),
+  '42501','посторонний не может читать заявки персонажа'
+);
+reset role;
+rollback;

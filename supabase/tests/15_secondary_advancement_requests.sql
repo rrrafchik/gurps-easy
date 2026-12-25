@@ -109,7 +109,9 @@ select (public.request_secondary_character_advancement(:'character_id','per')->>
 reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-update public.characters set data=jsonb_set(data,'{attributes,iq}','11'::jsonb,true) where id=:'character_id';
+update public.characters set data=
+  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":11,"ht":10},"secondary_adjustments":{"hp":1,"fp":1,"will":1,"per":0,"basicSpeed":0.25,"basicMove":1},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
+where id=:'character_id';
 select tests.assert_raises(
   format('select public.review_secondary_character_advancement(%L,true)', :'per_request'),
   '22023','устаревшую заявку нельзя одобрить после изменения базовой характеристики'

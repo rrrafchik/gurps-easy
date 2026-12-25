@@ -119,6 +119,46 @@ select tests.assert((public.get_character_point_account(:'character_id')->>'avai
   'отклонение и устаревшая заявка не списывают CP');
 reset role;
 
+-- A second character demonstrates approval-time balance revalidation.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+insert into public.characters(campaign_id,owner_id,name,concept,data)
+values(:'campaign_id','22222222-2222-2222-2222-222222222222','Герой с малым балансом','',
+ '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}')
+returning id as low_character_id \gset
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.award_character_points(:'low_character_id',5,'Ограниченный баланс');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+with requested as (
+  select public.request_secondary_character_advancement(:'low_character_id','will') as payload
+)
+select payload->>'id' as low_will_request from requested \gset
+with requested as (
+  select public.request_secondary_character_advancement(:'low_character_id','per') as payload
+)
+select payload->>'id' as low_per_request from requested \gset
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.review_secondary_character_advancement(:'low_will_request',true);
+select tests.assert_raises(
+  format('select public.review_secondary_character_advancement(%L,true)', :'low_per_request'),
+  '22023','мастер не может одобрить вторую заявку при недостаточном остатке CP'
+);
+select public.review_secondary_character_advancement(:'low_per_request',false);
+reset role;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select tests.assert_raises(
+  format('select public.request_secondary_character_advancement(%L,%L)', :'low_character_id','basicSpeed'),
+  '22023','игрок не может подать новую заявку без достаточного баланса'
+);
+reset role;
+
 select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333"}', true);
 set local role authenticated;
 select tests.assert(

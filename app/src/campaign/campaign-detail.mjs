@@ -3,7 +3,12 @@ import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
 import { createSessionRollPanel } from "./session-roll-panel.mjs";
 
 export function createCampaignDetailRenderer({ root, getRouter, campaignApi, sessionApi, characterApi }) {
+  let advancementInboxPoll = null;
   return async function renderCampaignDetail(id) {
+    if (advancementInboxPoll !== null) {
+      globalThis.clearInterval(advancementInboxPoll);
+      advancementInboxPoll = null;
+    }
     const panel = card("Кампания", "Загружаем данные…");
     root.replaceChildren(panel);
     try {
@@ -116,7 +121,10 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           const inboxList = el("div", "campaign-advancement-inbox-list");
           advancementInbox.append(inboxHeading, inboxStatus, inboxList);
           room.append(advancementInbox);
+          let inboxLoading = false;
           const refreshAdvancementInbox = async () => {
+            if (inboxLoading) return;
+            inboxLoading = true;
             inboxRefresh.disabled = true;
             inboxStatus.textContent = "Проверяем новые заявки…";
             try {
@@ -167,11 +175,21 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               inboxList.replaceChildren();
               inboxStatus.textContent = errorText(error);
             } finally {
+              inboxLoading = false;
               inboxRefresh.disabled = false;
             }
           };
           inboxRefresh.addEventListener("click", refreshAdvancementInbox);
           await refreshAdvancementInbox();
+          advancementInboxPoll = globalThis.setInterval(() => {
+            const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
+            if (currentPath !== `/campaigns/${encodeURIComponent(id)}`) {
+              globalThis.clearInterval(advancementInboxPoll);
+              advancementInboxPoll = null;
+              return;
+            }
+            if (globalThis.document?.visibilityState !== "hidden") refreshAdvancementInbox();
+          }, 30000);
         }
         if (canManageSessions) {
           const createForm = el("form", "auth-form");

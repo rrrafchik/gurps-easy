@@ -1,6 +1,6 @@
 import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "../character-data.mjs";
 import { areCharacterDataEqual, migrateCharacterData } from "../character/character-migrations.mjs";
-import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateSecondaryAdjustmentPointCost, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
@@ -484,7 +484,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               }
               derivedGrid.append(item);
             }
-            cost.textContent = `Стоимость характеристик: ${calculateAttributePointCost(values) + calculateSecondaryAdjustmentPointCost(adjustments)} оч. (базовые ${calculateAttributePointCost(values)}, вторичные ${calculateSecondaryAdjustmentPointCost(adjustments)})`;
+            cost.textContent = `Стоимость базовых характеристик: ${calculateAttributePointCost(values)} оч. Стоимость одобренных улучшений учитывается отдельно в балансе CP.`;
           } catch {
             derivedGrid.replaceChildren(el("p", "notice-error", "Не удалось рассчитать характеристики."));
             cost.textContent = "";

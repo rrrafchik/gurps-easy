@@ -110,13 +110,17 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
 update public.characters set data=
-  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":11,"ht":10},"secondary_adjustments":{"hp":1,"fp":1,"will":1,"per":0,"basicSpeed":0.25,"basicMove":1},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
+  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{"hp":1,"fp":1,"will":1,"per":0,"basicSpeed":0.25,"basicMove":1},"secondary_manual_adjustments":{"hp":0,"fp":0,"will":0,"per":1,"basicSpeed":0,"basicMove":0},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
 where id=:'character_id';
 select tests.assert_raises(
   format('select public.review_secondary_character_advancement(%L,true)', :'per_request'),
-  '22023','устаревшую заявку нельзя одобрить после изменения базовой характеристики'
+  '22023','устаревшую заявку нельзя одобрить после ручной корректировки мастера'
 );
 select public.review_secondary_character_advancement(:'per_request',false);
+select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{secondary_adjustments,per}')::numeric=0,
+  'ручная корректировка не меняет оплаченные улучшения');
+select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{secondary_manual_adjustments,per}')::numeric=1,
+  'ручная корректировка хранится отдельно от покупных улучшений');
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=30,
   'отклонение и устаревшая заявка не списывают CP');
 reset role;

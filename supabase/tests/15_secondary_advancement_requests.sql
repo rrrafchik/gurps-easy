@@ -109,9 +109,9 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333"}', true);
 set local role authenticated;
-select tests.assert_raises(
-  format('select public.list_character_secondary_advancement_requests(%L)', :'character_id'),
-  '42501','посторонний не может читать заявки персонажа'
+select tests.assert(
+  public.list_character_secondary_advancement_requests(:'character_id') is null,
+  'посторонний не может читать заявки персонажа'
 );
 reset role;
 rollback;

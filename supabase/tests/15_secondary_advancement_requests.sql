@@ -49,7 +49,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 select (public.request_secondary_character_advancement(:'character_id','fp')->>'id') as fp_request \\gset
-select tests.assert((public.request_secondary_character_advancement(:'character_id','fp')->>'cost')::integer=3,
+select tests.assert((select cost from public.character_advancement_requests where id=:'fp_request')=3,
   'стоимость +1 FP равна 3 CP');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
@@ -60,8 +60,8 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 select (public.request_secondary_character_advancement(:'character_id','will')->>'id') as will_request \\gset
-select tests.assert((public.request_secondary_character_advancement(:'character_id','will')->>'cost')::integer=5,
-  'стоимость +1 Will равна 5 CP при повторной заявке должна быть заблокирована');
+select tests.assert((select cost from public.character_advancement_requests where id=:'will_request')=5,
+  'стоимость +1 Will равна 5 CP');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
@@ -71,7 +71,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 select (public.request_secondary_character_advancement(:'character_id','basicSpeed')->>'id') as speed_request \\gset
-select tests.assert((public.request_secondary_character_advancement(:'character_id','basicSpeed')->>'requested_value')::numeric=5.25,
+select tests.assert((select requested_value from public.character_advancement_requests where id=:'speed_request')=5.25,
   'Basic Speed повышается шагом 0.25');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
@@ -82,8 +82,8 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 select (public.request_secondary_character_advancement(:'character_id','basicMove')->>'id') as move_request \\gset
-select tests.assert((public.request_secondary_character_advancement(:'character_id','basicMove')->>'cost')::integer=5,
-  'стоимость +1 Basic Move равна 5 CP при повторной заявке должна быть заблокирована');
+select tests.assert((select cost from public.character_advancement_requests where id=:'move_request')=5,
+  'стоимость +1 Basic Move равна 5 CP');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;

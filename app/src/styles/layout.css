@@ -516,7 +516,32 @@ a.campaign-room-nav-link:focus-visible {
   padding: 6px 9px;
 }
 @media (max-width: 640px) {
+  .character-derived-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .derived-stat { padding: 11px; }
+  .derived-stat-value { font-size: clamp(20px, 6vw, 23px); }
+  .derived-stat .button {
+    width: 100%;
+    min-height: 42px;
+    padding: 7px 8px;
+    white-space: normal;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .character-advancement-history-item {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .campaign-advancement-inbox-heading { align-items: stretch; }
+  .campaign-advancement-inbox-heading .button { width: 100%; }
   .campaign-advancement-request-row { align-items: stretch; flex-direction: column; }
-  .campaign-advancement-request-row .home-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .campaign-advancement-request-row .home-actions > * { width: 100%; }
+  .campaign-advancement-request-row .home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .campaign-advancement-request-row .home-actions > * { width: 100%; min-height: 42px; }
+  .character-manual-adjustments > summary { min-height: 42px; padding: 10px 12px; }
+}
+@media (max-width: 380px) {
+  .character-derived-grid { grid-template-columns: minmax(0, 1fr); }
 }

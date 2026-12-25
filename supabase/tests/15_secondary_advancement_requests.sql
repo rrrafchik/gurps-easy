@@ -33,6 +33,11 @@ select tests.assert_raises(
     '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{"hp":1,"fp":0,"will":0,"per":0,"basicSpeed":0,"basicMove":0},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}',:'character_id'),
   '42501','владелец не может обойти заявку прямым PATCH secondary_adjustments'
 );
+select tests.assert_raises(
+  format('update public.characters set data=%L::jsonb where id=%L',
+    '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{"hp":0,"fp":0,"will":0,"per":0,"basicSpeed":0,"basicMove":0},"secondary_manual_adjustments":{"hp":0,"fp":0,"will":1,"per":0,"basicSpeed":0,"basicMove":0},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}',:'character_id'),
+  '42501','владелец не может менять и ручные корректировки мастера'
+);
 select tests.assert(jsonb_array_length(public.list_character_secondary_advancement_requests(:'character_id'))=1,
   'владелец видит историю собственных заявок');
 reset role;

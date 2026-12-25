@@ -117,8 +117,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const wrap = el("div", "form-field character-current-stat");
         const baseMaximum = Number.isInteger(character.data?.attributes?.[key === "hp" ? "st" : "ht"])
           ? character.data.attributes[key === "hp" ? "st" : "ht"] : null;
-        const adjustment = Number.isInteger(character.data?.secondary_adjustments?.[key]) ? character.data.secondary_adjustments[key] : 0;
-        const maximum = baseMaximum === null ? null : baseMaximum + adjustment;
+        const paidAdjustment = Number.isFinite(character.data?.secondary_adjustments?.[key])
+          ? character.data.secondary_adjustments[key] : 0;
+        const manualAdjustment = Number.isFinite(character.data?.secondary_manual_adjustments?.[key])
+          ? character.data.secondary_manual_adjustments[key] : 0;
+        const maximum = baseMaximum === null ? null : baseMaximum + paidAdjustment + manualAdjustment;
         const maxLabel = el("span", "", maximum === null ? label : `${label} · максимум ${maximum}`);
         maxLabel.dataset.currentMaximum = key;
         wrap.append(maxLabel);

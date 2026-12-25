@@ -105,6 +105,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           renderTab();
         }
       });
+      compactCpValue.hidden = !(character.owner_id === user.id || canManage);
       const canEditState = canEditCharacterState(character, user);
       const controls = {};
       for (const [key, label] of [["hp", "HP"], ["fp", "FP"]]) {
@@ -233,7 +234,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       loadState();
     }
 
-    if (!creating && characterApi.getPointAccount) {
+    if (!creating && characterApi.getPointAccount && (character.owner_id === user.id || canManage)) {
       const accountCard = el("section", "feature-card character-point-account");
       accountCard.setAttribute("data-testid", "character-point-account");
       accountCard.append(el("h2", "", "Очки развития персонажа"));

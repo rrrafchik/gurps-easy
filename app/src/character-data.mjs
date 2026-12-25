@@ -4,6 +4,7 @@ export function emptyCharacterData() {
     background: { concept: "", age: "", appearance: "", languages: "" },
     attributes: { st: 10, dx: 10, iq: 10, ht: 10 },
     secondary_adjustments: { hp: 0, fp: 0, will: 0, per: 0, basicSpeed: 0, basicMove: 0 },
+    secondary_manual_adjustments: { hp: 0, fp: 0, will: 0, per: 0, basicSpeed: 0, basicMove: 0 },
     skills: [],
     advantages: [],
     disadvantages: [],
@@ -46,6 +47,7 @@ export function normalizeCharacterData(data) {
   const background = isPlainObject(source.background) ? source.background : {};
   const attributes = isPlainObject(source.attributes) ? source.attributes : {};
   const secondaryAdjustments = isPlainObject(source.secondary_adjustments) ? source.secondary_adjustments : {};
+  const secondaryManualAdjustments = isPlainObject(source.secondary_manual_adjustments) ? source.secondary_manual_adjustments : {};
   return {
     ...base,
     ...source,
@@ -53,6 +55,7 @@ export function normalizeCharacterData(data) {
     background: { ...base.background, ...background },
     attributes: { ...base.attributes, ...attributes },
     secondary_adjustments: { ...base.secondary_adjustments, ...secondaryAdjustments },
+    secondary_manual_adjustments: { ...base.secondary_manual_adjustments, ...secondaryManualAdjustments },
     skills: normalizeCharacterEntries("skills", source.skills),
     advantages: normalizeCharacterEntries("advantages", source.advantages),
     disadvantages: normalizeCharacterEntries("disadvantages", source.disadvantages),
@@ -80,12 +83,17 @@ export function validateCharacterData(data) {
   for (const key of ["concept", "age", "appearance", "languages"]) {
     if (typeof data.background[key] !== "string") throw new TypeError(`Поле background.${key} должно быть текстом.`);
   }
-  if (data.secondary_adjustments !== undefined) {
-    if (!isPlainObject(data.secondary_adjustments)) throw new TypeError("Корректировки вторичных характеристик должны быть объектом.");
-    for (const [key, value] of Object.entries(data.secondary_adjustments)) {
-      if (!["hp", "fp", "will", "per", "basicSpeed", "basicMove"].includes(key)) throw new TypeError(`Неизвестная корректировка: ${key}.`);
-      if (typeof value !== "number" || !Number.isFinite(value)) throw new TypeError(`Корректировка ${key} должна быть числом.`);
-      if (key === "basicSpeed" ? !Number.isInteger(value / 0.25) : !Number.isInteger(value)) throw new TypeError(`Некорректный шаг корректировки ${key}.`);
+  for (const [field, label] of [
+    ["secondary_adjustments", "Покупные корректировки вторичных характеристик"],
+    ["secondary_manual_adjustments", "Ручные корректировки мастера"]
+  ]) {
+    if (data[field] !== undefined) {
+      if (!isPlainObject(data[field])) throw new TypeError(`${label} должны быть объектом.`);
+      for (const [key, value] of Object.entries(data[field])) {
+        if (!["hp", "fp", "will", "per", "basicSpeed", "basicMove"].includes(key)) throw new TypeError(`Неизвестная корректировка: ${key}.`);
+        if (typeof value !== "number" || !Number.isFinite(value)) throw new TypeError(`Корректировка ${key} должна быть числом.`);
+        if (key === "basicSpeed" ? !Number.isInteger(value / 0.25) : !Number.isInteger(value)) throw new TypeError(`Некорректный шаг корректировки ${key}.`);
+      }
     }
   }
   for (const key of ["st", "dx", "iq", "ht"]) {

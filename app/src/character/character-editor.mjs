@@ -493,6 +493,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         Object.values(attributeInputs).forEach(input => input.addEventListener("input", refreshDerived));
         Object.values(adjustmentInputs).filter(input => typeof input.addEventListener === "function").forEach(input => input.addEventListener("input", refreshDerived));
         refreshDerived();
+        content.append(derivedCard);
         if (manualAdjustments) content.append(manualAdjustments);
       } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
         const config = {

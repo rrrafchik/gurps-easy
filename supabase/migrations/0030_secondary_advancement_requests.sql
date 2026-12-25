@@ -80,7 +80,7 @@ declare
   v_description text;
   v_policy text;
 begin
-  if auth.uid() is null or p_stat_key not in ('hp','fp','will','per','basicSpeed','basicMove') then
+  if auth.uid() is null or p_stat_key is null or p_stat_key not in ('hp','fp','will','per','basicSpeed','basicMove') then
     raise exception 'Некорректная вторичная характеристика' using errcode='22023';
   end if;
 
@@ -118,6 +118,9 @@ begin
     when 'basicMove' then floor(((v_character.data#>>'{attributes,ht}')::numeric
       + (v_character.data#>>'{attributes,dx}')::numeric)/4) + v_adjustment
   end;
+  if v_current_value is null then
+    raise exception 'Не удалось рассчитать текущее значение характеристики' using errcode='22023';
+  end if;
   v_requested_value:=v_current_value+v_step;
   v_balance:=0;
   select coalesce(sum(delta),0) into v_balance

@@ -1,12 +1,12 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
-\\i fixtures.sql
+\i fixtures.sql
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 insert into public.characters(campaign_id,owner_id,name,concept,data)
 values(:'campaign_id','22222222-2222-2222-2222-222222222222','Элара','',
  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}')
-returning id as character_id \\gset
+returning id as character_id \gset
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
@@ -17,7 +17,7 @@ reset role;
 -- Owner requests +HP. No CP is spent until the GM approves.
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
-select (public.request_secondary_character_advancement(:'character_id','hp')->>'id') as hp_request \\gset
+select (public.request_secondary_character_advancement(:'character_id','hp')->>'id') as hp_request \gset
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=50,
   'ожидающая заявка не списывает CP');
 select tests.assert_raises(
@@ -48,7 +48,7 @@ reset role;
 -- FP, Will, Basic Speed and Basic Move use the agreed costs and steps.
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
-select (public.request_secondary_character_advancement(:'character_id','fp')->>'id') as fp_request \\gset
+select (public.request_secondary_character_advancement(:'character_id','fp')->>'id') as fp_request \gset
 select tests.assert((select cost from public.character_advancement_requests where id=:'fp_request')=3,
   'стоимость +1 FP равна 3 CP');
 reset role;
@@ -59,7 +59,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
-select (public.request_secondary_character_advancement(:'character_id','will')->>'id') as will_request \\gset
+select (public.request_secondary_character_advancement(:'character_id','will')->>'id') as will_request \gset
 select tests.assert((select cost from public.character_advancement_requests where id=:'will_request')=5,
   'стоимость +1 Will равна 5 CP');
 reset role;
@@ -70,7 +70,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
-select (public.request_secondary_character_advancement(:'character_id','basicSpeed')->>'id') as speed_request \\gset
+select (public.request_secondary_character_advancement(:'character_id','basicSpeed')->>'id') as speed_request \gset
 select tests.assert((select requested_value from public.character_advancement_requests where id=:'speed_request')=5.25,
   'Basic Speed повышается шагом 0.25');
 reset role;
@@ -81,7 +81,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
-select (public.request_secondary_character_advancement(:'character_id','basicMove')->>'id') as move_request \\gset
+select (public.request_secondary_character_advancement(:'character_id','basicMove')->>'id') as move_request \gset
 select tests.assert((select cost from public.character_advancement_requests where id=:'move_request')=5,
   'стоимость +1 Basic Move равна 5 CP');
 reset role;
@@ -93,7 +93,7 @@ reset role;
 -- Stale requests cannot be approved after a GM changes the underlying attribute.
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
-select (public.request_secondary_character_advancement(:'character_id','per')->>'id') as per_request \\gset
+select (public.request_secondary_character_advancement(:'character_id','per')->>'id') as per_request \gset
 reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;

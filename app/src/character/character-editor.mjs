@@ -422,15 +422,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         ];
         for (const [key, label, step] of adjustmentKeys) {
           if (canManage) {
-            makeInput(manualAdjustments, `Ручная корректировка ${label}`, `adjustment_${key}`, draft.secondary_adjustments?.[key] ?? 0, { type: "number" });
+            makeInput(manualAdjustments, `Ручная корректировка ${label}`, `adjustment_${key}`, draft.secondary_manual_adjustments?.[key] ?? 0, { type: "number" });
             const input = manualAdjustments.lastChild.querySelector("input");
             input.step = String(step);
-            input.dataset.draftPath = `secondary_adjustments.${key}`;
+            input.dataset.draftPath = `secondary_manual_adjustments.${key}`;
             input.dataset.valueType = "number";
             input.title = "Ручная корректировка мастером; не списывает CP.";
             adjustmentInputs[key] = input;
           } else {
-            adjustmentInputs[key] = { value: draft.secondary_adjustments?.[key] ?? 0 };
+            adjustmentInputs[key] = { value: draft.secondary_manual_adjustments?.[key] ?? 0 };
           }
         }
         const derivedCard = el("section", "feature-card");
@@ -449,7 +449,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             return;
           }
           try {
-            const adjustments = Object.fromEntries(Object.entries(adjustmentInputs).map(([key, input]) => [key, Number(input.value)]));
+            const adjustments = Object.fromEntries(Object.entries(adjustmentInputs).map(([key, input]) => [key, Number(draft.secondary_adjustments?.[key] ?? 0) + Number(input.value)]));
             const derived = calculateSecondaryCharacteristics(values, adjustments);
             derivedGrid.replaceChildren();
             const displayStats = [

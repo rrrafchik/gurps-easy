@@ -54,20 +54,32 @@ begin
   if auth.uid() is not null
     and auth.uid()=old.owner_id
     and not app.has_permission(old.campaign_id,'character.manage')
-    and jsonb_build_object(
-      'hp',coalesce((old.data#>>'{secondary_adjustments,hp}')::numeric,0),
-      'fp',coalesce((old.data#>>'{secondary_adjustments,fp}')::numeric,0),
-      'will',coalesce((old.data#>>'{secondary_adjustments,will}')::numeric,0),
-      'per',coalesce((old.data#>>'{secondary_adjustments,per}')::numeric,0),
-      'basicSpeed',coalesce((old.data#>>'{secondary_adjustments,basicSpeed}')::numeric,0),
-      'basicMove',coalesce((old.data#>>'{secondary_adjustments,basicMove}')::numeric,0)
-    ) is distinct from jsonb_build_object(
-      'hp',coalesce((new.data#>>'{secondary_adjustments,hp}')::numeric,0),
-      'fp',coalesce((new.data#>>'{secondary_adjustments,fp}')::numeric,0),
-      'will',coalesce((new.data#>>'{secondary_adjustments,will}')::numeric,0),
-      'per',coalesce((new.data#>>'{secondary_adjustments,per}')::numeric,0),
-      'basicSpeed',coalesce((new.data#>>'{secondary_adjustments,basicSpeed}')::numeric,0),
-      'basicMove',coalesce((new.data#>>'{secondary_adjustments,basicMove}')::numeric,0)
+    and ROW(
+      coalesce((old.data#>>'{secondary_adjustments,hp}')::numeric,0),
+      coalesce((old.data#>>'{secondary_adjustments,fp}')::numeric,0),
+      coalesce((old.data#>>'{secondary_adjustments,will}')::numeric,0),
+      coalesce((old.data#>>'{secondary_adjustments,per}')::numeric,0),
+      coalesce((old.data#>>'{secondary_adjustments,basicSpeed}')::numeric,0),
+      coalesce((old.data#>>'{secondary_adjustments,basicMove}')::numeric,0),
+      coalesce((old.data#>>'{secondary_manual_adjustments,hp}')::numeric,0),
+      coalesce((old.data#>>'{secondary_manual_adjustments,fp}')::numeric,0),
+      coalesce((old.data#>>'{secondary_manual_adjustments,will}')::numeric,0),
+      coalesce((old.data#>>'{secondary_manual_adjustments,per}')::numeric,0),
+      coalesce((old.data#>>'{secondary_manual_adjustments,basicSpeed}')::numeric,0),
+      coalesce((old.data#>>'{secondary_manual_adjustments,basicMove}')::numeric,0)
+    ) is distinct from ROW(
+      coalesce((new.data#>>'{secondary_adjustments,hp}')::numeric,0),
+      coalesce((new.data#>>'{secondary_adjustments,fp}')::numeric,0),
+      coalesce((new.data#>>'{secondary_adjustments,will}')::numeric,0),
+      coalesce((new.data#>>'{secondary_adjustments,per}')::numeric,0),
+      coalesce((new.data#>>'{secondary_adjustments,basicSpeed}')::numeric,0),
+      coalesce((new.data#>>'{secondary_adjustments,basicMove}')::numeric,0),
+      coalesce((new.data#>>'{secondary_manual_adjustments,hp}')::numeric,0),
+      coalesce((new.data#>>'{secondary_manual_adjustments,fp}')::numeric,0),
+      coalesce((new.data#>>'{secondary_manual_adjustments,will}')::numeric,0),
+      coalesce((new.data#>>'{secondary_manual_adjustments,per}')::numeric,0),
+      coalesce((new.data#>>'{secondary_manual_adjustments,basicSpeed}')::numeric,0),
+      coalesce((new.data#>>'{secondary_manual_adjustments,basicMove}')::numeric,0)
     ) then
     raise exception 'Повышение вторичных характеристик доступно только через заявку мастеру'
       using errcode='42501';
@@ -92,6 +104,7 @@ as $$
 declare
   v_character public.characters%rowtype;
   v_adjustment numeric;
+  v_manual_adjustment numeric;
   v_step numeric;
   v_cost integer;
   v_current_value numeric;
@@ -122,6 +135,7 @@ begin
   end if;
 
   v_adjustment:=coalesce((v_character.data#>>array['secondary_adjustments',p_stat_key])::numeric,0);
+  v_manual_adjustment:=coalesce((v_character.data#>>array['secondary_manual_adjustments',p_stat_key])::numeric,0);
   v_step:=case when p_stat_key='basicSpeed' then 0.25 else 1 end;
   v_cost:=case p_stat_key
     when 'hp' then 2
@@ -130,14 +144,14 @@ begin
   end;
 
   v_current_value:=case p_stat_key
-    when 'hp' then (v_character.data#>>'{attributes,st}')::numeric + v_adjustment
-    when 'fp' then (v_character.data#>>'{attributes,ht}')::numeric + v_adjustment
-    when 'will' then (v_character.data#>>'{attributes,iq}')::numeric + v_adjustment
-    when 'per' then (v_character.data#>>'{attributes,iq}')::numeric + v_adjustment
+    when 'hp' then (v_character.data#>>'{attributes,st}')::numeric + v_adjustment + v_manual_adjustment
+    when 'fp' then (v_character.data#>>'{attributes,ht}')::numeric + v_adjustment + v_manual_adjustment
+    when 'will' then (v_character.data#>>'{attributes,iq}')::numeric + v_adjustment + v_manual_adjustment
+    when 'per' then (v_character.data#>>'{attributes,iq}')::numeric + v_adjustment + v_manual_adjustment
     when 'basicSpeed' then ((v_character.data#>>'{attributes,ht}')::numeric
-      + (v_character.data#>>'{attributes,dx}')::numeric)/4 + v_adjustment
+      + (v_character.data#>>'{attributes,dx}')::numeric)/4 + v_adjustment + v_manual_adjustment
     when 'basicMove' then floor(((v_character.data#>>'{attributes,ht}')::numeric
-      + (v_character.data#>>'{attributes,dx}')::numeric)/4) + v_adjustment
+      + (v_character.data#>>'{attributes,dx}')::numeric)/4) + v_adjustment + v_manual_adjustment
   end;
   if v_current_value is null then
     raise exception 'Не удалось рассчитать текущее значение характеристики' using errcode='22023';
@@ -250,6 +264,7 @@ declare
   v_request public.character_advancement_requests%rowtype;
   v_character public.characters%rowtype;
   v_current_adjustment numeric;
+  v_current_manual_adjustment numeric;
   v_current_value numeric;
   v_balance integer;
 begin
@@ -276,15 +291,16 @@ begin
 
   if p_approve then
     v_current_adjustment:=coalesce((v_character.data#>>array['secondary_adjustments',v_request.stat_key])::numeric,0);
+    v_current_manual_adjustment:=coalesce((v_character.data#>>array['secondary_manual_adjustments',v_request.stat_key])::numeric,0);
     v_current_value:=case v_request.stat_key
-      when 'hp' then (v_character.data#>>'{attributes,st}')::numeric + v_current_adjustment
-      when 'fp' then (v_character.data#>>'{attributes,ht}')::numeric + v_current_adjustment
-      when 'will' then (v_character.data#>>'{attributes,iq}')::numeric + v_current_adjustment
-      when 'per' then (v_character.data#>>'{attributes,iq}')::numeric + v_current_adjustment
+      when 'hp' then (v_character.data#>>'{attributes,st}')::numeric + v_current_adjustment + v_current_manual_adjustment
+      when 'fp' then (v_character.data#>>'{attributes,ht}')::numeric + v_current_adjustment + v_current_manual_adjustment
+      when 'will' then (v_character.data#>>'{attributes,iq}')::numeric + v_current_adjustment + v_current_manual_adjustment
+      when 'per' then (v_character.data#>>'{attributes,iq}')::numeric + v_current_adjustment + v_current_manual_adjustment
       when 'basicSpeed' then ((v_character.data#>>'{attributes,ht}')::numeric
-        + (v_character.data#>>'{attributes,dx}')::numeric)/4 + v_current_adjustment
+        + (v_character.data#>>'{attributes,dx}')::numeric)/4 + v_current_adjustment + v_current_manual_adjustment
       when 'basicMove' then floor(((v_character.data#>>'{attributes,ht}')::numeric
-        + (v_character.data#>>'{attributes,dx}')::numeric)/4) + v_current_adjustment
+        + (v_character.data#>>'{attributes,dx}')::numeric)/4) + v_current_adjustment + v_current_manual_adjustment
     end;
     if v_current_adjustment is distinct from v_request.previous_adjustment
       or v_current_value is distinct from v_request.previous_value then

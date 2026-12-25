@@ -84,6 +84,21 @@ select tests.assert(
 );
 reset role;
 
+-- Seed the two adjustment layers as the test database owner; the RPC under test remains GM-only.
+update public.characters
+   set data = jsonb_set(
+     jsonb_set(data,'{secondary_adjustments}','{"hp":2,"fp":3}'::jsonb,true),
+     '{secondary_manual_adjustments}','{"hp":1,"fp":-1}'::jsonb,true)
+ where id = :'state_character_id';
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select tests.assert(
+  (select maximum_hp from public.list_campaign_character_states(:'campaign_id') where character_id = :'state_character_id') = 16
+  and (select maximum_fp from public.list_campaign_character_states(:'campaign_id') where character_id = :'state_character_id') = 13,
+  'GM campaign overview includes purchased and manual secondary HP/FP adjustments'
+);
+reset role;
+
 select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 update public.characters

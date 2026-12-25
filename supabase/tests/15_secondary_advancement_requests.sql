@@ -17,6 +17,10 @@ reset role;
 -- Owner requests +HP. No CP is spent until the GM approves.
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
+-- A normal editor save may materialize legacy zero defaults; this must remain allowed.
+update public.characters set data=jsonb_set(data,'{secondary_adjustments}',
+  '{"hp":0,"fp":0,"will":0,"per":0,"basicSpeed":0,"basicMove":0}'::jsonb,true)
+where id=:'character_id';
 select (public.request_secondary_character_advancement(:'character_id','hp')->>'id') as hp_request \gset
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=50,
   'ожидающая заявка не списывает CP');

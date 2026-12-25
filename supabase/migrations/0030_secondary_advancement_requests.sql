@@ -9,6 +9,14 @@ alter table public.character_advancement_requests
   add column previous_value numeric,
   add column requested_value numeric;
 
+alter table public.campaign_advancement_settings
+  alter column policies set default
+  '{"attributes":"self","secondary":"approval","skills":"approval","advantages":"approval","disadvantages":"approval","abilities":"approval"}'::jsonb;
+update public.campaign_advancement_settings
+   set policies=jsonb_set(policies,'{secondary}','"approval"'::jsonb,true),
+       updated_at=now()
+ where policies->>'secondary'='self';
+
 alter table public.character_advancement_requests
   add constraint character_advancement_secondary_key_check
     check (stat_key is null or stat_key in ('hp','fp','will','per','basicSpeed','basicMove')),
@@ -318,6 +326,53 @@ begin
     'reviewed_at',v_request.reviewed_at,'cost',v_request.cost);
 end
 $$;
+
+create or replace function public.get_campaign_advancement_policy(p_campaign_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=''
+as $
+begin
+  if auth.uid() is null or not app.is_member(p_campaign_id) then return null; end if;
+  if not app.has_permission(p_campaign_id,'character.manage') then
+    raise exception 'Недостаточно прав' using errcode='42501';
+  end if;
+  return coalesce((select policies from public.campaign_advancement_settings where campaign_id=p_campaign_id),
+    '{"attributes":"self","secondary":"approval","skills":"approval","advantages":"approval","disadvantages":"approval","abilities":"approval"}'::jsonb);
+end
+$;
+
+create or replace function public.set_campaign_advancement_policy(p_campaign_id uuid,p_policies jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $
+declare v_key text; v_value text;
+begin
+  if auth.uid() is null or not app.has_permission(p_campaign_id,'character.manage') then
+    raise exception 'Недостаточно прав' using errcode='42501';
+  end if;
+  if jsonb_typeof(p_policies) is distinct from 'object' then
+    raise exception 'Некорректные настройки' using errcode='22023';
+  end if;
+  for v_key,v_value in select key,value#>>'{}' from jsonb_each(p_policies) loop
+    if v_key not in ('attributes','secondary','skills','advantages','disadvantages','abilities')
+      or v_value not in ('self','approval','disabled')
+      or (v_key='secondary' and v_value='self') then
+      raise exception 'Для вторичных характеристик разрешены только approval или disabled; остальные политики должны быть self, approval или disabled'
+        using errcode='22023';
+    end if;
+  end loop;
+  insert into public.campaign_advancement_settings(campaign_id,policies,updated_by,updated_at)
+  values(p_campaign_id,p_policies,auth.uid(),now())
+  on conflict(campaign_id) do update
+    set policies=excluded.policies,updated_by=excluded.updated_by,updated_at=now();
+  return p_policies;
+end
+$;
 
 -- The previous direct HP/FP purchase path is intentionally closed. All six
 -- secondary characteristics now use the same GM approval workflow.

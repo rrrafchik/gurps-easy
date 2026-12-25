@@ -34,6 +34,9 @@ reset role;
 select set_config('request.jwt.claims', :'gm', true);
 set local role authenticated;
 select public.set_campaign_advancement_policy(:'campaign_id','{"secondary":"approval"}'::jsonb);
+select tests.assert_raises(
+ format('select public.set_campaign_advancement_policy(%L,%L::jsonb)', :'campaign_id','{"secondary":"self"}'),
+ '22023','политика secondary не может включать самостоятельную покупку без мастера');
 reset role;
 select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;

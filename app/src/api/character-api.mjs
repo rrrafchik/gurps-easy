@@ -75,9 +75,37 @@ export function createCharacterApi(http, session) {
       return run(() => http.post("/rest/v1/rpc/award_character_points", { p_character_id: characterId, p_amount: amount, p_description: clean }));
     },
 
-    async purchaseSecondaryAdjustment(characterId, key, levels = 1) {
-      if (!characterId || !["hp", "fp"].includes(key) || !Number.isInteger(levels) || levels < 1 || levels > 20) throw new TypeError("Некорректное улучшение HP/FP.");
-      return run(() => http.post("/rest/v1/rpc/purchase_secondary_adjustment", { p_character_id: characterId, p_key: key, p_levels: levels }));
+    async requestSecondaryAdvancement(characterId, key) {
+      const keys = ["hp", "fp", "will", "per", "basicSpeed", "basicMove"];
+      if (!characterId || !keys.includes(key)) throw new TypeError("Некорректная вторичная характеристика.");
+      return run(() => http.post("/rest/v1/rpc/request_secondary_character_advancement", {
+        p_character_id: characterId, p_stat_key: key
+      }));
+    },
+
+    async listCampaignSecondaryAdvancementRequests(campaignId) {
+      if (!campaignId) throw new TypeError("Не указана кампания.");
+      const result = await run(() => http.post(
+        "/rest/v1/rpc/list_campaign_secondary_advancement_requests",
+        { p_campaign_id: campaignId }
+      ));
+      return Array.isArray(result) ? result : [];
+    },
+
+    async listCharacterSecondaryAdvancementRequests(characterId) {
+      if (!characterId) throw new TypeError("Не указан персонаж.");
+      const result = await run(() => http.post(
+        "/rest/v1/rpc/list_character_secondary_advancement_requests",
+        { p_character_id: characterId }
+      ));
+      return Array.isArray(result) ? result : [];
+    },
+
+    async reviewSecondaryAdvancement(requestId, approve) {
+      if (!requestId || typeof approve !== "boolean") throw new TypeError("Некорректное решение по заявке.");
+      return run(() => http.post("/rest/v1/rpc/review_secondary_character_advancement", {
+        p_request_id: requestId, p_approve: approve
+      }));
     },
 
     async getAdvancementPolicy(campaignId) {

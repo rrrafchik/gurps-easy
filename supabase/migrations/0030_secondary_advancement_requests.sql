@@ -46,8 +46,21 @@ begin
   if auth.uid() is not null
     and auth.uid()=old.owner_id
     and not app.has_permission(old.campaign_id,'character.manage')
-    and coalesce(old.data->'secondary_adjustments','{}'::jsonb)
-      is distinct from coalesce(new.data->'secondary_adjustments','{}'::jsonb) then
+    and jsonb_build_object(
+      'hp',coalesce((old.data#>>'{secondary_adjustments,hp}')::numeric,0),
+      'fp',coalesce((old.data#>>'{secondary_adjustments,fp}')::numeric,0),
+      'will',coalesce((old.data#>>'{secondary_adjustments,will}')::numeric,0),
+      'per',coalesce((old.data#>>'{secondary_adjustments,per}')::numeric,0),
+      'basicSpeed',coalesce((old.data#>>'{secondary_adjustments,basicSpeed}')::numeric,0),
+      'basicMove',coalesce((old.data#>>'{secondary_adjustments,basicMove}')::numeric,0)
+    ) is distinct from jsonb_build_object(
+      'hp',coalesce((new.data#>>'{secondary_adjustments,hp}')::numeric,0),
+      'fp',coalesce((new.data#>>'{secondary_adjustments,fp}')::numeric,0),
+      'will',coalesce((new.data#>>'{secondary_adjustments,will}')::numeric,0),
+      'per',coalesce((new.data#>>'{secondary_adjustments,per}')::numeric,0),
+      'basicSpeed',coalesce((new.data#>>'{secondary_adjustments,basicSpeed}')::numeric,0),
+      'basicMove',coalesce((new.data#>>'{secondary_adjustments,basicMove}')::numeric,0)
+    ) then
     raise exception 'Повышение вторичных характеристик доступно только через заявку мастеру'
       using errcode='42501';
   end if;

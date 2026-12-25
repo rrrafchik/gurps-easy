@@ -360,6 +360,7 @@ begin
   end if;
   for v_key,v_value in select key,value#>>'{}' from jsonb_each(p_policies) loop
     if v_key not in ('attributes','secondary','skills','advantages','disadvantages','abilities')
+      or v_value is null
       or v_value not in ('self','approval','disabled')
       or (v_key='secondary' and v_value='self') then
       raise exception 'Для вторичных характеристик разрешены только approval или disabled; остальные политики должны быть self, approval или disabled'

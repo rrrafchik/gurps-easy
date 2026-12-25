@@ -754,5 +754,5 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Добавлена append-only migration `0031_character_state_adjusted_maxima.sql`: GM-обзор персонажей кампании теперь возвращает максимумы HP/FP с учётом `secondary_adjustments` и `secondary_manual_adjustments`.
 - В SQL regression `10_character_states.sql` добавлен сценарий: базовые ST 13 / HT 11, оплаченные HP +2 / FP +3 и ручные HP +1 / FP -1 дают maximum HP 16 и maximum FP 13.
 - Улучшена мобильная раскладка: две колонки вторичных характеристик до 640 px, одна колонка до 380 px; длинные кнопки заявок переносятся, история и GM inbox складываются вертикально, touch controls имеют удобную минимальную высоту.
-- Изменения находятся в ветке `fix/ge-027-3-mobile-and-vitals`. Реальная мобильная браузерная проверка не выполнялась; CSS только подготовлен к ней.
+- Изменения находятся в ветке `fix/ge-027-3-mobile-and-vitals`, PR #4. GitHub Actions run `51833886172` прошёл: JavaScript 179/179, database migrations и SQL regression PASS. Реальная мобильная браузерная проверка не выполнялась; CSS только подготовлен к ней.
 - Следующие проверки: GitHub Actions на этой ветке, затем merge в `development`. После этого пользователь может забрать изменения и применить миграцию 0031 без `supabase db reset`.

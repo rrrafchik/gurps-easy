@@ -18,8 +18,8 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 -- A normal editor save may materialize legacy zero defaults; this must remain allowed.
-update public.characters set data=jsonb_set(data,'{secondary_adjustments}',
-  '{"hp":0,"fp":0,"will":0,"per":0,"basicSpeed":0,"basicMove":0}'::jsonb,true)
+update public.characters set data=
+  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{"hp":0,"fp":0,"will":0,"per":0,"basicSpeed":0,"basicMove":0},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
 where id=:'character_id';
 select (public.request_secondary_character_advancement(:'character_id','hp')->>'id') as hp_request \gset
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=50,
@@ -29,8 +29,8 @@ select tests.assert_raises(
   '23505','нельзя создать две ожидающие заявки на одну характеристику'
 );
 select tests.assert_raises(
-  format('update public.characters set data=jsonb_set(data, %L, %L::jsonb, true) where id=%L',
-    '{secondary_adjustments,hp}','1',:'character_id'),
+  format('update public.characters set data=%L::jsonb where id=%L',
+    '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{"hp":1,"fp":0,"will":0,"per":0,"basicSpeed":0,"basicMove":0},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}',:'character_id'),
   '42501','владелец не может обойти заявку прямым PATCH secondary_adjustments'
 );
 select tests.assert(jsonb_array_length(public.list_character_secondary_advancement_requests(:'character_id'))=1,

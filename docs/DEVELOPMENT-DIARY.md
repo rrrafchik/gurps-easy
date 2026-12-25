@@ -734,3 +734,16 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - PR #2 (`https://github.com/rrrafchik/gurps-easy/pull/2`) squash-merged в `development`; merge commit `cb0ec851dbe6c17a78fc874eca5386d5967cfb03`.
 - GitHub Actions run `51657526303` на PR head `346f9f5567c82e4583ca6a728ca24850952882b6`: JavaScript syntax PASS, unit tests PASS (178 tests, 0 failures), migrations PASS, SQL regression PASS.
 - Изменения подтверждены чтением файлов из `development`. БД не менялась, новая миграция не требуется.
+
+
+## 26. GE-027.3 — заявки на повышение вторичных характеристик (2026-12-25)
+
+- Вместо прямой покупки HP/FP добавлен единый approval flow для HP, FP, Will, Per, Basic Speed и Basic Move. Игрок подаёт заявку на фиксированный следующий шаг; стоимость и шаг вычисляет сервер.
+- Согласованные цены: HP +1 — 2 CP; FP +1 — 3 CP; Will/Per +1 — 5 CP; Basic Speed +0.25 — 5 CP; Basic Move +1 — 5 CP. Источник и статус проверки правил остаются в GE-017.
+- Добавлена append-only migration 0030: структурированные снимки значений в advancement requests, уникальность pending заявки на параметр, серверная блокировка прямого owner PATCH и специализированные request/list/review RPC.
+- CP не списываются при подаче. Одобрение повторно проверяет текущую корректировку, итоговое значение и баланс, затем атомарно применяет изменение и ledger spend. Отклонение не списывает CP.
+- В листе персонажа отображаются итоговые вторичные характеристики, запросы на повышение и история решений. Ручные корректировки GM хранятся отдельно в `secondary_manual_adjustments`, оплаченные повышения — в `secondary_adjustments`; итоговые показатели суммируют оба слоя. Ручные правки не списывают CP.
+- В комнате кампании добавлена очередь заявок для GM с одобрением/отклонением. Она автоматически обновляется раз в 30 секунд, пока страница кампании открыта (в скрытой вкладке опрос приостанавливается); игрокская история и баланс CP обновляются с тем же интервалом на открытом листе персонажа. Push/realtime вне открытых страниц пока не реализованы.
+- Прямой authenticated доступ к старому RPC мгновенной покупки HP/FP отозван, чтобы не обходить подтверждение мастера.
+- Добавлены SQL regression tests и обновлены JS API/data tests. GitHub Actions run `51829292764` прошёл: JavaScript — 179/179 тестов, database migrations и SQL regression — PASS. Браузерная проверка Owner/GM/Player/mobile ещё не выполнялась.
+- Ветка: `feat/ge-027-3-secondary-advancement-requests`, PR #3. Следующий шаг после merge — ручная проверка локального Supabase и браузерный smoke test Owner/GM/Player/mobile без `db reset`.

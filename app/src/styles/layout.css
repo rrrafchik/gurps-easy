@@ -464,3 +464,59 @@ a.campaign-room-nav-link:focus-visible {
 .character-point-details .character-point-account { margin-top: 0; }
 
 .character-attribute-pin { margin: 0 0 12px; }
+
+
+/* GE-027.3 secondary advancement requests */
+.character-advancement-history,
+.campaign-advancement-inbox-list {
+  display: grid;
+  gap: 10px;
+}
+.character-advancement-history-item,
+.campaign-advancement-request-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.character-advancement-history-item > *,
+.campaign-advancement-request-details > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.character-advancement-history-item time,
+.campaign-advancement-request-details time {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.campaign-advancement-inbox-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.campaign-advancement-inbox-heading h2 { margin: 0; }
+.campaign-advancement-inbox-heading .button,
+.campaign-advancement-request-row .button { margin: 0; }
+.campaign-advancement-request-details {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.character-advancement-request {
+  margin-top: 8px;
+  font-size: 12px;
+  min-height: 34px;
+  padding: 6px 9px;
+}
+@media (max-width: 640px) {
+  .campaign-advancement-request-row { align-items: stretch; flex-direction: column; }
+  .campaign-advancement-request-row .home-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .campaign-advancement-request-row .home-actions > * { width: 100%; }
+}

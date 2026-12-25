@@ -9,6 +9,7 @@ test("new character data carries schema version 2 and GURPS attribute defaults",
   assert.equal(data.schema_version, 2);
   assert.deepEqual(data.attributes, { st: 10, dx: 10, iq: 10, ht: 10 });
   assert.deepEqual(data.secondary_adjustments, { hp: 0, fp: 0, will: 0, per: 0, basicSpeed: 0, basicMove: 0 });
+  assert.deepEqual(data.secondary_manual_adjustments, { hp: 0, fp: 0, will: 0, per: 0, basicSpeed: 0, basicMove: 0 });
   assert.deepEqual(data.skills, []);
   assert.deepEqual(data.combat.quick_access, { attributes: [], skills: [], weapons: [] });
 });
@@ -196,5 +197,24 @@ test("normalizes and validates purchased secondary characteristic adjustments", 
   assert.throws(() => validateCharacterData(invalid), /шаг корректировки/);
   const unknown = structuredClone(data);
   unknown.secondary_adjustments.luck = 1;
+  assert.throws(() => validateCharacterData(unknown), /Неизвестная корректировка/);
+});
+
+
+test("normalizes and validates GM manual secondary adjustments separately from purchases", () => {
+  const data = normalizeCharacterData({
+    secondary_adjustments: { hp: 2 },
+    secondary_manual_adjustments: { hp: -1, basicSpeed: 0.25 }
+  });
+  assert.equal(data.secondary_adjustments.hp, 2);
+  assert.equal(data.secondary_manual_adjustments.hp, -1);
+  assert.equal(data.secondary_manual_adjustments.basicSpeed, 0.25);
+  assert.equal(validateCharacterData(data), data);
+
+  const invalid = structuredClone(data);
+  invalid.secondary_manual_adjustments.basicSpeed = 0.3;
+  assert.throws(() => validateCharacterData(invalid), /шаг корректировки/);
+  const unknown = structuredClone(data);
+  unknown.secondary_manual_adjustments.luck = 1;
   assert.throws(() => validateCharacterData(unknown), /Неизвестная корректировка/);
 });

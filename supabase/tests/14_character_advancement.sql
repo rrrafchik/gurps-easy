@@ -22,24 +22,27 @@ select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=10,
  'владелец видит полученные и свободные CP');
-select public.purchase_secondary_adjustment(:'character_id','hp',1);
-select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=8,
- 'покупка +1 HP списывает 2 CP');
-select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{secondary_adjustments,hp}')::integer=1,
- 'купленный максимум HP сохраняется в листе');
 select tests.assert_raises(
- format('select public.purchase_secondary_adjustment(%L,%L,%s)', :'character_id','fp',10),
- '22023','покупка не может уйти в отрицательный баланс');
+ format('select public.purchase_secondary_adjustment(%L,%L,%s)', :'character_id','hp',1),
+ '42501','старый RPC прямой покупки закрыт для authenticated: повышение идёт через заявку мастеру');
+select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=10,
+ 'запрещённый прямой вызов не списывает CP');
+select tests.assert(
+ (public.get_character_sheet(:'character_id')->'data'->'secondary_adjustments') is null,
+ 'запрещённый прямой вызов не меняет карточку');
 reset role;
 select set_config('request.jwt.claims', :'gm', true);
 set local role authenticated;
 select public.set_campaign_advancement_policy(:'campaign_id','{"secondary":"approval"}'::jsonb);
+select tests.assert_raises(
+ format('select public.set_campaign_advancement_policy(%L,%L::jsonb)', :'campaign_id','{"secondary":"self"}'),
+ '22023','политика secondary не может включать самостоятельную покупку без мастера');
 reset role;
 select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 select tests.assert_raises(
  format('select public.purchase_secondary_adjustment(%L,%L,%s)', :'character_id','fp',1),
- '42501','политика кампании блокирует самостоятельную покупку вторичных характеристик'
+ '42501','старый RPC прямой покупки недоступен даже при изменении campaign policy'
 );
 reset role;
 select set_config('request.jwt.claims', :'player', true);

@@ -23,8 +23,8 @@
 - Таблица `public.character_states`, уникальная запись на character_id; поля current_hp/current_fp/body_state/conditions/version/updated_at.
 - RPC `get_character_state` и `update_character_state`; optimistic version conflict.
 - API `app/src/api/character-state-api.mjs`.
-- В листе существующего персонажа отображаются HP/FP и базовые максимумы из ST/HT; владелец может менять значения через +/- и ручной ввод, сохранение автоматическое.
-- На странице списка персонажей кампании GM с `character.manage` видит сводку группы: имя, текущие HP/FP и базовые максимумы; игроки не получают сводку через API.
+- В листе существующего персонажа отображаются текущие HP/FP и максимумы из ST/HT с учётом оплаченных `secondary_adjustments` и ручных `secondary_manual_adjustments`; владелец может менять текущие значения через +/- и ручной ввод, сохранение автоматическое.
+- На странице списка персонажей кампании GM с `character.manage` видит сводку группы: имя, текущие HP/FP и актуальные максимумы с учётом обоих слоёв вторичных корректировок; игроки не получают сводку через API. Append-only migration `0031_character_state_adjusted_maxima.sql` обновляет расчёт максимумов в узком RPC.
 - Добавлена append-only migration `0021_ge021_character_state_overview.sql`: узкий RPC `list_campaign_character_states`, серверная проверка membership + `character.manage`, запрет изменения HP/FP не-владельцем.
 - API `listCampaign` использует только выделенный RPC; добавлены unit tests его запроса и пустого ответа.
 - Пользователь подтвердил, что панель и оба способа изменения работают.

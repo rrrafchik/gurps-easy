@@ -181,15 +181,17 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           };
           inboxRefresh.addEventListener("click", refreshAdvancementInbox);
           await refreshAdvancementInbox();
-          advancementInboxPoll = globalThis.setInterval(() => {
+          const pollId = globalThis.setInterval(() => {
+            if (advancementInboxPoll !== pollId) return;
             const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
             if (currentPath !== `/campaigns/${encodeURIComponent(id)}`) {
-              globalThis.clearInterval(advancementInboxPoll);
+              globalThis.clearInterval(pollId);
               advancementInboxPoll = null;
               return;
             }
             if (globalThis.document?.visibilityState !== "hidden") refreshAdvancementInbox();
           }, 30000);
+          advancementInboxPoll = pollId;
         }
         if (canManageSessions) {
           const createForm = el("form", "auth-form");

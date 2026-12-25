@@ -68,6 +68,16 @@ select tests.assert(
   (select count(*) from public.list_campaign_character_states(:'campaign_id')) = 1,
   'GM with character.manage can view the campaign HP/FP overview'
 );
+update public.characters
+   set data = jsonb_set(
+     jsonb_set(data,'{secondary_adjustments}','{"hp":2,"fp":3}'::jsonb,true),
+     '{secondary_manual_adjustments}','{"hp":1,"fp":-1}'::jsonb,true)
+ where id = :'state_character_id';
+select tests.assert(
+  (select maximum_hp from public.list_campaign_character_states(:'campaign_id') where character_id = :'state_character_id') = 16
+  and (select maximum_fp from public.list_campaign_character_states(:'campaign_id') where character_id = :'state_character_id') = 13,
+  'GM campaign overview includes purchased and manual secondary HP/FP adjustments'
+);
 select tests.assert(
   public.update_character_state(:'state_character_id', 2, 5, 2, '{}', '[]') is null,
   'GM cannot edit another owner character current HP/FP'

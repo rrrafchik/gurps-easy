@@ -411,14 +411,19 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
         }
         const adjustmentInputs = {};
+        const manualAdjustments = canManage ? el("details", "character-manual-adjustments") : null;
+        if (manualAdjustments) {
+          manualAdjustments.append(el("summary", "", "Ручные корректировки мастера"));
+          manualAdjustments.append(el("p", "campaign-status", "Эти изменения не списывают CP и хранятся отдельно от одобренных заявок."));
+        }
         const adjustmentKeys = [
           ["hp","HP",1],["fp","FP",1],["will","Воля",1],["per","Восприятие",1],
           ["basicSpeed","Базовая скорость",0.25],["basicMove","Перемещение",1]
         ];
         for (const [key, label, step] of adjustmentKeys) {
           if (canManage) {
-            makeInput(content, `Ручная корректировка ${label} (мастер)`, `adjustment_${key}`, draft.secondary_adjustments?.[key] ?? 0, { type: "number" });
-            const input = content.lastChild.querySelector("input");
+            makeInput(manualAdjustments, `Ручная корректировка ${label}`, `adjustment_${key}`, draft.secondary_adjustments?.[key] ?? 0, { type: "number" });
+            const input = manualAdjustments.lastChild.querySelector("input");
             input.step = String(step);
             input.dataset.draftPath = `secondary_adjustments.${key}`;
             input.dataset.valueType = "number";
@@ -428,16 +433,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             adjustmentInputs[key] = { value: draft.secondary_adjustments?.[key] ?? 0 };
           }
         }
-        if (canManage) {
-          const manualNote = el("p", "campaign-status", "Ручные корректировки мастера не списывают CP и хранятся отдельно от одобренных заявок.");
-          content.append(manualNote);
-        }
         const derivedCard = el("section", "feature-card");
         derivedCard.append(el("h3", "", "Вторичные характеристики"));
         const derivedGrid = el("div", "character-derived-grid");
         derivedCard.append(derivedGrid);
         const cost = el("p", "lead");
         derivedCard.append(cost);
+        const requestStatus = el("p", "campaign-status");
+        derivedCard.append(requestStatus);
         const refreshDerived = () => {
           const values = Object.fromEntries(Object.entries(attributeInputs).map(([key, input]) => [key, Number(input.value)]));
           if (Object.values(values).some(value => !Number.isFinite(value) || !Number.isInteger(value))) {
@@ -468,12 +471,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 request.addEventListener("click", async () => {
                   request.disabled = true;
                   try {
-                    const result = await characterApi.requestSecondaryAdvancement(character.id, statKey);
+                    await characterApi.requestSecondaryAdvancement(character.id, statKey);
                     request.textContent = "Заявка отправлена";
                     await refreshAdvancementRequests();
-                    cost.textContent = `Заявка на ${label} отправлена мастеру. CP пока не списаны.`;
+                    requestStatus.textContent = `Заявка на ${label} отправлена мастеру. CP пока не списаны.`;
                   } catch (error) {
-                    cost.textContent = errorText(error);
+                    requestStatus.textContent = errorText(error);
                     request.disabled = false;
                   }
                 });
@@ -490,6 +493,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         Object.values(attributeInputs).forEach(input => input.addEventListener("input", refreshDerived));
         Object.values(adjustmentInputs).filter(input => typeof input.addEventListener === "function").forEach(input => input.addEventListener("input", refreshDerived));
         refreshDerived();
+        if (manualAdjustments) content.append(manualAdjustments);
       } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
         const config = {
           skills: { title: "Навыки", singular: "навык", description: "Записывайте название и произвольные заметки. Уровни и стоимость появятся после внедрения проверенных правил." },

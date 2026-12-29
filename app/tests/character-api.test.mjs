@@ -21,6 +21,9 @@ function harness() {
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
       if (path.includes("get_campaign_advancement_policy")) return { attributes: "self" };
+      if (path.includes("purchase_character_attribute")) return { attribute: "st", previous_value: 10, new_value: 11, cost: 10, available: 0, notification_count: 1 };
+      if (path.includes("list_campaign_notifications")) return [{ id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }];
+      if (path.includes("mark_campaign_notification_read")) return true;
       if (path.includes("list_campaign_secondary_advancement_requests")) return [{ id: "req1" }];
       if (path.includes("list_character_secondary_advancement_requests")) return [{ id: "req1" }];
       if (path.includes("request_secondary_character_advancement")) return { id: "req1", status: "pending" };
@@ -111,6 +114,24 @@ test("updates only supplied fields and reloads the filtered representation", asy
   assert.equal(calls[1][1], "/rest/v1/rpc/get_character_sheet");
   await assert.rejects(api.update("ch1", { name: "x" }), TypeError);
   await assert.rejects(api.update("ch1", { expectedVersion: 1 }), TypeError);
+});
+
+test("purchases primary attributes and reads/marks GM notifications through protected RPCs", async () => {
+  const { api, calls } = harness();
+  assert.deepEqual(await api.purchaseAttribute("ch1", "st"), {
+    attribute: "st", previous_value: 10, new_value: 11, cost: 10, available: 0, notification_count: 1
+  });
+  assert.deepEqual(await api.listCampaignNotifications("c1"), [
+    { id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }
+  ]);
+  assert.equal(await api.markCampaignNotificationRead("n1"), true);
+  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/purchase_character_attribute"));
+  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/list_campaign_notifications"));
+  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/mark_campaign_notification_read"));
+  await assert.rejects(api.purchaseAttribute("ch1", "will"), TypeError);
+  await assert.rejects(api.purchaseAttribute("", "st"), TypeError);
+  await assert.rejects(api.listCampaignNotifications(""), TypeError);
+  await assert.rejects(api.markCampaignNotificationRead(""), TypeError);
 });
 
 test("reports a version conflict when no row matches the expected version", async () => {

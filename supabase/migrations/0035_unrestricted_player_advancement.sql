@@ -493,4 +493,7 @@ grant execute on function public.purchase_character_attribute(uuid,text,uuid) to
 grant execute on function public.adjust_character_attribute(uuid,text,integer,uuid) to authenticated,service_role;
 grant execute on function public.adjust_secondary_characteristic(uuid,text,integer,uuid) to authenticated,service_role;
 
+-- Preserve the existing narrow character-sheet update contract for owners and GMs.
+grant update (name,concept,data) on public.characters to authenticated;
+
 commit;

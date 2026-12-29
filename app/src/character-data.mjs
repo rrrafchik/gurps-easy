@@ -123,7 +123,7 @@ export function validateCharacterData(data) {
           if (!["easy", "average", "hard", "very_hard"].includes(item.difficulty)) {
             throw new TypeError(`Навык №${index + 1}: укажите корректную сложность GURPS.`);
           }
-          if (!["st", "dx", "iq", "ht"].includes(item.attribute)) {
+          if (!["st", "dx", "iq", "ht", "will", "per"].includes(item.attribute)) {
             throw new TypeError(`Навык №${index + 1}: укажите базовую характеристику ST/DX/IQ/HT.`);
           }
           if (!Number.isInteger(item.points) || item.points < 0 || item.points > 10000

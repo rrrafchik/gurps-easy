@@ -728,11 +728,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 notesInput.value = entry.notes;
                 if (skillDifficultyInput) {
                   skillDifficultyInput.value = entry.difficulty || "easy";
-                  skillDifficultyInput.disabled = (entry.points || 0) > 0;
+                  skillDifficultyInput.disabled = entry.progression_locked === true;
                 }
                 if (skillAttributeInput) {
                   skillAttributeInput.value = entry.attribute || "dx";
-                  skillAttributeInput.disabled = (entry.points || 0) > 0;
+                  skillAttributeInput.disabled = entry.progression_locked === true;
                 }
                 if (kindInput) kindInput.value = entry.kind || "item";
                 if (quantityInput) quantityInput.value = String(entry.quantity ?? 1);
@@ -812,7 +812,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const target = draft[section].find(item => item.id === editingId);
             if (target) {
               target.name = name; target.notes = notes;
-              if (skillDifficultyInput && (target.points || 0) === 0) {
+              if (skillDifficultyInput && target.progression_locked !== true) {
                 target.difficulty = skillDifficultyInput.value;
                 target.attribute = skillAttributeInput.value;
                 target.points = 0;

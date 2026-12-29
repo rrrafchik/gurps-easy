@@ -47,6 +47,14 @@ export function calculateAttributePointCost(attributes) {
   );
 }
 
+/** Marginal CP price for one purchased level of a primary attribute. */
+export function calculateAttributeIncreaseCost(key) {
+  if (!Object.hasOwn(ATTRIBUTE_COSTS, key)) {
+    throw new TypeError(`Unknown primary attribute: ${key}`);
+  }
+  return ATTRIBUTE_COSTS[key];
+}
+
 /**
  * Calculates secondary characteristics from ST/DX/IQ/HT.
  * Optional adjustments represent purchased levels; no trait automation is implied.

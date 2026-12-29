@@ -181,6 +181,52 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           };
           inboxRefresh.addEventListener("click", refreshAdvancementInbox);
           await refreshAdvancementInbox();
+          if (characterApi.listCampaignNotifications) {
+            const notificationPanel = el("section", "feature-card campaign-notifications");
+            notificationPanel.append(el("h3", "", "Уведомления мастеру"));
+            const notificationList = el("div", "campaign-notification-list");
+            const notificationStatus = el("p", "campaign-status", "Загружаем уведомления…");
+            notificationPanel.append(notificationStatus, notificationList);
+            advancementInbox.append(notificationPanel);
+            const refreshNotifications = async () => {
+              try {
+                const notifications = await characterApi.listCampaignNotifications(id);
+                notificationList.replaceChildren();
+                const unread = notifications.filter(item => !item.read_at).length;
+                notificationStatus.textContent = unread ? `Непрочитанных: ${unread}` : "Новых уведомлений нет.";
+                for (const notification of notifications) {
+                  const payload = notification.payload || {};
+                  const label = ({ st: "СИЛ (ST)", dx: "ЛОВ (DX)", iq: "ИНТ (IQ)", ht: "ЗДР (HT)" })[payload.attribute] || payload.attribute || "Характеристика";
+                  const row = el("article", "campaign-notification-row");
+                  row.append(
+                    el("strong", "", `${payload.character_name || "Персонаж"} · ${label}`),
+                    el("span", "campaign-status", `${payload.previous_value} → ${payload.new_value} · ${payload.cost} CP · покупка уже применена`),
+                    el("time", "", notification.created_at ? new Date(notification.created_at).toLocaleString("ru-RU") : "")
+                  );
+                  if (!notification.read_at) {
+                    const markRead = button("Отметить прочитанным", "button button-secondary");
+                    markRead.type = "button";
+                    markRead.addEventListener("click", async () => {
+                      markRead.disabled = true;
+                      try {
+                        await characterApi.markCampaignNotificationRead(notification.id);
+                        await refreshNotifications();
+                      } catch (error) {
+                        notificationStatus.textContent = errorText(error);
+                        markRead.disabled = false;
+                      }
+                    });
+                    row.append(markRead);
+                  }
+                  notificationList.append(row);
+                }
+              } catch (error) {
+                notificationStatus.textContent = errorText(error);
+              }
+            };
+            await refreshNotifications();
+            notificationPanel.refreshNotifications = refreshNotifications;
+          }
           const pollId = globalThis.setInterval(() => {
             if (advancementInboxPoll !== pollId) return;
             const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
@@ -189,7 +235,11 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               advancementInboxPoll = null;
               return;
             }
-            if (globalThis.document?.visibilityState !== "hidden") refreshAdvancementInbox();
+            if (globalThis.document?.visibilityState !== "hidden") {
+              refreshAdvancementInbox();
+              const notifications = advancementInbox.querySelector(".campaign-notifications");
+              notifications?.refreshNotifications?.();
+            }
           }, 30000);
           advancementInboxPoll = pollId;
         }

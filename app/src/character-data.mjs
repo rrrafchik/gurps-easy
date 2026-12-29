@@ -118,6 +118,9 @@ export function validateCharacterData(data) {
         throw new TypeError(`Элемент ${section} №${index + 1}: заметки должны быть текстом до 2000 символов.`);
       }
       if (section === "skills") {
+        if (item.progression_locked !== undefined && typeof item.progression_locked !== "boolean") {
+          throw new TypeError(`Навык №${index + 1}: признак блокировки параметров должен быть логическим.`);
+        }
         const hasSkillMetadata = ["difficulty", "attribute", "points"].some(key => item[key] !== undefined);
         if (hasSkillMetadata) {
           if (!["easy", "average", "hard", "very_hard"].includes(item.difficulty)) {
@@ -130,6 +133,9 @@ export function validateCharacterData(data) {
             || (item.points !== 0 && item.points !== 1 && item.points !== 2 && item.points !== 4
               && item.points < 8 || item.points >= 8 && (item.points - 8) % 4 !== 0)) {
             throw new TypeError(`Навык №${index + 1}: очки должны соответствовать таблице стоимости GURPS.`);
+          }
+          if (item.points > 0 && item.progression_locked !== true) {
+            throw new TypeError(`Навык №${index + 1}: оплаченный уровень должен быть защищён от прямого изменения.`);
           }
         }
       }

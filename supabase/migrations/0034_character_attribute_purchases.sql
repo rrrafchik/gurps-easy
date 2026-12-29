@@ -126,7 +126,7 @@ declare
   v_session_id uuid;
   v_notification_count integer := 0;
 begin
-  if auth.uid() is null or p_attribute not in ('st','dx','iq','ht') then
+  if auth.uid() is null or p_attribute is null or p_attribute not in ('st','dx','iq','ht') then
     raise exception 'Некорректная характеристика' using errcode = '22023';
   end if;
 
@@ -149,7 +149,107 @@ begin
   v_cost := case when p_attribute in ('st','ht') then 10 else 20 end;
   v_old_attributes := v_character.data->'attributes';
   if jsonb_typeof(v_old_attributes) is distinct from 'object'
-    or (v_old_attributes->>p_attribute) !~ '^-?[0-9]+$' then
+    or v_old_attributes->>p_attribute is null
+    or (v_old_attributes->>p_attribute) !~ '^-?[0-9]+
+    raise exception 'Исходное значение характеристики некорректно' using errcode = '22023';
+  end if;
+  v_old_value := (v_old_attributes->>p_attribute)::integer;
+  if v_old_value >= 2147483647 then
+    raise exception 'Достигнут предел числового значения характеристики' using errcode = '22003';
+  end if;
+  v_new_value := v_old_value + 1;
+  select coalesce(sum(delta),0) into v_balance
+    from public.character_point_ledger where character_id = p_character_id;
+  if v_balance < v_cost then
+    raise exception 'Недостаточно CP: требуется %, доступно %',v_cost,v_balance using errcode = '22023';
+  end if;
+
+  v_new_attributes := jsonb_set(v_old_attributes, array[p_attribute], to_jsonb(v_new_value), false);
+  insert into public.character_attribute_write_permits(
+    transaction_id,character_id,actor_id,expected_old_attributes,expected_new_attributes
+  ) values (txid_current(),p_character_id,auth.uid(),v_old_attributes,v_new_attributes);
+
+  update public.characters
+     set data = jsonb_set(data,'{attributes}',v_new_attributes,false)
+   where id = p_character_id;
+  delete from public.character_attribute_write_permits
+   where transaction_id = txid_current() and character_id = p_character_id and actor_id = auth.uid();
+
+  insert into public.character_point_ledger(
+    campaign_id,character_id,actor_id,entry_type,category,delta,description
+  ) values (
+    v_character.campaign_id,p_character_id,auth.uid(),'spend','attributes',-v_cost,
+    'Повышение ' || upper(p_attribute) || ' с ' || v_old_value || ' до ' || v_new_value
+  );
+
+  select s.id into v_session_id from public.game_sessions s
+   where s.campaign_id = v_character.campaign_id and s.status = 'active'
+   order by s.started_at desc limit 1;
+  if v_session_id is not null then
+    insert into public.session_events(session_id,character_id,actor_id,event_type,event_data,snapshot)
+    values (v_session_id,p_character_id,auth.uid(),'attribute_purchased',
+      jsonb_build_object('attribute',p_attribute,'previous_value',v_old_value,'new_value',v_new_value,'cost',v_cost),
+      jsonb_build_object('character_name',v_character.name));
+  end if;
+
+  if v_policy = 'approval' then
+    insert into public.campaign_notifications(campaign_id,recipient_id,actor_id,notification_type,payload)
+    select v_character.campaign_id,m.user_id,auth.uid(),'attribute_purchased',
+      jsonb_build_object('character_id',p_character_id,'character_name',v_character.name,
+        'attribute',p_attribute,'previous_value',v_old_value,'new_value',v_new_value,'cost',v_cost)
+      from public.campaign_members m
+     where m.campaign_id = v_character.campaign_id and m.removed_at is null
+       and m.role in ('owner','gm') and m.user_id <> auth.uid();
+    get diagnostics v_notification_count = row_count;
+  end if;
+
+  return jsonb_build_object('character_id',p_character_id,'attribute',p_attribute,
+    'previous_value',v_old_value,'new_value',v_new_value,'cost',v_cost,
+    'available',v_balance-v_cost,'notification_count',v_notification_count,
+    'session_event_created',v_session_id is not null);
+end
+$$;
+
+create or replace function public.list_campaign_notifications(p_campaign_id uuid)
+returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null or not app.is_member(p_campaign_id)
+    or not app.has_permission(p_campaign_id,'character.manage') then
+    raise exception 'Недостаточно прав' using errcode = '42501';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id',n.id,'type',n.notification_type,
+      'payload',n.payload,'created_at',n.created_at,'read_at',n.read_at)
+      order by n.created_at desc)
+      from public.campaign_notifications n
+     where n.campaign_id = p_campaign_id and n.recipient_id = auth.uid()
+  ),'[]'::jsonb);
+end
+$$;
+
+create or replace function public.mark_campaign_notification_read(p_notification_id uuid)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.campaign_notifications n set read_at = coalesce(n.read_at,now())
+   where n.id = p_notification_id and n.recipient_id = auth.uid()
+     and app.is_member(n.campaign_id) and app.has_permission(n.campaign_id,'character.manage');
+  return found;
+end
+$$;
+
+revoke all on function public.purchase_character_attribute(uuid,text) from public,anon;
+revoke all on function public.list_campaign_notifications(uuid) from public,anon;
+revoke all on function public.mark_campaign_notification_read(uuid) from public,anon;
+grant execute on function public.purchase_character_attribute(uuid,text) to authenticated,service_role;
+grant execute on function public.list_campaign_notifications(uuid) to authenticated,service_role;
+grant execute on function public.mark_campaign_notification_read(uuid) to authenticated,service_role;
+
+commit;
+ then
     raise exception 'Исходное значение характеристики некорректно' using errcode = '22023';
   end if;
   v_old_value := (v_old_attributes->>p_attribute)::integer;

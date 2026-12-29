@@ -95,6 +95,20 @@ export function createCharacterApi(http, session) {
       }));
     },
 
+    async adjustSkill(characterId, skillId, direction, difficulty, attribute, idempotencyKey) {
+      const difficulties = ["easy", "average", "hard", "very_hard"];
+      const attributes = ["st", "dx", "iq", "ht"];
+      if (!characterId || typeof skillId !== "string" || !skillId.trim() || skillId.length > 100
+        || ![-1, 1].includes(direction) || !difficulties.includes(difficulty)
+        || !attributes.includes(attribute) || !idempotencyKey) {
+        throw new TypeError("Некорректная операция изменения навыка.");
+      }
+      return run(() => http.post("/rest/v1/rpc/adjust_character_skill", {
+        p_character_id: characterId, p_skill_id: skillId, p_direction: direction,
+        p_difficulty: difficulty, p_attribute: attribute, p_idempotency_key: idempotencyKey
+      }));
+    },
+
     async listCampaignNotifications(campaignId) {
       if (!campaignId) throw new TypeError("Не указана кампания.");
       const result = await run(() => http.post("/rest/v1/rpc/list_campaign_notifications", {

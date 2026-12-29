@@ -249,7 +249,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         if (typeof compactCpValue !== "undefined" && compactCpValue) compactCpValue.textContent = `CP · ${account.available}`;
         return account;
       };
-      if (canEdit && character.owner_id !== user.id) {
+      if (canManage) {
         const awardAmount = field(accountCard, "awardAmount", "Начислить очки персонажа (CP)", { type: "number", value: "1" });
         awardAmount.min = "1"; awardAmount.max = "1000"; awardAmount.step = "1";
         const awardReason = field(accountCard, "awardReason", "Причина начисления", { value: "Награда за сессию", maxLength: 500 });

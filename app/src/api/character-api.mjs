@@ -75,11 +75,11 @@ export function createCharacterApi(http, session) {
       return run(() => http.post("/rest/v1/rpc/award_character_points", { p_character_id: characterId, p_amount: amount, p_description: clean }));
     },
 
-    async purchaseAttribute(characterId, key) {
+    async purchaseAttribute(characterId, key, idempotencyKey) {
       const keys = ["st", "dx", "iq", "ht"];
-      if (!characterId || !keys.includes(key)) throw new TypeError("Некорректная базовая характеристика.");
+      if (!characterId || !keys.includes(key) || !idempotencyKey) throw new TypeError("Некорректная базовая характеристика или ключ операции.");
       return run(() => http.post("/rest/v1/rpc/purchase_character_attribute", {
-        p_character_id: characterId, p_attribute: key
+        p_character_id: characterId, p_attribute: key, p_idempotency_key: idempotencyKey
       }));
     },
 

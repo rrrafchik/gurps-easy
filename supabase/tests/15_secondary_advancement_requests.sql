@@ -13,6 +13,9 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
 select public.award_character_points(:'character_id',50,'Награда для тестов развития');
+select public.create_game_session(:'campaign_id','Сессия вторичных характеристик') as session_payload \gset
+select (:'session_payload'::jsonb->>'id') as session_id \gset
+select public.transition_game_session(:'session_id','start');
 reset role;
 
 -- A player can directly adjust secondary characteristics; positive changes spend CP immediately.
@@ -84,6 +87,11 @@ select tests.assert(
   jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=8,
   'GM receives notifications for every secondary increase and decrease'
 );
+select tests.assert(
+  jsonb_array_length(public.list_session_events(:'session_id'))=8,
+  'secondary increases and decreases are recorded in the active session journal'
+);
+select public.transition_game_session(:'session_id','end');
 select tests.assert(auth.uid()='66666666-6666-6666-6666-666666666666'::uuid,
   'GM JWT identity is active');
 select tests.assert(app.has_permission(:'campaign_id','character.manage'),

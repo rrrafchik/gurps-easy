@@ -117,6 +117,22 @@ export function validateCharacterData(data) {
       if (typeof item.notes !== "string" || item.notes.length > 2000) {
         throw new TypeError(`Элемент ${section} №${index + 1}: заметки должны быть текстом до 2000 символов.`);
       }
+      if (section === "skills") {
+        const hasSkillMetadata = ["difficulty", "attribute", "points"].some(key => item[key] !== undefined);
+        if (hasSkillMetadata) {
+          if (!["easy", "average", "hard", "very_hard"].includes(item.difficulty)) {
+            throw new TypeError(`Навык №${index + 1}: укажите корректную сложность GURPS.`);
+          }
+          if (!["st", "dx", "iq", "ht"].includes(item.attribute)) {
+            throw new TypeError(`Навык №${index + 1}: укажите базовую характеристику ST/DX/IQ/HT.`);
+          }
+          if (!Number.isInteger(item.points) || item.points < 0 || item.points > 10000
+            || (item.points !== 0 && item.points !== 1 && item.points !== 2 && item.points !== 4
+              && item.points < 8 || item.points >= 8 && (item.points - 8) % 4 !== 0)) {
+            throw new TypeError(`Навык №${index + 1}: очки должны соответствовать таблице стоимости GURPS.`);
+          }
+        }
+      }
       if (section === "equipment" && item.equipped !== undefined && typeof item.equipped !== "boolean") {
         throw new TypeError(`Предмет снаряжения №${index + 1}: признак экипировки должен быть логическим.`);
       }

@@ -118,7 +118,7 @@ grant all on public.campaign_notifications to service_role;
 
 create or replace function public.purchase_character_attribute(p_character_id uuid, p_attribute text, p_idempotency_key uuid)
 returns jsonb language plpgsql security definer set search_path = ''
-as $$
+as $purchase$
 declare
   v_character public.characters%rowtype;
   v_policy text;
@@ -237,7 +237,7 @@ begin
   where actor_id = auth.uid() and idempotency_key = p_idempotency_key;
   return v_result;
 end
-$;
+$purchase$;
 
 create or replace function public.list_campaign_notifications(p_campaign_id uuid)
 returns jsonb language plpgsql stable security definer set search_path = ''
@@ -271,7 +271,7 @@ $$;
 revoke all on function public.purchase_character_attribute(uuid,text,uuid) from public,anon;
 revoke all on function public.list_campaign_notifications(uuid) from public,anon;
 revoke all on function public.mark_campaign_notification_read(uuid) from public,anon;
-grant execute on function public.purchase_character_attribute(uuid,text) to authenticated,service_role;
+grant execute on function public.purchase_character_attribute(uuid,text,uuid) to authenticated,service_role;
 grant execute on function public.list_campaign_notifications(uuid) to authenticated,service_role;
 grant execute on function public.mark_campaign_notification_read(uuid) to authenticated,service_role;
 

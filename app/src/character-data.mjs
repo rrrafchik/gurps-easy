@@ -122,6 +122,9 @@ export function validateCharacterData(data) {
           throw new TypeError(`Навык №${index + 1}: признак блокировки параметров должен быть логическим.`);
         }
         const hasSkillMetadata = ["difficulty", "attribute", "points"].some(key => item[key] !== undefined);
+        if (item.progression_locked === true && !hasSkillMetadata) {
+          throw new TypeError(`Навык №${index + 1}: заблокированная прогрессия требует структурированных параметров.`);
+        }
         if (hasSkillMetadata) {
           if (!["easy", "average", "hard", "very_hard"].includes(item.difficulty)) {
             throw new TypeError(`Навык №${index + 1}: укажите корректную сложность GURPS.`);

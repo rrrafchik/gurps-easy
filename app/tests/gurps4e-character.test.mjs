@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   calculateAttributePointCost,
+  calculateAttributeIncreaseCost,
   calculateSecondaryCharacteristics,
   calculateSecondaryAdjustmentPointCost,
   calculateBasicDamage,
@@ -16,6 +17,15 @@ test("GURPS 4e attribute point costs use ST/HT 10 and DX/IQ 20 per level", () =>
   assert.equal(calculateAttributePointCost({ st: 11, dx: 11, iq: 9, ht: 9 }), 0);
   assert.equal(calculateAttributePointCost({ st: 8, dx: 12, iq: 10, ht: 10 }), 20);
   assert.equal(calculateAttributePointCost({ st: 10, dx: 10, iq: 10, ht: 12 }), 20);
+});
+
+test("primary attribute purchases cost 10 CP for ST/HT and 20 CP for DX/IQ", () => {
+  assert.equal(calculateAttributeIncreaseCost("st"), 10);
+  assert.equal(calculateAttributeIncreaseCost("ht"), 10);
+  assert.equal(calculateAttributeIncreaseCost("dx"), 20);
+  assert.equal(calculateAttributeIncreaseCost("iq"), 20);
+  assert.throws(() => calculateAttributeIncreaseCost("will"), /Unknown primary attribute/);
+  assert.throws(() => calculateAttributeIncreaseCost("__proto__"), /Unknown primary attribute/);
 });
 
 test("secondary characteristics for an average character", () => {

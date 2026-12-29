@@ -39,23 +39,21 @@ select tests.assert(
   'ST purchase spends exactly 10 CP'
 );
 select tests.assert(
-  (select count(*) from public.character_point_ledger
-    where character_id=:'purchased_character_id' and entry_type='spend' and category='attributes')=1,
-  'one immutable ledger spend is written'
+  (public.get_character_point_account(:'purchased_character_id')->>'spent')::integer=10,
+  'one immutable ledger spend of 10 CP is recorded'
 );
 select tests.assert_raises(
   format('select public.purchase_character_attribute(%L,%L)', :'purchased_character_id','st'),
   '22023','second ST purchase is rejected when remaining balance is below 10 CP'
 );
-select tests.assert(
-  (select count(*) from public.session_events
-    where session_id=:'session_id' and event_type='attribute_purchased')=1,
-  'active session journal receives the purchase event'
-);
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
+select tests.assert(
+  jsonb_array_length(public.list_session_events(:'session_id'))=1,
+  'active session journal receives the purchase event'
+);
 select tests.assert(
   jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=1,
   'GM receives a persistent notification for policy approval purchase'

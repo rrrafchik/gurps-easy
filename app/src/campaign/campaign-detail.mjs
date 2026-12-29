@@ -3,11 +3,11 @@ import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
 import { createSessionRollPanel } from "./session-roll-panel.mjs";
 
 export function createCampaignDetailRenderer({ root, getRouter, campaignApi, sessionApi, characterApi }) {
-  let advancementInboxPoll = null;
+  let campaignNotificationPoll = null;
   return async function renderCampaignDetail(id) {
-    if (advancementInboxPoll !== null) {
-      globalThis.clearInterval(advancementInboxPoll);
-      advancementInboxPoll = null;
+    if (campaignNotificationPoll !== null) {
+      globalThis.clearInterval(campaignNotificationPoll);
+      campaignNotificationPoll = null;
     }
     const panel = card("Кампания", "Загружаем данные…");
     root.replaceChildren(panel);
@@ -173,16 +173,16 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           notificationRefresh.addEventListener("click", refreshNotifications);
           await refreshNotifications();
           const pollId = globalThis.setInterval(() => {
-            if (advancementInboxPoll !== pollId) return;
+            if (campaignNotificationPoll !== pollId) return;
             const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
             if (currentPath !== `/campaigns/${encodeURIComponent(id)}`) {
               globalThis.clearInterval(pollId);
-              advancementInboxPoll = null;
+              campaignNotificationPoll = null;
               return;
             }
             if (globalThis.document?.visibilityState !== "hidden") refreshNotifications();
           }, 30000);
-          advancementInboxPoll = pollId;
+          campaignNotificationPoll = pollId;
         }
         if (canManageSessions) {
           const createForm = el("form", "auth-form");

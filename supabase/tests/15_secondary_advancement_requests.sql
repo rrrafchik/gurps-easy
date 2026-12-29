@@ -124,14 +124,7 @@ select public.review_secondary_character_advancement(:'speed_request',true);
 
 -- Cross the Basic Speed floor using both paid and GM-manual speed adjustments.
 update public.characters
-   set data=jsonb_set(
-     jsonb_set(
-       jsonb_set(
-         case when jsonb_typeof(data->'secondary_manual_adjustments')='object'
-           then data else jsonb_set(data,'{secondary_manual_adjustments}','{}'::jsonb,true) end,
-         '{attributes,ht}','11'::jsonb,true),
-       '{secondary_manual_adjustments,basicSpeed}','0.5'::jsonb,true),
-     '{secondary_manual_adjustments,basicMove}','1'::jsonb,true)
+   set data='{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":11},"secondary_adjustments":{"hp":1,"fp":1,"will":1,"per":0,"basicSpeed":0.25,"basicMove":0},"secondary_manual_adjustments":{"basicSpeed":0.5,"basicMove":1},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
  where id=:'character_id';
 reset role;
 
@@ -162,7 +155,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
 update public.characters
-   set data=jsonb_set(data,'{secondary_manual_adjustments,basicSpeed}','1.5'::jsonb,true)
+   set data='{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":11},"secondary_adjustments":{"hp":1,"fp":1,"will":1,"per":0,"basicSpeed":0.25,"basicMove":1},"secondary_manual_adjustments":{"basicSpeed":1.5,"basicMove":1},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
  where id=:'character_id';
 select tests.assert_raises(
   format('select public.review_secondary_character_advancement(%L,true)', :'stale_move_request'),

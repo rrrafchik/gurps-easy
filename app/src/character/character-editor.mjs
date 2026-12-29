@@ -645,7 +645,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 const skillLevel = calculateSkillLevel(draft.attributes, entry.attribute, entry.difficulty, points, skillAdjustments);
                 const relative = skillLevel?.relativeLevel;
                 const levelText = relative === null ? "не изучен" : `${attributeLabel}${relative >= 0 ? "+" : ""}${relative} = ${skillLevel.level}`;
-                row.append(el("p", "campaign-status", `${difficultyLabel} · ${attributeLabel} · ${points} CP · уровень ${levelText}`));
+                row.append(el("p", "campaign-status", `${difficultyLabel} · ${attributeLabel} · стоимость текущего уровня: ${points} CP · уровень ${levelText}`));
                 if (character?.owner_id === user.id && characterApi.adjustSkill) {
                   const controls = el("div", "character-advancement-controls");
                   const increase = button(`+ уровень · ${calculateNextSkillPoints(points, 1) - points} CP`, "button button-secondary character-attribute-purchase");

@@ -95,6 +95,35 @@ select tests.assert(
   public.get_character_sheet(:'skill_character_id')->'data'->'skills' = :'skill_data_json'::jsonb->'skills',
   'test payload preserves all stored skill progression metadata'
 );
+select jsonb_pretty(public.get_character_sheet(:'skill_character_id')->'data'->'skills') as actual_skills;
+select jsonb_pretty(:'skill_data_json'::jsonb->'skills') as expected_skills;
+select (
+  exists (
+    select 1
+    from jsonb_array_elements(public.get_character_sheet(:'skill_character_id')->'data'->'skills') as old_skill(value)
+    join jsonb_array_elements(:'skill_data_json'::jsonb->'skills') as new_skill(value)
+      on old_skill.value->>'id'=new_skill.value->>'id'
+    where (
+      coalesce(old_skill.value->'difficulty','null'::jsonb) is distinct from coalesce(new_skill.value->'difficulty','null'::jsonb)
+      or coalesce(old_skill.value->'attribute','null'::jsonb) is distinct from coalesce(new_skill.value->'attribute','null'::jsonb)
+      or coalesce(old_skill.value->'points','0'::jsonb) is distinct from coalesce(new_skill.value->'points','0'::jsonb)
+      or coalesce(old_skill.value->'progression_locked','false'::jsonb) is distinct from coalesce(new_skill.value->'progression_locked','false'::jsonb)
+    ) and (
+      coalesce(old_skill.value->'points','0'::jsonb)<>'0'::jsonb
+      or coalesce(new_skill.value->'points','0'::jsonb)<>'0'::jsonb
+      or coalesce(old_skill.value->'progression_locked','false'::jsonb)='true'::jsonb
+      or coalesce(new_skill.value->'progression_locked','false'::jsonb)='true'::jsonb
+    )
+  )
+  or exists (
+    select 1 from jsonb_array_elements(:'skill_data_json'::jsonb->'skills') as new_skill(value)
+    where coalesce(new_skill.value->'points','0'::jsonb)<>'0'::jsonb
+      and not exists (
+        select 1 from jsonb_array_elements(public.get_character_sheet(:'skill_character_id')->'data'->'skills') as old_skill(value)
+        where old_skill.value->>'id'=new_skill.value->>'id'
+      )
+  )
+) as progression_changed;
 
 update public.characters
 set data=jsonb_set(:'skill_data_json'::jsonb,

@@ -75,11 +75,23 @@ export function createCharacterApi(http, session) {
       return run(() => http.post("/rest/v1/rpc/award_character_points", { p_character_id: characterId, p_amount: amount, p_description: clean }));
     },
 
-    async purchaseAttribute(characterId, key, idempotencyKey) {
+    async adjustAttribute(characterId, key, direction, idempotencyKey) {
       const keys = ["st", "dx", "iq", "ht"];
-      if (!characterId || !keys.includes(key) || !idempotencyKey) throw new TypeError("Некорректная базовая характеристика или ключ операции.");
-      return run(() => http.post("/rest/v1/rpc/purchase_character_attribute", {
-        p_character_id: characterId, p_attribute: key, p_idempotency_key: idempotencyKey
+      if (!characterId || !keys.includes(key) || ![-1, 1].includes(direction) || !idempotencyKey) {
+        throw new TypeError("Некорректная операция изменения базовой характеристики.");
+      }
+      return run(() => http.post("/rest/v1/rpc/adjust_character_attribute", {
+        p_character_id: characterId, p_attribute: key, p_direction: direction, p_idempotency_key: idempotencyKey
+      }));
+    },
+
+    async adjustSecondaryCharacteristic(characterId, key, direction, idempotencyKey) {
+      const keys = ["hp", "fp", "will", "per", "basicSpeed", "basicMove"];
+      if (!characterId || !keys.includes(key) || ![-1, 1].includes(direction) || !idempotencyKey) {
+        throw new TypeError("Некорректная операция изменения вторичной характеристики.");
+      }
+      return run(() => http.post("/rest/v1/rpc/adjust_secondary_characteristic", {
+        p_character_id: characterId, p_stat_key: key, p_direction: direction, p_idempotency_key: idempotencyKey
       }));
     },
 
@@ -96,49 +108,6 @@ export function createCharacterApi(http, session) {
       return run(() => http.post("/rest/v1/rpc/mark_campaign_notification_read", {
         p_notification_id: notificationId
       }));
-    },
-
-    async requestSecondaryAdvancement(characterId, key) {
-      const keys = ["hp", "fp", "will", "per", "basicSpeed", "basicMove"];
-      if (!characterId || !keys.includes(key)) throw new TypeError("Некорректная вторичная характеристика.");
-      return run(() => http.post("/rest/v1/rpc/request_secondary_character_advancement", {
-        p_character_id: characterId, p_stat_key: key
-      }));
-    },
-
-    async listCampaignSecondaryAdvancementRequests(campaignId) {
-      if (!campaignId) throw new TypeError("Не указана кампания.");
-      const result = await run(() => http.post(
-        "/rest/v1/rpc/list_campaign_secondary_advancement_requests",
-        { p_campaign_id: campaignId }
-      ));
-      return Array.isArray(result) ? result : [];
-    },
-
-    async listCharacterSecondaryAdvancementRequests(characterId) {
-      if (!characterId) throw new TypeError("Не указан персонаж.");
-      const result = await run(() => http.post(
-        "/rest/v1/rpc/list_character_secondary_advancement_requests",
-        { p_character_id: characterId }
-      ));
-      return Array.isArray(result) ? result : [];
-    },
-
-    async reviewSecondaryAdvancement(requestId, approve) {
-      if (!requestId || typeof approve !== "boolean") throw new TypeError("Некорректное решение по заявке.");
-      return run(() => http.post("/rest/v1/rpc/review_secondary_character_advancement", {
-        p_request_id: requestId, p_approve: approve
-      }));
-    },
-
-    async getAdvancementPolicy(campaignId) {
-      if (!campaignId) throw new TypeError("Не указана кампания.");
-      return run(() => http.post("/rest/v1/rpc/get_campaign_advancement_policy", { p_campaign_id: campaignId }));
-    },
-
-    async setAdvancementPolicy(campaignId, policies) {
-      if (!campaignId || !policies || typeof policies !== "object" || Array.isArray(policies)) throw new TypeError("Некорректные настройки развития.");
-      return run(() => http.post("/rest/v1/rpc/set_campaign_advancement_policy", { p_campaign_id: campaignId, p_policies: policies }));
     },
 
     async updateVisibility(characterId, visibleSections) {

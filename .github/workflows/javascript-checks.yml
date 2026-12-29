@@ -64,6 +64,8 @@ jobs:
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
+      - name: Match Supabase service_role function grants in test shim
+        run: psql -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, app TO service_role;"
       - name: Run SQL regression suite
         shell: bash
         run: |

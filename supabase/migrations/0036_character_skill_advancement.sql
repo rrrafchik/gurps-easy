@@ -251,6 +251,9 @@ begin
       and (v_points<8 or (v_points-8)%4<>0)) then
     raise exception 'Текущее количество CP навыка некорректно' using errcode='22023';
   end if;
+  if v_points>0 and v_skill->'progression_locked' is distinct from 'true'::jsonb then
+    raise exception 'Существующий уровень навыка не подтверждён серверной покупкой; обратитесь к мастеру' using errcode='22023';
+  end if;
 
   if p_direction=1 then
     v_new_points:=case v_points when 0 then 1 when 1 then 2 when 2 then 4 when 4 then 8 else v_points+4 end;

@@ -862,3 +862,11 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Added JS pricing/API regression cases and SQL regression file `17_character_attribute_purchases.sql` for immediate application under `approval`, exact CP spend, insufficient balance, active-session event, GM notification/read state, owner PATCH denial and GM manual edit.
 - The migration and tests have not yet been run in the user's local Supabase. GitHub CI has not yet been confirmed for this slice. Do not apply 0034 locally until CI SQL validation is complete.
 - Feature branch: `ge-027-4-attribute-purchases`. It is stacked on `ge-027-3-2-integrity`; PR #5 remains unmerged and `development` is unchanged.
+
+
+### Дополнение GE-027.4 — надёжность повторных запросов
+
+- Добавлена закрытая таблица `character_attribute_purchase_operations` с уникальным ключом `(actor_id, idempotency_key)` и сохранённым результатом RPC.
+- `purchase_character_attribute` теперь принимает idempotency key. Повтор с тем же ключом возвращает исходный результат, не меняя характеристику, ledger, уведомления и журнал повторно. Использование того же ключа для другого персонажа/характеристики отклоняется.
+- UI сохраняет ключ покупки в localStorage до успешного перечитывания листа, чтобы восстановить результат после перезагрузки/потери сетевого ответа.
+- SQL regression покрывает повтор с тем же ключом и попытку повторного использования ключа для другой характеристики.

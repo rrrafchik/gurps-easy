@@ -217,7 +217,7 @@ end
 $purchase$;
 
 create or replace function public.adjust_character_attribute(
-  p_character_id uuid, p_attribute text, p_direction smallint, p_idempotency_key uuid
+  p_character_id uuid, p_attribute text, p_direction integer, p_idempotency_key uuid
 ) returns jsonb language plpgsql security definer set search_path = ''
 as $adjust$
 declare
@@ -328,7 +328,7 @@ revoke all on public.character_secondary_adjustment_operations from public,anon,
 grant all on public.character_secondary_adjustment_operations to service_role;
 
 create or replace function public.adjust_secondary_characteristic(
-  p_character_id uuid, p_stat_key text, p_direction smallint, p_idempotency_key uuid
+  p_character_id uuid, p_stat_key text, p_direction integer, p_idempotency_key uuid
 ) returns jsonb language plpgsql security definer set search_path = ''
 as $secondary$
 declare
@@ -487,10 +487,10 @@ drop function if exists public.purchase_secondary_adjustment(uuid,text,integer);
 drop table if exists public.campaign_advancement_settings;
 
 revoke all on function public.purchase_character_attribute(uuid,text,uuid) from public,anon;
-revoke all on function public.adjust_character_attribute(uuid,text,smallint,uuid) from public,anon;
-revoke all on function public.adjust_secondary_characteristic(uuid,text,smallint,uuid) from public,anon;
+revoke all on function public.adjust_character_attribute(uuid,text,integer,uuid) from public,anon;
+revoke all on function public.adjust_secondary_characteristic(uuid,text,integer,uuid) from public,anon;
 grant execute on function public.purchase_character_attribute(uuid,text,uuid) to authenticated,service_role;
-grant execute on function public.adjust_character_attribute(uuid,text,smallint,uuid) to authenticated,service_role;
-grant execute on function public.adjust_secondary_characteristic(uuid,text,smallint,uuid) to authenticated,service_role;
+grant execute on function public.adjust_character_attribute(uuid,text,integer,uuid) to authenticated,service_role;
+grant execute on function public.adjust_secondary_characteristic(uuid,text,integer,uuid) to authenticated,service_role;
 
 commit;

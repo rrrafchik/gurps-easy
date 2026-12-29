@@ -423,6 +423,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           attributeInputs[key] = input;
           if (!creating && character.owner_id === user.id && characterApi.purchaseAttribute) {
             const pointCost = calculateAttributeIncreaseCost(key);
+            const purchaseStorageKey = `gurps-easy:attribute-purchase:${character.id}:${key}`;
             let purchaseIdempotencyKey = null;
             const purchase = button(`Купить +1 · ${pointCost} CP`, "button button-secondary character-attribute-purchase");
             purchase.type = "button";
@@ -430,10 +431,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               purchase.disabled = true;
               requestStatus.textContent = `Покупаем ${label}…`;
               try {
+                if (!purchaseIdempotencyKey) {
+                  try { purchaseIdempotencyKey = globalThis.localStorage?.getItem(purchaseStorageKey) || null; } catch {}
+                }
                 purchaseIdempotencyKey ||= globalThis.crypto?.randomUUID?.();
                 if (!purchaseIdempotencyKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
+                try { globalThis.localStorage?.setItem(purchaseStorageKey, purchaseIdempotencyKey); } catch {}
                 const result = await characterApi.purchaseAttribute(character.id, key, purchaseIdempotencyKey);
                 const refreshed = await characterApi.get(character.id);
+                try { globalThis.localStorage?.removeItem(purchaseStorageKey); } catch {}
                 purchaseIdempotencyKey = null;
                 character = refreshed;
                 draft.attributes[key] = refreshed.data.attributes[key];

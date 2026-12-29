@@ -652,7 +652,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   const decrease = button("− уровень · без возврата CP", "button button-secondary character-attribute-decrease");
                   increase.type = "button";
                   decrease.type = "button";
-                  decrease.disabled = points === 0;\n                  increase.disabled = points >= 10000;
+                  decrease.disabled = points === 0;
+                  increase.disabled = points >= 10000;
                   const adjustSkill = async (direction, control) => {
                     if (dirty) {
                       notice(panel, "Сначала сохраните изменения листа, затем покупайте или понижайте навык.", "info");

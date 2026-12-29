@@ -13,6 +13,19 @@ alter table public.character_attribute_write_permits enable row level security;
 revoke all on public.character_attribute_write_permits from public, anon, authenticated;
 grant all on public.character_attribute_write_permits to service_role;
 
+create table public.character_attribute_purchase_operations (
+  actor_id uuid not null references auth.users(id) on delete cascade,
+  idempotency_key uuid not null,
+  character_id uuid not null references public.characters(id) on delete cascade,
+  attribute text not null check (attribute in ('st','dx','iq','ht')),
+  result jsonb,
+  created_at timestamptz not null default now(),
+  primary key (actor_id, idempotency_key)
+);
+alter table public.character_attribute_purchase_operations enable row level security;
+revoke all on public.character_attribute_purchase_operations from public, anon, authenticated;
+grant all on public.character_attribute_purchase_operations to service_role;
+
 create or replace function public.guard_owner_character_progression_data()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -103,7 +116,7 @@ alter table public.campaign_notifications enable row level security;
 revoke all on public.campaign_notifications from public, anon, authenticated;
 grant all on public.campaign_notifications to service_role;
 
-create or replace function public.purchase_character_attribute(p_character_id uuid, p_attribute text)
+create or replace function public.purchase_character_attribute(p_character_id uuid, p_attribute text, p_idempotency_key uuid)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -117,10 +130,23 @@ declare
   v_new_attributes jsonb;
   v_session_id uuid;
   v_notification_count integer := 0;
-  v_attribute_numeric numeric;
+  v_attribute_numeric numeric;\n  v_operation public.character_attribute_purchase_operations%rowtype;\n  v_result jsonb;
 begin
-  if auth.uid() is null or p_attribute is null or p_attribute not in ('st','dx','iq','ht') then
+  if auth.uid() is null or p_attribute is null or p_attribute not in ('st','dx','iq','ht') or p_idempotency_key is null then
     raise exception 'Некорректная характеристика' using errcode = '22023';
+  end if;
+
+  insert into public.character_attribute_purchase_operations(actor_id,idempotency_key,character_id,attribute)
+  values (auth.uid(),p_idempotency_key,p_character_id,p_attribute)
+  on conflict (actor_id,idempotency_key) do nothing;
+  select * into v_operation from public.character_attribute_purchase_operations
+  where actor_id = auth.uid() and idempotency_key = p_idempotency_key
+  for update;
+  if not found or v_operation.character_id <> p_character_id or v_operation.attribute <> p_attribute then
+    raise exception 'Ключ повтора уже использован для другой покупки' using errcode = '22023';
+  end if;
+  if v_operation.result is not null then
+    return v_operation.result;
   end if;
 
   select * into v_character from public.characters
@@ -200,12 +226,16 @@ begin
     get diagnostics v_notification_count = row_count;
   end if;
 
-  return jsonb_build_object('character_id',p_character_id,'attribute',p_attribute,
+  v_result := jsonb_build_object('character_id',p_character_id,'attribute',p_attribute,
     'previous_value',v_old_value,'new_value',v_new_value,'cost',v_cost,
     'available',v_balance-v_cost,'notification_count',v_notification_count,
     'session_event_created',v_session_id is not null);
+  update public.character_attribute_purchase_operations
+  set result = v_result
+  where actor_id = auth.uid() and idempotency_key = p_idempotency_key;
+  return v_result;
 end
-$$;
+$;
 
 create or replace function public.list_campaign_notifications(p_campaign_id uuid)
 returns jsonb language plpgsql stable security definer set search_path = ''
@@ -236,7 +266,7 @@ begin
 end
 $$;
 
-revoke all on function public.purchase_character_attribute(uuid,text) from public,anon;
+revoke all on function public.purchase_character_attribute(uuid,text,uuid) from public,anon;
 revoke all on function public.list_campaign_notifications(uuid) from public,anon;
 revoke all on function public.mark_campaign_notification_read(uuid) from public,anon;
 grant execute on function public.purchase_character_attribute(uuid,text) to authenticated,service_role;

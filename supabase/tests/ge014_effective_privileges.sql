@@ -21,7 +21,9 @@ declare
     'public.audit_log',
     'public.character_states',
     'public.game_sessions',
-    'public.session_events'
+    'public.session_events',
+    'public.campaign_notifications',
+    'public.character_attribute_write_permits'
   ];
   v_expected_public_rpc text[] := array[
     'create_campaign',
@@ -62,7 +64,10 @@ declare
     'request_secondary_character_advancement',
     'list_campaign_secondary_advancement_requests',
     'list_character_secondary_advancement_requests',
-    'review_secondary_character_advancement'
+    'review_secondary_character_advancement',
+    'purchase_character_attribute',
+    'list_campaign_notifications',
+    'mark_campaign_notification_read'
   ];
   v_expected_app_wrappers text[] := array[
     'is_member',
@@ -230,7 +235,10 @@ begin
       if has_table_privilege('authenticated', v_table, 'select') then
         raise exception 'GE-014 FAIL: campaign_invitations has broad table SELECT instead of column allowlist';
       end if;
-    elsif v_table = any(array['public.character_states', 'public.game_sessions', 'public.session_events']) then
+    elsif v_table = any(array[
+      'public.character_states', 'public.game_sessions', 'public.session_events',
+      'public.campaign_notifications', 'public.character_attribute_write_permits'
+    ]) then
       if has_table_privilege('authenticated', v_table, 'select') then
         raise exception 'GE-014 FAIL: % must be readable only through filtered RPCs', v_table;
       end if;

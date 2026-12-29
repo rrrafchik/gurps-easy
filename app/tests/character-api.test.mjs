@@ -22,7 +22,7 @@ function harness() {
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
       if (path.includes("adjust_character_attribute")) return { attribute: "st", previous_value: 10, new_value: 11, cost: 10, refunded: 0, available: 0, notification_count: 1 };
       if (path.includes("adjust_secondary_characteristic")) return { key: "hp", previous_value: 10, new_value: 11, cost: 2, refunded: 0, available: 8, notification_count: 1 };
-      if (path.includes("list_campaign_notifications")) return [{ id: "n1", notification_type: "attribute_purchased", payload: { attribute: "st" } }];
+      if (path.includes("list_campaign_notifications")) return [{ id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }];
       if (path.includes("mark_campaign_notification_read")) return true;
       return [{ id: "ch1", campaign_id: body.campaign_id, owner_id: body.owner_id, version: 1 }];
     },

@@ -87,6 +87,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
 
     let compactCpValue = null;
     let accountDetails = null;
+    let refreshAccount = async () => {};
     if (!creating) {
       const statePanel = el("section", "feature-card character-current-state character-vitals-strip");
       statePanel.setAttribute("data-testid", "character-current-state");
@@ -242,7 +243,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       accountCard.append(el("h2", "", "Очки развития персонажа"));
       const accountStatus = el("p", "campaign-status", "Загружаем баланс CP…");
       accountCard.append(accountStatus);
-      const refreshAccount = async (message = "") => {
+      refreshAccount = async (message = "") => {
         const account = await characterApi.getPointAccount(character.id);
         accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP${message ? " · " + message : ""}`;
         if (typeof compactCpValue !== "undefined" && compactCpValue) compactCpValue.textContent = `CP · ${account.available}`;
@@ -277,7 +278,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         if (compactCpValue) compactCpValue.textContent = "CP · ошибка";
       });
       accountDetails = el("details", "character-point-details");
-      const summary = el("summary", "", "Баланс и заявки на развитие");
+      const summary = el("summary", "", "Баланс CP");
       accountDetails.append(summary, accountCard);
       panel.insertBefore(accountDetails, tabNav);
 
@@ -370,7 +371,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           makeInput(content, label, key, draft.attributes[key], { type: "number" });
           const input = content.lastChild.querySelector("input");
           input.readOnly = !creating && !canManage;
-          input.title = creating || canManage ? "Изменение характеристики пересчитает зависимые показатели." : "Базовые характеристики изменяет мастер; игроку доступны разрешённые покупки за CP.";
+          input.title = creating || canManage ? "Изменение характеристики пересчитает зависимые показатели." : "Игрок может повышать и понижать характеристику кнопками; повышение списывает CP, понижение не возвращает их.";
           input.step = "1";
           input.dataset.draftPath = `attributes.${key}`;
           input.dataset.valueType = "number";

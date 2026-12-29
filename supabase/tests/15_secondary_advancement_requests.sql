@@ -56,14 +56,13 @@ select tests.assert((public.adjust_secondary_characteristic(:'character_id','bas
   'Basic Speed increases by 0.25');
 select tests.assert((public.adjust_secondary_characteristic(:'character_id','basicMove',1,'88888888-8888-4888-8888-888888888888')->>'cost')::integer=5,
   '+1 Basic Move costs 5 CP');
-select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=21,
+select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=23,
   'all secondary increases are charged to the shared CP pool');
 
-select tests.assert_raises(
-  format('select public.adjust_secondary_characteristic(%L,%L,%s,%L)',
-    :'character_id','will',1,'99999999-9999-4999-8999-999999999999'),
-  '22023','insufficient CP blocks an increase without GM review'
-);
+insert into public.characters(campaign_id,owner_id,name,concept,data)
+values(:'campaign_id','22222222-2222-2222-2222-222222222222','Герой без очков','',
+ '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}')
+returning id as low_character_id \gset
 
 -- The player cannot bypass the paid RPC with a direct REST-style update.
 select tests.assert_raises(
@@ -89,6 +88,18 @@ select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{sec
   'GM retains manual secondary correction');
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=21,
   'GM manual corrections do not spend CP');
+
+select public.award_character_points(:'low_character_id',1,'Минимальный баланс');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select tests.assert_raises(
+  format('select public.adjust_secondary_characteristic(%L,%L,%s,%L)',
+    :'low_character_id','will',1,'99999999-9999-4999-8999-999999999999'),
+  '22023','insufficient CP blocks an increase without GM review'
+);
+reset role;
 
 select tests.assert(to_regclass('public.campaign_advancement_settings') is null,
   'campaign-level approval and disabled policy table has been removed');

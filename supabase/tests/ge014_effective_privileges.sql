@@ -1,5 +1,5 @@
 -- GE-014: read-only audit of effective Supabase privileges.
--- Run against the local Supabase database only.
+-- Run against a fully migrated Supabase-compatible PostgreSQL database (local Supabase or CI shim).
 -- This script performs catalog/ACL reads only; it creates or modifies no objects/data.
 
 \set ON_ERROR_STOP on

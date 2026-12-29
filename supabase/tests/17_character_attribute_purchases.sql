@@ -69,7 +69,41 @@ select tests.assert(
   (public.list_campaign_notifications(:'campaign_id')->0->>'read_at') is not null,
   'read state is persisted'
 );
+select public.award_character_points(:'purchased_character_id',20,'Дополнительный бюджет для DX');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select public.purchase_character_attribute(:'purchased_character_id','dx');
+select tests.assert(
+  (public.get_character_sheet(:'purchased_character_id')->'data'#>>'{attributes,dx}')::integer=11,
+  'DX purchase also applies immediately'
+);
+select tests.assert(
+  (public.get_character_point_account(:'purchased_character_id')->>'available')::integer=0,
+  'DX purchase spends exactly 20 CP'
+);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.set_campaign_advancement_policy(
+  :'campaign_id',
+  '{"attributes":"disabled","secondary":"approval","skills":"approval","advantages":"approval","disadvantages":"approval","abilities":"approval"}'::jsonb
+);
 select public.transition_game_session(:'session_id','end');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select tests.assert_raises(
+  format('select public.purchase_character_attribute(%L,%L)', :'purchased_character_id','iq'),
+  '42501','disabled policy rejects new attribute purchases'
+);
+select tests.assert(
+  (public.get_character_sheet(:'purchased_character_id')->'data'#>>'{attributes,iq}')::integer=10,
+  'disabled purchase leaves the attribute unchanged'
+);
 reset role;
 
 -- Direct owner PATCH remains blocked; GM manual attribute edits remain allowed.

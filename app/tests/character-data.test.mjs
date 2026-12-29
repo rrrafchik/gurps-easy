@@ -224,7 +224,7 @@ test("validates optional structured skill progression while preserving legacy sk
   const data = emptyCharacterData();
   data.skills.push(
     { id: "legacy", name: "Старый навык", notes: "" },
-    { id: "skill-1", name: "Фехтование", notes: "", difficulty: "hard", attribute: "dx", points: 4 }
+    { id: "skill-1", name: "Фехтование", notes: "", difficulty: "hard", attribute: "dx", points: 4, progression_locked: true }
   );
   assert.equal(validateCharacterData(data), data);
   for (const patch of [

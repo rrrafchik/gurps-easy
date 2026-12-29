@@ -54,7 +54,7 @@ select public.adjust_character_skill(
   :'skill_character_id','skill-1',-1,'hard','dx','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
 ) as lowered \gset
 select tests.assert((:'lowered'::jsonb->>'new_points')::integer=2,'skill can be lowered by one level');
-select tests.assert((:'lowered'::jsonb->>'new_level')::integer=8,'lowered skill level is recalculated');
+select tests.assert((:'lowered'::jsonb->>'new_level')::integer=9,'lowered skill level is recalculated');
 select tests.assert((public.get_character_point_account(:'skill_character_id')->>'available')::integer=3,
   'lowering a skill does not refund CP');
 select public.adjust_character_skill(

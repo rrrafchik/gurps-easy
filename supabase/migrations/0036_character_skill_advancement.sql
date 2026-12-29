@@ -239,7 +239,7 @@ begin
   v_points:=coalesce((v_skill->>'points')::integer,0);
   v_difficulty:=coalesce(v_skill->>'difficulty',p_difficulty);
   v_attribute:=coalesce(v_skill->>'attribute',p_attribute);
-  if v_difficulty not in ('easy','average','hard','very_hard') or v_attribute not in ('st','dx','iq','ht') then
+  if v_difficulty not in ('easy','average','hard','very_hard') or v_attribute not in ('st','dx','iq','ht','will','per') then
     raise exception 'Укажите сложность и базовую характеристику навыка' using errcode='22023';
   end if;
   if (v_skill->>'difficulty') is not null and v_skill->>'difficulty'<>p_difficulty

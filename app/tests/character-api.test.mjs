@@ -20,7 +20,11 @@ function harness() {
       if (path.includes("list_campaign_characters")) return [sheet];
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
-      if (path.includes("adjust_character_attribute")) return { attribute: "st", previous_value: 10, new_value: 11, cost: 10, refunded: 0, available: 0, notification_count: 1 };
+      if (path.includes("adjust_character_attribute")) return {
+        attribute: body.p_attribute, previous_value: 10, new_value: 10 + body.p_direction,
+        cost: body.p_direction > 0 ? 10 : 0, refunded: 0, available: body.p_direction > 0 ? 0 : 10,
+        notification_count: 1
+      };
       if (path.includes("adjust_secondary_characteristic")) return { key: "hp", previous_value: 10, new_value: 11, cost: 2, refunded: 0, available: 8, notification_count: 1 };
       if (path.includes("list_campaign_notifications")) return [{ id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }];
       if (path.includes("mark_campaign_notification_read")) return true;
@@ -119,7 +123,7 @@ test("changes primary and secondary characteristics directly through protected C
     attribute: "st", previous_value: 10, new_value: 11, cost: 10, refunded: 0, available: 0, notification_count: 1
   });
   assert.deepEqual(await api.adjustAttribute("ch1", "st", -1, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"), {
-    attribute: "st", previous_value: 10, new_value: 11, cost: 10, refunded: 0, available: 0, notification_count: 1
+    attribute: "st", previous_value: 10, new_value: 9, cost: 0, refunded: 0, available: 10, notification_count: 1
   });
   assert.deepEqual(await api.adjustSecondaryCharacteristic("ch1", "hp", 1, "cccccccc-cccc-4ccc-8ccc-cccccccccccc"), {
     key: "hp", previous_value: 10, new_value: 11, cost: 2, refunded: 0, available: 8, notification_count: 1
@@ -134,7 +138,7 @@ test("changes primary and secondary characteristics directly through protected C
     p_idempotency_key: "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
   });
   assert.deepEqual(await api.listCampaignNotifications("c1"), [
-    { id: "n1", notification_type: "attribute_purchased", payload: { attribute: "st" } }
+    { id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }
   ]);
   assert.equal(await api.markCampaignNotificationRead("n1"), true);
   await assert.rejects(api.adjustAttribute("ch1", "will", 1, "key"), TypeError);

@@ -227,6 +227,9 @@ test("validates optional structured skill progression while preserving legacy sk
     { id: "skill-1", name: "Фехтование", notes: "", difficulty: "hard", attribute: "dx", points: 4, progression_locked: true }
   );
   assert.equal(validateCharacterData(data), data);
+  const missingLockedMetadata = emptyCharacterData();
+  missingLockedMetadata.skills.push({ id: "locked", name: "Некорректный навык", notes: "", progression_locked: true });
+  assert.throws(() => validateCharacterData(missingLockedMetadata), /заблокированная прогрессия/);
   for (const patch of [
     { difficulty: "legendary", attribute: "dx", points: 1 },
     { difficulty: "easy", attribute: "foo", points: 1 },

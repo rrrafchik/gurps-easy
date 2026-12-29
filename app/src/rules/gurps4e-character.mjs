@@ -261,12 +261,12 @@ export function calculateEncumbrance({ basicLift, carriedWeight, basicMove, dodg
  * The controlling attribute and difficulty determine the resulting level.
  */
 const SKILL_DIFFICULTY_BASE = Object.freeze({
-  easy: -1,
-  average: -2,
-  hard: -3,
-  very_hard: -4
+  easy: 0,
+  average: -1,
+  hard: -2,
+  very_hard: -3
 });
-const SKILL_ATTRIBUTES = Object.freeze(["st", "dx", "iq", "ht"]);
+const SKILL_ATTRIBUTES = Object.freeze(["st", "dx", "iq", "ht", "will", "per"]);
 
 export function calculateSkillPointCost(difficulty, relativeLevel) {
   if (!Object.hasOwn(SKILL_DIFFICULTY_BASE, difficulty)) {

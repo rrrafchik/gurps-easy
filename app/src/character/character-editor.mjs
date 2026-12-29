@@ -1,6 +1,6 @@
 import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "../character-data.mjs";
 import { areCharacterDataEqual, migrateCharacterData } from "../character/character-migrations.mjs";
-import { calculateAttributePointCost, calculateAttributeIncreaseCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateAttributeIncreaseCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight, calculateSkillLevel } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
@@ -511,7 +511,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         if (manualAdjustments) content.append(manualAdjustments);
       } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
         const config = {
-          skills: { title: "Навыки", singular: "навык", description: "Записывайте название и произвольные заметки. Уровни и стоимость появятся после внедрения проверенных правил." },
+          skills: { title: "Навыки", singular: "навык", description: "Настройте сложность и базовую характеристику. Повышение навыка сразу списывает CP; понижение не возвращает потраченные очки." },
           advantages: { title: "Преимущества", singular: "преимущество", description: "Пока фиксируем название и заметки; очковая стоимость здесь не рассчитывается." },
           disadvantages: { title: "Недостатки", singular: "недостаток", description: "Пока фиксируем название и заметки; очковая стоимость здесь не рассчитывается." },
           equipment: { title: "Снаряжение", singular: "предмет", description: "Укажите общую массу каждого предмета в фунтах. Если масса хотя бы одного предмета неизвестна, итоговая нагрузка не рассчитывается." }
@@ -535,6 +535,17 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         editor.hidden = true;
         const nameInput = field(editor, "entryName", "Название", { maxLength: 200 });
         const notesInput = field(editor, "entryNotes", "Заметки", { required: false, maxLength: 2000, rows: 3 });
+        const skillDifficultyInput = section === "skills"
+          ? selectField(editor, "skillDifficulty", "Сложность навыка", [
+            ["easy", "Лёгкий (E)"], ["average", "Средний (A)"],
+            ["hard", "Сложный (H)"], ["very_hard", "Очень сложный (VH)"]
+          ])
+          : null;
+        const skillAttributeInput = section === "skills"
+          ? selectField(editor, "skillAttribute", "Базовая характеристика", [
+            ["dx", "ЛОВ (DX)"], ["iq", "ИНТ (IQ)"], ["st", "СИЛ (ST)"], ["ht", "ЗДР (HT)"]
+          ])
+          : null;
         const kindInput = section === "equipment"
           ? selectField(editor, "entryKind", "Тип предмета", [["item", "Предмет"], ["weapon", "Оружие"], ["armor", "Броня"], ["tool", "Инструмент"], ["consumable", "Расходуемый предмет"]])
           : null;
@@ -654,6 +665,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 editingId = entry.id;
                 nameInput.value = entry.name;
                 notesInput.value = entry.notes;
+                if (skillDifficultyInput) {
+                  skillDifficultyInput.value = entry.difficulty || "easy";
+                  skillDifficultyInput.disabled = (entry.points || 0) > 0;
+                }
+                if (skillAttributeInput) {
+                  skillAttributeInput.value = entry.attribute || "dx";
+                  skillAttributeInput.disabled = (entry.points || 0) > 0;
+                }
                 if (kindInput) kindInput.value = entry.kind || "item";
                 if (quantityInput) quantityInput.value = String(entry.quantity ?? 1);
                 if (equippedInput) equippedInput.checked = entry.equipped === true;
@@ -728,6 +747,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const target = draft[section].find(item => item.id === editingId);
             if (target) {
               target.name = name; target.notes = notes;
+              if (skillDifficultyInput && (target.points || 0) === 0) {
+                target.difficulty = skillDifficultyInput.value;
+                target.attribute = skillAttributeInput.value;
+                target.points = 0;
+              }
               if (quantityInput) target.quantity = quantity;
               if (kindInput) target.kind = kind;
               if (equippedInput) target.equipped = equippedInput.checked;
@@ -741,6 +765,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             }
           } else {
             const entry = { id: newId(), name, notes };
+            if (skillDifficultyInput) {
+              entry.difficulty = skillDifficultyInput.value;
+              entry.attribute = skillAttributeInput.value;
+              entry.points = 0;
+            }
             if (quantityInput) entry.quantity = quantity;
             if (kindInput) entry.kind = kind;
             if (equippedInput) entry.equipped = equippedInput.checked;

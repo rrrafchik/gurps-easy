@@ -280,22 +280,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       const summary = el("summary", "", "Баланс и заявки на развитие");
       accountDetails.append(summary, accountCard);
       panel.insertBefore(accountDetails, tabNav);
-      if (character.owner_id === user.id) {
-        const pollId = globalThis.setInterval(() => {
-          if (advancementHistoryPoll !== pollId) return;
-          const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
-          if (currentPath !== `/characters/${encodeURIComponent(character.id)}`) {
-            globalThis.clearInterval(pollId);
-            advancementHistoryPoll = null;
-            return;
-          }
-          if (globalThis.document?.visibilityState !== "hidden") {
-            refreshAdvancementRequests();
-            refreshAccount().catch(() => {});
-          }
-        }, 30000);
-        advancementHistoryPoll = pollId;
-      }
+
     }
 
     const syncFields = () => {

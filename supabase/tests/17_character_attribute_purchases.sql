@@ -5,10 +5,6 @@ begin;
 -- GM grants CP and enables the notify-only policy (purchase remains immediate).
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(
-  (select id from public.characters where owner_id='22222222-2222-2222-2222-222222222222' limit 1),
-  40,'Тестовый бюджет GE-027.4'
-);
 select public.set_campaign_advancement_policy(
   :'campaign_id',
   '{"attributes":"approval","secondary":"approval","skills":"approval","advantages":"approval","disadvantages":"approval","abilities":"approval"}'::jsonb

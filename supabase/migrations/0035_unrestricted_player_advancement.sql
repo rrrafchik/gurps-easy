@@ -493,7 +493,21 @@ grant execute on function public.purchase_character_attribute(uuid,text,uuid) to
 grant execute on function public.adjust_character_attribute(uuid,text,integer,uuid) to authenticated,service_role;
 grant execute on function public.adjust_secondary_characteristic(uuid,text,integer,uuid) to authenticated,service_role;
 
--- Preserve the existing narrow character-sheet update contract for owners and GMs.
+-- The BEFORE UPDATE trigger owns version/timestamp changes. Run it as its trusted
+-- owner so authenticated users do not need direct UPDATE grants on protected columns.
+create or replace function public.bump_character_version()
+returns trigger language plpgsql security definer set search_path = ''
+as $bump$
+begin
+  new.version := old.version + 1;
+  new.updated_at := now();
+  return new;
+end
+$bump$;
+revoke all on function public.bump_character_version() from public,anon,authenticated;
+grant execute on function public.bump_character_version() to service_role;
+
+-- Preserve the narrow character-sheet update contract; version/updated_at stay protected.
 grant update (name,concept,data) on public.characters to authenticated;
 
 commit;

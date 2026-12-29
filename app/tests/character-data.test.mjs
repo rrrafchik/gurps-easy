@@ -229,7 +229,7 @@ test("validates optional structured skill progression while preserving legacy sk
   assert.equal(validateCharacterData(data), data);
   for (const patch of [
     { difficulty: "legendary", attribute: "dx", points: 1 },
-    { difficulty: "easy", attribute: "will", points: 1 },
+    { difficulty: "easy", attribute: "foo", points: 1 },
     { difficulty: "easy", attribute: "dx", points: 3 },
     { difficulty: "easy", attribute: "dx", points: 1.5 },
     { difficulty: "easy", attribute: "dx", points: -1 }

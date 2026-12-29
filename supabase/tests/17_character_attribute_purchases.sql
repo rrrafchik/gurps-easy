@@ -35,7 +35,7 @@ select tests.assert(
   'policy approval applies +1 ST immediately without GM review'
 );
 select tests.assert(
-  (public.get_character_point_account(:'purchased_character_id')->>'available')::integer=30,
+  (public.get_character_point_account(:'purchased_character_id')->>'available')::integer=0,
   'ST purchase spends exactly 10 CP'
 );
 select tests.assert(

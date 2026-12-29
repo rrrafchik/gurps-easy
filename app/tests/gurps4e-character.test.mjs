@@ -7,7 +7,11 @@ import {
   calculateSecondaryAdjustmentPointCost,
   calculateBasicDamage,
   calculateEncumbrance,
-  summarizeEquipmentWeight
+  summarizeEquipmentWeight,
+  calculateSkillPointCost,
+  calculateSkillRelativeLevel,
+  calculateSkillLevel,
+  calculateNextSkillPoints
 } from "../src/rules/gurps4e-character.mjs";
 
 const average = { st: 10, dx: 10, iq: 10, ht: 10 };
@@ -198,4 +202,47 @@ test("legacy equipment without carried flag remains carried for compatibility", 
 
 test("invalid carried flags are rejected", () => {
   assert.throws(() => summarizeEquipmentWeight([{ weight: 1, carried: "false" }]), /must be boolean/);
+});
+
+
+test("GURPS 4e skill point cost table maps all four difficulties to relative levels", () => {
+  const cases = [
+    ["easy", [-1, 0, 1, 2, 3, 4], [1, 2, 4, 8, 12, 16]],
+    ["average", [-2, -1, 0, 1, 2, 3], [1, 2, 4, 8, 12, 16]],
+    ["hard", [-3, -2, -1, 0, 1, 2], [1, 2, 4, 8, 12, 16]],
+    ["very_hard", [-4, -3, -2, -1, 0, 1], [1, 2, 4, 8, 12, 16]]
+  ];
+  for (const [difficulty, levels, costs] of cases) {
+    levels.forEach((level, index) => {
+      assert.equal(calculateSkillPointCost(difficulty, level), costs[index], `${difficulty} relative ${level}`);
+    });
+  }
+});
+
+test("skill levels derive from controlling attribute, difficulty and invested CP", () => {
+  assert.deepEqual(calculateSkillLevel(average, "dx", "easy", 1), {
+    attribute: "dx", difficulty: "easy", points: 1, relativeLevel: -1, level: 9
+  });
+  assert.equal(calculateSkillLevel(average, "iq", "average", 4).level, 10);
+  assert.equal(calculateSkillLevel(average, "dx", "hard", 8).level, 10);
+  assert.equal(calculateSkillLevel(average, "iq", "very_hard", 12).level, 10);
+  assert.equal(calculateSkillLevel(average, "dx", "easy", 0), null);
+});
+
+test("skill point thresholds can be increased and decreased without fractional states", () => {
+  const expected = [[0, 1], [1, 2], [2, 4], [4, 8], [8, 12], [12, 16]];
+  for (const [current, next] of expected) {
+    assert.equal(calculateNextSkillPoints(current, 1), next);
+    if (current > 0) assert.equal(calculateNextSkillPoints(next, -1), current);
+  }
+  assert.equal(calculateNextSkillPoints(1, -1), 0);
+});
+
+test("skill rules reject unknown difficulties, attributes and invalid point totals", () => {
+  assert.throws(() => calculateSkillPointCost("legendary", 0), /difficulty/);
+  assert.throws(() => calculateSkillPointCost("easy", -2), /below/);
+  assert.throws(() => calculateSkillRelativeLevel("hard", 3), /progression/);
+  assert.throws(() => calculateSkillLevel(average, "will", "easy", 1), /attribute/);
+  assert.throws(() => calculateNextSkillPoints(3, 1), /progression/);
+  assert.throws(() => calculateNextSkillPoints(1.5, 1), /integer/);
 });

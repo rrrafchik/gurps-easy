@@ -136,7 +136,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                   hp: "HP", fp: "FP", will: "Воля", per: "Восприятие",
                   basicSpeed: "Базовая скорость", basicMove: "Перемещение"
                 })[payload.attribute || payload.key] || payload.attribute || payload.key || "Характеристика";
-                const isDecrease = payload.direction === -1 || notification.notification_type === "character_progression_changed" && payload.cost === 0;
+                const isDecrease = payload.direction === -1 || notification.type === "character_progression_changed" && payload.cost === 0;
                 const change = `${payload.previous_value ?? "?"} → ${payload.new_value ?? "?"}`;
                 const cost = Number(payload.cost || 0);
                 const row = el("article", "campaign-notification-row");

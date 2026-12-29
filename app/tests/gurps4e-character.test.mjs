@@ -243,7 +243,8 @@ test("skill rules reject unknown difficulties, attributes and invalid point tota
   assert.throws(() => calculateSkillPointCost("easy", -2), /below/);
   assert.throws(() => calculateSkillRelativeLevel("hard", 3), /progression/);
   assert.equal(calculateSkillLevel(average, "will", "easy", 1).level, 10);
-  assert.throws(() => calculateSkillLevel(average, "foo", "easy", 1), /attribute/);\n  assert.equal(calculateSkillLevel(average, "per", "average", 4, { per: 2 }).level, 13);
+  assert.throws(() => calculateSkillLevel(average, "foo", "easy", 1), /attribute/);
+  assert.equal(calculateSkillLevel(average, "per", "average", 4, { per: 2 }).level, 13);
   assert.throws(() => calculateNextSkillPoints(3, 1), /progression/);
   assert.throws(() => calculateNextSkillPoints(1.5, 1), /integer/);
 });

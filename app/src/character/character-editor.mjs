@@ -423,14 +423,18 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           attributeInputs[key] = input;
           if (!creating && character.owner_id === user.id && characterApi.purchaseAttribute) {
             const pointCost = calculateAttributeIncreaseCost(key);
+            let purchaseIdempotencyKey = null;
             const purchase = button(`Купить +1 · ${pointCost} CP`, "button button-secondary character-attribute-purchase");
             purchase.type = "button";
             purchase.addEventListener("click", async () => {
               purchase.disabled = true;
               requestStatus.textContent = `Покупаем ${label}…`;
               try {
-                const result = await characterApi.purchaseAttribute(character.id, key);
+                purchaseIdempotencyKey ||= globalThis.crypto?.randomUUID?.();
+                if (!purchaseIdempotencyKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
+                const result = await characterApi.purchaseAttribute(character.id, key, purchaseIdempotencyKey);
                 const refreshed = await characterApi.get(character.id);
+                purchaseIdempotencyKey = null;
                 character = refreshed;
                 draft.attributes[key] = refreshed.data.attributes[key];
                 input.value = String(refreshed.data.attributes[key]);

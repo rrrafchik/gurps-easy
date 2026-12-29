@@ -218,3 +218,24 @@ test("normalizes and validates GM manual secondary adjustments separately from p
   unknown.secondary_manual_adjustments.luck = 1;
   assert.throws(() => validateCharacterData(unknown), /Неизвестная корректировка/);
 });
+
+
+test("validates optional structured skill progression while preserving legacy skill entries", () => {
+  const data = emptyCharacterData();
+  data.skills.push(
+    { id: "legacy", name: "Старый навык", notes: "" },
+    { id: "skill-1", name: "Фехтование", notes: "", difficulty: "hard", attribute: "dx", points: 4 }
+  );
+  assert.equal(validateCharacterData(data), data);
+  for (const patch of [
+    { difficulty: "legendary", attribute: "dx", points: 1 },
+    { difficulty: "easy", attribute: "will", points: 1 },
+    { difficulty: "easy", attribute: "dx", points: 3 },
+    { difficulty: "easy", attribute: "dx", points: 1.5 },
+    { difficulty: "easy", attribute: "dx", points: -1 }
+  ]) {
+    const invalid = emptyCharacterData();
+    invalid.skills.push({ id: "bad", name: "Плохой навык", notes: "", ...patch });
+    assert.throws(() => validateCharacterData(invalid), /Навык №1/);
+  }
+});

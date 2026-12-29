@@ -29,7 +29,11 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
-select public.purchase_character_attribute(:'purchased_character_id','st');
+select public.purchase_character_attribute(:'purchased_character_id','st','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+select tests.assert(
+  (public.purchase_character_attribute(:'purchased_character_id','st','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')->>'new_value')::integer=11,
+  'retry with the same idempotency key returns the original purchase result'
+);
 select tests.assert(
   (public.get_character_sheet(:'purchased_character_id')->'data'#>>'{attributes,st}')::integer=11,
   'policy approval applies +1 ST immediately without GM review'
@@ -43,7 +47,7 @@ select tests.assert(
   'one immutable ledger spend of 10 CP is recorded'
 );
 select tests.assert_raises(
-  format('select public.purchase_character_attribute(%L,%L)', :'purchased_character_id','st'),
+  format('select public.purchase_character_attribute(%L,%L,%L)', :'purchased_character_id','st','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
   '22023','second ST purchase is rejected when remaining balance is below 10 CP'
 );
 reset role;
@@ -72,7 +76,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
-select public.purchase_character_attribute(:'purchased_character_id','dx');
+select public.purchase_character_attribute(:'purchased_character_id','dx','cccccccc-cccc-4ccc-8ccc-cccccccccccc');
 select tests.assert(
   (public.get_character_sheet(:'purchased_character_id')->'data'#>>'{attributes,dx}')::integer=11,
   'DX purchase also applies immediately'
@@ -95,7 +99,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 select tests.assert_raises(
-  format('select public.purchase_character_attribute(%L,%L)', :'purchased_character_id','iq'),
+  format('select public.purchase_character_attribute(%L,%L,%L)', :'purchased_character_id','iq','dddddddd-dddd-4ddd-8ddd-dddddddddddd'),
   '42501','disabled policy rejects new attribute purchases'
 );
 select tests.assert(

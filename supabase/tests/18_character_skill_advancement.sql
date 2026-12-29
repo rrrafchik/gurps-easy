@@ -70,6 +70,21 @@ select tests.assert((:'per_skill'::jsonb->>'new_level')::integer=9,
   'Per-based Average skill derives its base level from IQ/Per');
 select tests.assert((public.get_character_point_account(:'skill_character_id')->>'available')::integer=0,
   'Per-based skill purchase uses the same CP account');
+select public.adjust_character_skill(
+  :'skill_character_id','skill-1',-1,'hard','dx','12121212-1212-4121-8121-121212121212'
+);
+select public.adjust_character_skill(
+  :'skill_character_id','skill-1',-1,'hard','dx','13131313-1313-4131-8131-131313131313'
+);
+select public.adjust_character_skill(
+  :'skill_character_id','skill-1',-1,'hard','dx','14141414-1414-4141-8141-141414141414'
+);
+select tests.assert((public.get_character_sheet(:'skill_character_id')->'data'#>>'{skills,0,points}')::integer=0,
+  'lowering to zero keeps the skill entry');
+select tests.assert((public.get_character_sheet(:'skill_character_id')->'data'#>>'{skills,0,progression_locked}')::boolean,
+  'difficulty and controlling attribute remain locked after the last level is removed');
+select tests.assert((public.get_character_point_account(:'skill_character_id')->>'available')::integer=0,
+  'multiple decreases still do not refund CP');
 reset role;
 
 -- Owner may edit descriptive fields but cannot forge paid skill metadata.
@@ -87,6 +102,11 @@ select tests.assert_raises(
     '{skills,0,points}','8',:'skill_character_id'),
   '42501','owner cannot directly patch purchased skill points'
 );
+select tests.assert_raises(
+  format('update public.characters set data=jsonb_set(data,%L,%L::jsonb,true) where id=%L',
+    '{skills,0,difficulty}','"easy"',:'skill_character_id'),
+  '42501','owner cannot change skill difficulty even after lowering to zero'
+);
 reset role;
 
 -- GM also uses CP awards instead of editing an existing skill level directly.
@@ -98,11 +118,11 @@ select tests.assert_raises(
   '42501','GM cannot bypass CP ledger with a direct skill edit'
 );
 select tests.assert(
-  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=6,
+  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=9,
   'GM receives notifications for every skill increase and decrease'
 );
 select tests.assert(
-  jsonb_array_length(public.list_session_events(:'session_id'))=6,
+  jsonb_array_length(public.list_session_events(:'session_id'))=9,
   'skill progression changes are recorded in the active session journal'
 );
 select public.transition_game_session(:'session_id','end');

@@ -848,6 +848,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           editor.hidden = true;
           editingId = null;
           editor.reset();
+          if (skillDifficultyInput) skillDifficultyInput.disabled = false;
+          if (skillAttributeInput) skillAttributeInput.disabled = false;
           renderEntries();
         });
         searchInput.addEventListener("input", renderEntries);

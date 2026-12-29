@@ -216,6 +216,7 @@ test("adjusts skill points through the protected CP RPC and validates inputs", a
   });
   await assert.rejects(api.adjustSkill("ch1", "", 1, "easy", "dx", key), TypeError);
   await assert.rejects(api.adjustSkill("ch1", "skill-1", 1, "legendary", "dx", key), TypeError);
-  await assert.rejects(api.adjustSkill("ch1", "skill-1", 1, "easy", "foo", key), TypeError);\n  await api.adjustSkill("ch1", "skill-1", 1, "average", "per", "12121212-1212-4121-8121-121212121212");
+  await assert.rejects(api.adjustSkill("ch1", "skill-1", 1, "easy", "foo", key), TypeError);
+  await api.adjustSkill("ch1", "skill-1", 1, "average", "per", "12121212-1212-4121-8121-121212121212");
   await assert.rejects(api.adjustSkill("ch1", "skill-1", 0, "easy", "dx", key), TypeError);
 });

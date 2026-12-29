@@ -652,7 +652,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   const decrease = button("− уровень · без возврата CP", "button button-secondary character-attribute-decrease");
                   increase.type = "button";
                   decrease.type = "button";
-                  decrease.disabled = points === 0;
+                  decrease.disabled = points === 0;\n                  increase.disabled = points >= 10000;
                   const adjustSkill = async (direction, control) => {
                     if (dirty) {
                       notice(panel, "Сначала сохраните изменения листа, затем покупайте или понижайте навык.", "info");
@@ -771,6 +771,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         addEntry.addEventListener("click", () => {
           editingId = null;
           editor.reset();
+          if (skillDifficultyInput) skillDifficultyInput.disabled = false;
+          if (skillAttributeInput) skillAttributeInput.disabled = false;
           submitEntry.textContent = "Добавить запись";
           editor.hidden = false;
           nameInput.focus();
@@ -779,6 +781,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           editor.hidden = true;
           editingId = null;
           editor.reset();
+          if (skillDifficultyInput) skillDifficultyInput.disabled = false;
+          if (skillAttributeInput) skillAttributeInput.disabled = false;
         });
         editor.addEventListener("submit", event => {
           event.preventDefault();

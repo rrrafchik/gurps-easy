@@ -24,7 +24,9 @@ declare
     'public.session_events',
     'public.campaign_notifications',
     'public.character_attribute_write_permits',
-    'public.character_attribute_purchase_operations'
+    'public.character_attribute_purchase_operations',
+    'public.character_secondary_write_permits',
+    'public.character_secondary_adjustment_operations'
   ];
   v_expected_public_rpc text[] := array[
     'create_campaign',
@@ -60,13 +62,9 @@ declare
     -- Character advancement RPCs.
     'get_character_point_account',
     'award_character_points',
-    'get_campaign_advancement_policy',
-    'set_campaign_advancement_policy',
-    'request_secondary_character_advancement',
-    'list_campaign_secondary_advancement_requests',
-    'list_character_secondary_advancement_requests',
-    'review_secondary_character_advancement',
     'purchase_character_attribute',
+    'adjust_character_attribute',
+    'adjust_secondary_characteristic',
     'list_campaign_notifications',
     'mark_campaign_notification_read'
   ];
@@ -239,7 +237,8 @@ begin
     elsif v_table = any(array[
       'public.character_states', 'public.game_sessions', 'public.session_events',
       'public.campaign_notifications', 'public.character_attribute_write_permits',
-      'public.character_attribute_purchase_operations'
+      'public.character_attribute_purchase_operations', 'public.character_secondary_write_permits',
+      'public.character_secondary_adjustment_operations'
     ]) then
       if has_table_privilege('authenticated', v_table, 'select') then
         raise exception 'GE-014 FAIL: % must be readable only through filtered RPCs', v_table;

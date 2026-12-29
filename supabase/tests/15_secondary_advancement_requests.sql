@@ -80,6 +80,10 @@ reset role;
 -- GM manual corrections remain possible and do not touch the CP ledger.
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
+select tests.assert(
+  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=8,
+  'GM receives notifications for every secondary increase and decrease'
+);
 update public.characters set data=jsonb_set(
   jsonb_set(data,'{secondary_manual_adjustments}','{"hp":2}'::jsonb,true),
   '{attributes,st}','12'::jsonb,true

@@ -90,8 +90,9 @@ reset role;
 -- Owner may edit descriptive fields but cannot forge paid skill metadata.
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
+\\set skill_data_json '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[{"id":"skill-1","name":"Фехтование","notes":"","difficulty":"hard","attribute":"dx","points":0,"progression_locked":true},{"id":"skill-2","name":"Наблюдательность","notes":"","difficulty":"average","attribute":"per","points":1,"progression_locked":true}],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'
 update public.characters
-set data=jsonb_set(public.get_character_sheet(:'skill_character_id')->'data',
+set data=jsonb_set(:'skill_data_json'::jsonb,
   '{skills,0,notes}','"Запись о тренировках"'::jsonb,true)
 where id=:'skill_character_id';
 select tests.assert(
@@ -99,13 +100,13 @@ select tests.assert(
   'owner may edit skill notes without changing purchased progression'
 );
 select tests.assert_raises(
-  format('update public.characters set data=jsonb_set(public.get_character_sheet(%L)->''data'',%L,%L::jsonb,true) where id=%L',
-    :'skill_character_id','{skills,0,points}','8',:'skill_character_id'),
+  format('update public.characters set data=jsonb_set(%L::jsonb,%L,%L::jsonb,true) where id=%L',
+    :'skill_data_json','{skills,0,points}','8',:'skill_character_id'),
   '42501','owner cannot directly patch purchased skill points'
 );
 select tests.assert_raises(
-  format('update public.characters set data=jsonb_set(public.get_character_sheet(%L)->''data'',%L,%L::jsonb,true) where id=%L',
-    :'skill_character_id','{skills,0,difficulty}','"easy"',:'skill_character_id'),
+  format('update public.characters set data=jsonb_set(%L::jsonb,%L,%L::jsonb,true) where id=%L',
+    :'skill_data_json','{skills,0,difficulty}','"easy"',:'skill_character_id'),
   '42501','owner cannot change skill difficulty even after lowering to zero'
 );
 reset role;

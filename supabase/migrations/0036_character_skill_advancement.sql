@@ -51,7 +51,8 @@ begin
     if app.has_permission(new.campaign_id, 'character.manage') then
       if exists (
         select 1 from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) as s(value)
-        where s.value->'points' is not null and s.value->'points' <> '0'::jsonb
+        where (s.value->'points' is not null and s.value->'points' <> '0'::jsonb)
+          or s.value->'progression_locked' = 'true'::jsonb
       ) then
         raise exception 'Начальные уровни навыков должны оплачиваться через CP' using errcode = '42501';
       end if;
@@ -72,7 +73,8 @@ begin
     end loop;
     if exists (
       select 1 from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) as s(value)
-      where s.value->'points' is not null and s.value->'points' <> '0'::jsonb
+      where (s.value->'points' is not null and s.value->'points' <> '0'::jsonb)
+        or s.value->'progression_locked' = 'true'::jsonb
     ) then
       raise exception 'Начальные уровни навыков должны оплачиваться через CP' using errcode = '42501';
     end if;
@@ -129,15 +131,19 @@ begin
         coalesce(old_skill.value->'difficulty','null'::jsonb) is distinct from coalesce(new_skill.value->'difficulty','null'::jsonb)
         or coalesce(old_skill.value->'attribute','null'::jsonb) is distinct from coalesce(new_skill.value->'attribute','null'::jsonb)
         or coalesce(old_skill.value->'points','0'::jsonb) is distinct from coalesce(new_skill.value->'points','0'::jsonb)
+        or coalesce(old_skill.value->'progression_locked','false'::jsonb) is distinct from coalesce(new_skill.value->'progression_locked','false'::jsonb)
       )
       and (
         coalesce(old_skill.value->'points','0'::jsonb) <> '0'::jsonb
         or coalesce(new_skill.value->'points','0'::jsonb) <> '0'::jsonb
+        or coalesce(old_skill.value->'progression_locked','false'::jsonb) = 'true'::jsonb
+        or coalesce(new_skill.value->'progression_locked','false'::jsonb) = 'true'::jsonb
       )
     ) or exists (
       select 1
       from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) as new_skill(value)
       where coalesce(new_skill.value->'points','0'::jsonb) <> '0'::jsonb
+        or new_skill.value->'progression_locked' = 'true'::jsonb
         and not exists (
           select 1 from jsonb_array_elements(coalesce(old.data->'skills','[]'::jsonb)) as old_skill(value)
           where old_skill.value->>'id' = new_skill.value->>'id'
@@ -288,6 +294,7 @@ begin
   v_skill:=jsonb_set(v_skill,'{difficulty}',to_jsonb(v_difficulty),true);
   v_skill:=jsonb_set(v_skill,'{attribute}',to_jsonb(v_attribute),true);
   v_skill:=jsonb_set(v_skill,'{points}',to_jsonb(v_new_points),true);
+  v_skill:=jsonb_set(v_skill,'{progression_locked}','true'::jsonb,true);
   v_new_skills:=jsonb_set(v_old_skills,array[v_index::text],v_skill,false);
   insert into public.character_skill_write_permits(
     transaction_id,character_id,actor_id,expected_old_skills,expected_new_skills

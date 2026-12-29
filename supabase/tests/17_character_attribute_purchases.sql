@@ -94,12 +94,11 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-update public.characters
-   set data='{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":12,"dx":11,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
- where id=:'purchased_character_id';
-select tests.assert(
-  (public.get_character_sheet(:'purchased_character_id')->'data'#>>'{attributes,st}')::integer=12,
-  'GM retains manual control of primary attributes'
+select tests.assert_raises(
+  format('update public.characters set data=%L::jsonb where id=%L',
+    '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":12,"dx":11,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}',
+    :'purchased_character_id'),
+  '42501','GM also uses CP awards rather than directly editing progression stats'
 );
 select tests.assert(to_regclass('public.campaign_advancement_settings') is null,
   'campaign-level approval and disabled policy table has been removed');

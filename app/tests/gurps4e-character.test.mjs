@@ -47,7 +47,7 @@ test("Basic Move floors after applying Basic Speed quarter-step adjustments", ()
   assert.equal(calculateSecondaryCharacteristics(attributes, { basicSpeed: 0.5 }).basicMove, 5);
   assert.equal(calculateSecondaryCharacteristics(attributes, { basicSpeed: 0.75 }).basicMove, 6);
   assert.equal(calculateSecondaryCharacteristics(attributes, {
-    basicSpeed: 0.25, basicMove: 1
+    basicSpeed: 0.75, basicMove: 1
   }).basicMove, 7);
 });
 

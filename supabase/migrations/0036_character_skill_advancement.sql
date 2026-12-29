@@ -142,8 +142,10 @@ begin
     ) or exists (
       select 1
       from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) as new_skill(value)
-      where coalesce(new_skill.value->'points','0'::jsonb) <> '0'::jsonb
+      where (
+        coalesce(new_skill.value->'points','0'::jsonb) <> '0'::jsonb
         or new_skill.value->'progression_locked' = 'true'::jsonb
+      )
         and not exists (
           select 1 from jsonb_array_elements(coalesce(old.data->'skills','[]'::jsonb)) as old_skill(value)
           where old_skill.value->>'id' = new_skill.value->>'id'

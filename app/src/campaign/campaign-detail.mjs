@@ -70,7 +70,21 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                   for (const event of events) {
                     const entry = el("article", "room-journal-entry");
                     const date = event.created_at ? new Date(event.created_at).toLocaleString("ru-RU") : "Время неизвестно";
-                    entry.append(el("strong", "", event.event_type), el("time", "", date));
+                    const eventLabels = {
+                      attribute_purchased: "Повышена основная характеристика",
+                      attribute_decreased: "Понижена основная характеристика",
+                      secondary_adjusted: "Изменена вторичная характеристика"
+                    };
+                    const eventData = event.event_data || {};
+                    const statLabel = ({
+                      st: "ST", dx: "DX", iq: "IQ", ht: "HT", hp: "HP", fp: "FP",
+                      will: "Воля", per: "Восприятие", basicSpeed: "Базовая скорость", basicMove: "Перемещение"
+                    })[eventData.attribute || eventData.key] || eventData.attribute || eventData.key || "";
+                    const detail = statLabel && eventData.previous_value !== undefined
+                      ? `${statLabel}: ${eventData.previous_value} → ${eventData.new_value}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.direction === -1 ? " · без возврата CP" : ""}`
+                      : "";
+                    entry.append(el("strong", "", eventLabels[event.event_type] || event.event_type), el("time", "", date));
+                    if (detail) entry.append(el("span", "campaign-status", detail));
                     journalList.append(entry);
                   }
                   journal.dataset.loaded = "true";

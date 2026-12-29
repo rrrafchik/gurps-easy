@@ -870,3 +870,13 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - `purchase_character_attribute` теперь принимает idempotency key. Повтор с тем же ключом возвращает исходный результат, не меняя характеристику, ledger, уведомления и журнал повторно. Использование того же ключа для другого персонажа/характеристики отклоняется.
 - UI сохраняет ключ покупки в localStorage до успешного перечитывания листа, чтобы восстановить результат после перезагрузки/потери сетевого ответа.
 - SQL regression покрывает повтор с тем же ключом и попытку повторного использования ключа для другой характеристики.
+
+
+### GE-027.4 — CI verification
+
+- GitHub Actions run `52593088766` on commit `a7b6573eb9122b70b2e411e07c0899654d1b651b` completed successfully.
+- JavaScript syntax checks and unit tests: PASS.
+- All migrations applied in PostgreSQL 17 compatibility environment: PASS.
+- SQL regression suite, including `17_character_attribute_purchases.sql`: PASS.
+- GE-014 read-only privilege audit: PASS with the new RPC-only idempotency table included.
+- This is not a substitute for local Supabase/PostgREST and browser acceptance. Migration 0034 has not been applied to the user's local database.

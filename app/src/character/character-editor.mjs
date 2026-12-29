@@ -1,6 +1,6 @@
 import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "../character-data.mjs";
 import { areCharacterDataEqual, migrateCharacterData } from "../character/character-migrations.mjs";
-import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateAttributeIncreaseCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
@@ -422,7 +422,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           input.dataset.valueType = "number";
           attributeInputs[key] = input;
           if (!creating && character.owner_id === user.id && characterApi.purchaseAttribute) {
-            const pointCost = ["st", "ht"].includes(key) ? 10 : 20;
+            const pointCost = calculateAttributeIncreaseCost(key);
             const purchase = button(`Купить +1 · ${pointCost} CP`, "button button-secondary character-attribute-purchase");
             purchase.type = "button";
             purchase.addEventListener("click", async () => {

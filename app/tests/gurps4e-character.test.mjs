@@ -207,10 +207,10 @@ test("invalid carried flags are rejected", () => {
 
 test("GURPS 4e skill point cost table maps all four difficulties to relative levels", () => {
   const cases = [
-    ["easy", [-1, 0, 1, 2, 3, 4], [1, 2, 4, 8, 12, 16]],
-    ["average", [-2, -1, 0, 1, 2, 3], [1, 2, 4, 8, 12, 16]],
-    ["hard", [-3, -2, -1, 0, 1, 2], [1, 2, 4, 8, 12, 16]],
-    ["very_hard", [-4, -3, -2, -1, 0, 1], [1, 2, 4, 8, 12, 16]]
+    ["easy", [0, 1, 2, 3, 4, 5], [1, 2, 4, 8, 12, 16]],
+    ["average", [-1, 0, 1, 2, 3, 4], [1, 2, 4, 8, 12, 16]],
+    ["hard", [-2, -1, 0, 1, 2, 3], [1, 2, 4, 8, 12, 16]],
+    ["very_hard", [-3, -2, -1, 0, 1, 2], [1, 2, 4, 8, 12, 16]]
   ];
   for (const [difficulty, levels, costs] of cases) {
     levels.forEach((level, index) => {
@@ -221,11 +221,11 @@ test("GURPS 4e skill point cost table maps all four difficulties to relative lev
 
 test("skill levels derive from controlling attribute, difficulty and invested CP", () => {
   assert.deepEqual(calculateSkillLevel(average, "dx", "easy", 1), {
-    attribute: "dx", difficulty: "easy", points: 1, relativeLevel: -1, level: 9
+    attribute: "dx", difficulty: "easy", points: 1, relativeLevel: 0, level: 10
   });
-  assert.equal(calculateSkillLevel(average, "iq", "average", 4).level, 10);
-  assert.equal(calculateSkillLevel(average, "dx", "hard", 8).level, 10);
-  assert.equal(calculateSkillLevel(average, "iq", "very_hard", 12).level, 10);
+  assert.equal(calculateSkillLevel(average, "iq", "average", 4).level, 11);
+  assert.equal(calculateSkillLevel(average, "dx", "hard", 8).level, 11);
+  assert.equal(calculateSkillLevel(average, "iq", "very_hard", 12).level, 11);
   assert.equal(calculateSkillLevel(average, "dx", "easy", 0), null);
 });
 
@@ -242,7 +242,7 @@ test("skill rules reject unknown difficulties, attributes and invalid point tota
   assert.throws(() => calculateSkillPointCost("legendary", 0), /difficulty/);
   assert.throws(() => calculateSkillPointCost("easy", -2), /below/);
   assert.throws(() => calculateSkillRelativeLevel("hard", 3), /progression/);
-  assert.throws(() => calculateSkillLevel(average, "will", "easy", 1), /attribute/);
+  assert.equal(calculateSkillLevel(average, "will", "easy", 1).level, 10);\n  assert.equal(calculateSkillLevel(average, "per", "average", 4, { per: 2 }).level, 13);
   assert.throws(() => calculateNextSkillPoints(3, 1), /progression/);
   assert.throws(() => calculateNextSkillPoints(1.5, 1), /integer/);
 });

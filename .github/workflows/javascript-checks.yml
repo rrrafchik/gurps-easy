@@ -72,3 +72,5 @@ jobs:
             echo "Running $test_file"
             psql -v ON_ERROR_STOP=1 -f "$test_file"
           done
+          echo "Running GE-014 effective privilege audit"
+          psql -v ON_ERROR_STOP=1 -f ge014_effective_privileges.sql

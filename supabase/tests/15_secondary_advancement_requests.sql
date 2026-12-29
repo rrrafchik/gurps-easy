@@ -16,6 +16,14 @@ select tests.assert_raises(
   ),
   '42501','игрок не может создать персонажа с бесплатной secondary-корректировкой'
 );
+select tests.assert_raises(
+  format(
+    'insert into public.characters(campaign_id,owner_id,name,concept,data) values (%L,%L,%L,%L,%L::jsonb)',
+    :'campaign_id','22222222-2222-2222-2222-222222222222','Персонаж с ручным улучшением','',
+    '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_manual_adjustments":{"hp":2},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'
+  ),
+  '42501','игрок не может создать персонажа с ручной secondary-корректировкой'
+);
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);

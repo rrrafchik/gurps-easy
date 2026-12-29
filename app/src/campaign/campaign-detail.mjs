@@ -110,123 +110,68 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           }
         };
         await refreshSessions();
-        if (canManageSessions && characterApi?.listCampaignSecondaryAdvancementRequests) {
-          const advancementInbox = el("section", "feature-card campaign-advancement-inbox");
-          const inboxHeading = el("div", "campaign-advancement-inbox-heading");
-          const inboxTitle = el("h2", "", "Заявки на развитие персонажей");
-          const inboxRefresh = button("Обновить", "button button-secondary");
-          inboxRefresh.type = "button";
-          inboxHeading.append(inboxTitle, inboxRefresh);
-          const inboxStatus = el("p", "campaign-status", "Загружаем заявки…");
-          const inboxList = el("div", "campaign-advancement-inbox-list");
-          advancementInbox.append(inboxHeading, inboxStatus, inboxList);
-          room.append(advancementInbox);
-          let inboxLoading = false;
-          const refreshAdvancementInbox = async () => {
-            if (inboxLoading) return;
-            inboxLoading = true;
-            inboxRefresh.disabled = true;
-            inboxStatus.textContent = "Проверяем новые заявки…";
+        if (canManageSessions && characterApi?.listCampaignNotifications) {
+          const notificationPanel = el("section", "feature-card campaign-notifications");
+          notificationPanel.append(el("h2", "", "Уведомления об изменениях персонажей"));
+          const notificationStatus = el("p", "campaign-status", "Загружаем уведомления…");
+          const notificationList = el("div", "campaign-notification-list");
+          const notificationRefresh = button("Обновить", "button button-secondary");
+          notificationRefresh.type = "button";
+          notificationPanel.append(notificationStatus, notificationRefresh, notificationList);
+          room.append(notificationPanel);
+          let notificationLoading = false;
+          const refreshNotifications = async () => {
+            if (notificationLoading) return;
+            notificationLoading = true;
+            notificationRefresh.disabled = true;
             try {
-              const requests = await characterApi.listCampaignSecondaryAdvancementRequests(id);
-              inboxList.replaceChildren();
-              inboxStatus.textContent = requests.length
-                ? `Ожидают решения: ${requests.length}`
-                : "Новых заявок нет.";
-              for (const request of requests) {
-                const row = el("article", "campaign-advancement-request-row");
-                const statLabel = ({ hp: "HP", fp: "FP", will: "Воля", per: "Восприятие", basicSpeed: "Базовая скорость", basicMove: "Перемещение" })[request.stat_key] || request.stat_key;
-                const details = el("div", "campaign-advancement-request-details");
-                details.append(
-                  el("strong", "", request.character_name || "Персонаж"),
-                  el("span", "", `${statLabel}: ${request.previous_value} → ${request.requested_value}`),
-                  el("span", "campaign-status", `${request.cost} CP · доступно сейчас: ${request.available} CP`)
+              const notifications = await characterApi.listCampaignNotifications(id);
+              notificationList.replaceChildren();
+              const unread = notifications.filter(item => !item.read_at).length;
+              notificationStatus.textContent = unread ? `Непрочитанных уведомлений: ${unread}` : "Новых уведомлений нет.";
+              for (const notification of notifications) {
+                const payload = notification.payload || {};
+                const statLabel = ({
+                  st: "СИЛ (ST)", dx: "ЛОВ (DX)", iq: "ИНТ (IQ)", ht: "ЗДР (HT)",
+                  hp: "HP", fp: "FP", will: "Воля", per: "Восприятие",
+                  basicSpeed: "Базовая скорость", basicMove: "Перемещение"
+                })[payload.attribute || payload.key] || payload.attribute || payload.key || "Характеристика";
+                const isDecrease = payload.direction === -1 || notification.notification_type === "character_progression_changed" && payload.cost === 0;
+                const change = `${payload.previous_value ?? "?"} → ${payload.new_value ?? "?"}`;
+                const cost = Number(payload.cost || 0);
+                const row = el("article", "campaign-notification-row");
+                row.append(
+                  el("strong", "", `${payload.character_name || "Персонаж"} · ${statLabel}`),
+                  el("span", "campaign-status", `${isDecrease ? "Понижение" : "Повышение"}: ${change} · ${cost ? `списано ${cost} CP` : "CP не возвращаются"}`),
+                  el("time", "", notification.created_at ? new Date(notification.created_at).toLocaleString("ru-RU") : "")
                 );
-                if (request.created_at) details.append(el("time", "", new Date(request.created_at).toLocaleString("ru-RU")));
-                const actions = el("div", "home-actions");
-                const approve = button("Одобрить", "button button-primary");
-                const reject = button("Отклонить", "button button-secondary");
-                approve.type = "button";
-                reject.type = "button";
-                const decide = async (approved, control) => {
-                  approve.disabled = true;
-                  reject.disabled = true;
-                  control.textContent = approved ? "Одобряем…" : "Отклоняем…";
-                  try {
-                    await characterApi.reviewSecondaryAdvancement(request.id, approved);
-                    inboxStatus.textContent = approved
-                      ? `Заявка на ${statLabel} одобрена.`
-                      : `Заявка на ${statLabel} отклонена.`;
-                    await refreshAdvancementInbox();
-                  } catch (error) {
-                    inboxStatus.textContent = errorText(error);
-                    approve.disabled = false;
-                    reject.disabled = false;
-                    control.textContent = approved ? "Одобрить" : "Отклонить";
-                  }
-                };
-                approve.addEventListener("click", () => decide(true, approve));
-                reject.addEventListener("click", () => decide(false, reject));
-                actions.append(approve, reject);
-                row.append(details, actions);
-                inboxList.append(row);
+                if (!notification.read_at) {
+                  const markRead = button("Отметить прочитанным", "button button-secondary");
+                  markRead.type = "button";
+                  markRead.addEventListener("click", async () => {
+                    markRead.disabled = true;
+                    try {
+                      await characterApi.markCampaignNotificationRead(notification.id);
+                      await refreshNotifications();
+                    } catch (error) {
+                      notificationStatus.textContent = errorText(error);
+                      markRead.disabled = false;
+                    }
+                  });
+                  row.append(markRead);
+                }
+                notificationList.append(row);
               }
             } catch (error) {
-              inboxList.replaceChildren();
-              inboxStatus.textContent = errorText(error);
+              notificationList.replaceChildren();
+              notificationStatus.textContent = errorText(error);
             } finally {
-              inboxLoading = false;
-              inboxRefresh.disabled = false;
+              notificationLoading = false;
+              notificationRefresh.disabled = false;
             }
           };
-          inboxRefresh.addEventListener("click", refreshAdvancementInbox);
-          await refreshAdvancementInbox();
-          if (characterApi.listCampaignNotifications) {
-            const notificationPanel = el("section", "feature-card campaign-notifications");
-            notificationPanel.append(el("h3", "", "Уведомления мастеру"));
-            const notificationList = el("div", "campaign-notification-list");
-            const notificationStatus = el("p", "campaign-status", "Загружаем уведомления…");
-            notificationPanel.append(notificationStatus, notificationList);
-            advancementInbox.append(notificationPanel);
-            const refreshNotifications = async () => {
-              try {
-                const notifications = await characterApi.listCampaignNotifications(id);
-                notificationList.replaceChildren();
-                const unread = notifications.filter(item => !item.read_at).length;
-                notificationStatus.textContent = unread ? `Непрочитанных: ${unread}` : "Новых уведомлений нет.";
-                for (const notification of notifications) {
-                  const payload = notification.payload || {};
-                  const label = ({ st: "СИЛ (ST)", dx: "ЛОВ (DX)", iq: "ИНТ (IQ)", ht: "ЗДР (HT)" })[payload.attribute] || payload.attribute || "Характеристика";
-                  const row = el("article", "campaign-notification-row");
-                  row.append(
-                    el("strong", "", `${payload.character_name || "Персонаж"} · ${label}`),
-                    el("span", "campaign-status", `${payload.previous_value} → ${payload.new_value} · ${payload.cost} CP · покупка уже применена`),
-                    el("time", "", notification.created_at ? new Date(notification.created_at).toLocaleString("ru-RU") : "")
-                  );
-                  if (!notification.read_at) {
-                    const markRead = button("Отметить прочитанным", "button button-secondary");
-                    markRead.type = "button";
-                    markRead.addEventListener("click", async () => {
-                      markRead.disabled = true;
-                      try {
-                        await characterApi.markCampaignNotificationRead(notification.id);
-                        await refreshNotifications();
-                      } catch (error) {
-                        notificationStatus.textContent = errorText(error);
-                        markRead.disabled = false;
-                      }
-                    });
-                    row.append(markRead);
-                  }
-                  notificationList.append(row);
-                }
-              } catch (error) {
-                notificationStatus.textContent = errorText(error);
-              }
-            };
-            await refreshNotifications();
-            notificationPanel.refreshNotifications = refreshNotifications;
-          }
+          notificationRefresh.addEventListener("click", refreshNotifications);
+          await refreshNotifications();
           const pollId = globalThis.setInterval(() => {
             if (advancementInboxPoll !== pollId) return;
             const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
@@ -235,11 +180,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               advancementInboxPoll = null;
               return;
             }
-            if (globalThis.document?.visibilityState !== "hidden") {
-              refreshAdvancementInbox();
-              const notifications = advancementInbox.querySelector(".campaign-notifications");
-              notifications?.refreshNotifications?.();
-            }
+            if (globalThis.document?.visibilityState !== "hidden") refreshNotifications();
           }, 30000);
           advancementInboxPoll = pollId;
         }

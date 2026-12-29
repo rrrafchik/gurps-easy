@@ -91,6 +91,11 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 \set skill_data_json '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[{"id":"skill-1","name":"Фехтование","notes":"","difficulty":"hard","attribute":"dx","points":0,"progression_locked":true},{"id":"skill-2","name":"Наблюдательность","notes":"","difficulty":"average","attribute":"per","points":1,"progression_locked":true}],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'
+select tests.assert(
+  public.get_character_sheet(:'skill_character_id')->'data'->'skills' = :'skill_data_json'::jsonb->'skills',
+  'test payload preserves all stored skill progression metadata'
+);
+
 update public.characters
 set data=jsonb_set(:'skill_data_json'::jsonb,
   '{skills,0,notes}','"Запись о тренировках"'::jsonb,true)

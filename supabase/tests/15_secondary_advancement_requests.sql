@@ -63,8 +63,8 @@ select tests.assert_raises(
 update public.characters set name='Элара обновлена',concept='Разрешённое описание'
  where id=:'character_id';
 select tests.assert(
-  (select name='Элара обновлена' and concept='Разрешённое описание'
-     from public.characters where id=:'character_id'),
+  public.get_character_sheet(:'character_id')->>'name'='Элара обновлена'
+  and public.get_character_sheet(:'character_id')->>'concept'='Разрешённое описание',
   'разрешённое редактирование имени и концепции остаётся доступным'
 );
 select tests.assert(jsonb_array_length(public.list_character_secondary_advancement_requests(:'character_id'))=1,

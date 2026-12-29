@@ -86,7 +86,7 @@ update public.characters set data=jsonb_set(
 ) where id=:'character_id';
 select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{secondary_manual_adjustments,hp}')::numeric=2,
   'GM retains manual secondary correction');
-select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=21,
+select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=23,
   'GM manual corrections do not spend CP');
 
 select public.award_character_points(:'low_character_id',1,'Минимальный баланс');

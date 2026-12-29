@@ -82,7 +82,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                       will: "Воля", per: "Восприятие", basicSpeed: "Базовая скорость", basicMove: "Перемещение"
                     })[eventData.attribute || eventData.key] || eventData.attribute || eventData.key || "";
                     const skillDetail = event.event_type === "skill_adjusted"
-                      ? `${eventData.skill_name || "Навык"}: ${eventData.previous_level ?? "—"} → ${eventData.new_level ?? "не изучен"} · ${eventData.new_points} CP${eventData.cost ? ` · −${eventData.cost} CP` : " · без возврата CP"}`
+                      ? `${eventData.skill_name || "Навык"}: ${eventData.previous_level ?? "—"} → ${eventData.new_level ?? "не изучен"} · стоимость уровня ${eventData.new_points} CP${eventData.cost ? ` · −${eventData.cost} CP` : " · без возврата CP"}`
                       : "";
                     const detail = skillDetail || (statLabel && eventData.previous_value !== undefined
                       ? `${statLabel}: ${eventData.previous_value} → ${eventData.new_value}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.direction === -1 || event.event_type === "attribute_decreased" ? " · без возврата CP" : ""}`

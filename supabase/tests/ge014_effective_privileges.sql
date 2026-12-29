@@ -238,7 +238,8 @@ begin
       end if;
     elsif v_table = any(array[
       'public.character_states', 'public.game_sessions', 'public.session_events',
-      'public.campaign_notifications', 'public.character_attribute_write_permits'
+      'public.campaign_notifications', 'public.character_attribute_write_permits',
+      'public.character_attribute_purchase_operations'
     ]) then
       if has_table_privilege('authenticated', v_table, 'select') then
         raise exception 'GE-014 FAIL: % must be readable only through filtered RPCs', v_table;

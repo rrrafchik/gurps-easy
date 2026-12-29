@@ -81,7 +81,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                       will: "Воля", per: "Восприятие", basicSpeed: "Базовая скорость", basicMove: "Перемещение"
                     })[eventData.attribute || eventData.key] || eventData.attribute || eventData.key || "";
                     const detail = statLabel && eventData.previous_value !== undefined
-                      ? `${statLabel}: ${eventData.previous_value} → ${eventData.new_value}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.direction === -1 ? " · без возврата CP" : ""}`
+                      ? `${statLabel}: ${eventData.previous_value} → ${eventData.new_value}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.direction === -1 || event.event_type === "attribute_decreased" ? " · без возврата CP" : ""}`
                       : "";
                     entry.append(el("strong", "", eventLabels[event.event_type] || event.event_type), el("time", "", date));
                     if (detail) entry.append(el("span", "campaign-status", detail));

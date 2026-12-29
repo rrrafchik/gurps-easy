@@ -211,4 +211,4 @@ Implemented in feature branch ge-027-5-skill-advancement, stacked on GE-027.4:
 - GM gets a campaign notification; active-session changes are recorded in the session journal.
 - A transaction-scoped skill write permit protects progression metadata from direct REST PATCH. Skill name and notes remain editable.
 - Default-based skill calculations, techniques, Talents/Advantages modifiers, wildcard skills and familiarity remain out of scope. The current level is a base level only; UI warns about these limits.
-- Migration 0036 and SQL regression test 18 added. Full CI, local migration and browser acceptance are pending. The user's Russian Basic Set pp.168–170 still needs page-level verification.
+- Migration 0036 and SQL regression test 18 added. GitHub Actions run 52604126110 PASS (JS, migrations, SQL regression suite, GE-014). Local migration and browser acceptance are pending. The user's Russian Basic Set pp.168–170 still needs page-level verification.

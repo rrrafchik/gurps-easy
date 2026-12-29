@@ -6,7 +6,7 @@ select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-2222222
 set local role authenticated;
 insert into public.characters(campaign_id,owner_id,name,concept,data)
 values(:'campaign_id','22222222-2222-2222-2222-222222222222','Навыковик','',
- '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[{"id":"skill-1","name":"Фехтование","notes":"","difficulty":"hard","attribute":"dx","points":0}],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}')
+ '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[{"id":"skill-1","name":"Фехтование","notes":"","difficulty":"hard","attribute":"dx","points":0},{"id":"skill-2","name":"Наблюдательность","notes":"","difficulty":"average","attribute":"per","points":0}],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}')
 returning id as skill_character_id \gset
 reset role;
 
@@ -24,7 +24,7 @@ select public.adjust_character_skill(
   :'skill_character_id','skill-1',1,'hard','dx','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 ) as first_level \gset
 select tests.assert((:'first_level'::jsonb->>'cost')::integer=1,'first trained skill level costs 1 CP');
-select tests.assert((:'first_level'::jsonb->>'new_level')::integer=7,'Hard skill at DX 10 starts at DX-3');
+select tests.assert((:'first_level'::jsonb->>'new_level')::integer=8,'Hard skill at DX 10 starts at DX-2');
 select tests.assert((public.get_character_point_account(:'skill_character_id')->>'available')::integer=6,
   'first skill level spends one CP immediately');
 select tests.assert(
@@ -36,12 +36,12 @@ select public.adjust_character_skill(
   :'skill_character_id','skill-1',1,'hard','dx','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 ) as second_level \gset
 select tests.assert((:'second_level'::jsonb->>'cost')::integer=1,'second skill level costs one additional CP');
-select tests.assert((:'second_level'::jsonb->>'new_level')::integer=8,'second Hard skill level is DX-2');
+select tests.assert((:'second_level'::jsonb->>'new_level')::integer=9,'second Hard skill level is DX-1');
 select public.adjust_character_skill(
   :'skill_character_id','skill-1',1,'hard','dx','cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 ) as third_level \gset
 select tests.assert((:'third_level'::jsonb->>'cost')::integer=2,'next skill level costs two additional CP');
-select tests.assert((:'third_level'::jsonb->>'new_level')::integer=9,'third Hard skill level is DX-1');
+select tests.assert((:'third_level'::jsonb->>'new_level')::integer=10,'third Hard skill level is DX+0');
 select tests.assert((public.get_character_point_account(:'skill_character_id')->>'available')::integer=3,
   'skill purchases use the shared CP balance');
 select tests.assert_raises(
@@ -63,6 +63,13 @@ select public.adjust_character_skill(
 select tests.assert((:'repurchased'::jsonb->>'cost')::integer=2,'repurchasing a lowered skill level costs CP again');
 select tests.assert((public.get_character_point_account(:'skill_character_id')->>'spent')::integer=6,
   'the immutable CP ledger retains all skill spending after a decrease and repurchase');
+select public.adjust_character_skill(
+  :'skill_character_id','skill-2',1,'average','per','11111111-1111-4111-8111-111111111111'
+) as per_skill \gset
+select tests.assert((:'per_skill'::jsonb->>'new_level')::integer=9,
+  'Per-based Average skill derives its base level from IQ/Per');
+select tests.assert((public.get_character_point_account(:'skill_character_id')->>'available')::integer=0,
+  'Per-based skill purchase uses the same CP account');
 reset role;
 
 -- Owner may edit descriptive fields but cannot forge paid skill metadata.
@@ -91,11 +98,11 @@ select tests.assert_raises(
   '42501','GM cannot bypass CP ledger with a direct skill edit'
 );
 select tests.assert(
-  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=5,
+  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=6,
   'GM receives notifications for every skill increase and decrease'
 );
 select tests.assert(
-  jsonb_array_length(public.list_session_events(:'session_id'))=5,
+  jsonb_array_length(public.list_session_events(:'session_id'))=6,
   'skill progression changes are recorded in the active session journal'
 );
 select public.transition_game_session(:'session_id','end');

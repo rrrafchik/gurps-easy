@@ -291,7 +291,7 @@ begin
   v_new_level:=null;
   if v_new_points>0 then
     v_offset:=case v_new_points when 1 then 0 when 2 then 1 when 4 then 2 else 3+(v_new_points-8)/4 end;
-    v_new_level:=(v_character.data#>>array['attributes',v_attribute])::integer+v_base_relative+v_offset;
+    v_new_level:=v_controlling_attribute+v_base_relative+v_offset;
   end if;
 
   v_skill:=jsonb_set(v_skill,'{difficulty}',to_jsonb(v_difficulty),true);

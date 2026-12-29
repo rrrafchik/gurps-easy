@@ -13,7 +13,7 @@ insert into public.characters (campaign_id, owner_id, name, concept, data)
 values (
   :'campaign_id', '11111111-1111-1111-1111-111111111111',
   'Секретная Элара', 'Секретная концепция',
-  '{"schema_version":2,"background":{"concept":"тайна","age":"99","appearance":"тайна","languages":"тайна"},"attributes":{"st":15,"dx":14,"iq":13,"ht":12},"skills":[{"id":"s1","name":"Скрытый навык","notes":""}],"advantages":[{"id":"a1","name":"Скрытое преимущество","notes":""}],"disadvantages":[{"id":"d1","name":"Скрытый недостаток","notes":""}],"equipment":[{"id":"e1","name":"Скрытая рапира","kind":"weapon","notes":""}],"combat":{"quick_access":{"skills":["s1"],"weapons":["e1"]}},"notes":"Секретные заметки"}'::jsonb
+  '{"schema_version":2,"background":{"concept":"тайна","age":"99","appearance":"тайна","languages":"тайна"},"attributes":{"st":15,"dx":14,"iq":13,"ht":12},"secondary_adjustments":{"hp":4,"fp":2,"will":1,"per":0,"basicSpeed":0.5,"basicMove":1},"secondary_manual_adjustments":{"hp":2,"fp":1},"skills":[{"id":"s1","name":"Скрытый навык","notes":""}],"advantages":[{"id":"a1","name":"Скрытое преимущество","notes":""}],"disadvantages":[{"id":"d1","name":"Скрытый недостаток","notes":""}],"equipment":[{"id":"e1","name":"Скрытая рапира","kind":"weapon","notes":""}],"combat":{"quick_access":{"skills":["s1"],"weapons":["e1"]}},"notes":"Секретные заметки"}'::jsonb
 )
 returning id as private_character_id \gset
 update public.characters
@@ -31,6 +31,8 @@ select tests.assert(
 select tests.assert(
   not (public.get_character_sheet(:'private_character_id')->'data' ? 'background')
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'attributes')
+  and not (public.get_character_sheet(:'private_character_id')->'data' ? 'secondary_adjustments')
+  and not (public.get_character_sheet(:'private_character_id')->'data' ? 'secondary_manual_adjustments')
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'skills')
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'advantages')
   and not (public.get_character_sheet(:'private_character_id')->'data' ? 'disadvantages')

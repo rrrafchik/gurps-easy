@@ -421,6 +421,30 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           input.dataset.draftPath = `attributes.${key}`;
           input.dataset.valueType = "number";
           attributeInputs[key] = input;
+          if (!creating && character.owner_id === user.id && characterApi.purchaseAttribute) {
+            const pointCost = ["st", "ht"].includes(key) ? 10 : 20;
+            const purchase = button(`Купить +1 · ${pointCost} CP`, "button button-secondary character-attribute-purchase");
+            purchase.type = "button";
+            purchase.addEventListener("click", async () => {
+              purchase.disabled = true;
+              requestStatus.textContent = `Покупаем ${label}…`;
+              try {
+                const result = await characterApi.purchaseAttribute(character.id, key);
+                const refreshed = await characterApi.get(character.id);
+                character = refreshed;
+                draft.attributes[key] = refreshed.data.attributes[key];
+                input.value = String(refreshed.data.attributes[key]);
+                requestStatus.textContent = `${label}: ${result.previous_value} → ${result.new_value}. Списано ${result.cost} CP.${result.notification_count ? " Мастер уведомлён." : ""}`;
+                await refreshAccount();
+                refreshDerived();
+              } catch (error) {
+                requestStatus.textContent = errorText(error);
+              } finally {
+                purchase.disabled = false;
+              }
+            });
+            content.lastChild.append(purchase);
+          }
           if (canEdit) {
             const pin = el("button", "button button-secondary character-attribute-pin",
               draft.combat.quick_access.attributes.includes(key) ? "Убрать из боевого быстрого доступа" : "В боевой быстрый доступ");

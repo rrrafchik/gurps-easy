@@ -23,7 +23,7 @@ declare
     'public.game_sessions',
     'public.session_events',
     'public.campaign_notifications',
-    'public.character_attribute_write_permits'
+    'public.character_attribute_write_permits',\n    'public.character_attribute_purchase_operations'
   ];
   v_expected_public_rpc text[] := array[
     'create_campaign',

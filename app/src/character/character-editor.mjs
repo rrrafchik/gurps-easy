@@ -674,7 +674,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                       const refreshed = await characterApi.get(character.id);
                       try { globalThis.localStorage?.removeItem(storageKey); } catch {}
                       character = refreshed;
-                      draft.skills = structuredClone(refreshed.data.skills);
+                      Object.assign(draft, structuredClone(refreshed.data));
                       status.textContent = `${entry.name}: ${result.previous_level ?? "—"} → ${result.new_level ?? "не изучен"}.${direction > 0 ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
                       await refreshAccount();
                       renderEntries();

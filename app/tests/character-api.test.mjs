@@ -118,18 +118,22 @@ test("updates only supplied fields and reloads the filtered representation", asy
 
 test("purchases primary attributes and reads/marks GM notifications through protected RPCs", async () => {
   const { api, calls } = harness();
-  assert.deepEqual(await api.purchaseAttribute("ch1", "st"), {
+  assert.deepEqual(await api.purchaseAttribute("ch1", "st", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), {
     attribute: "st", previous_value: 10, new_value: 11, cost: 10, available: 0, notification_count: 1
   });
   assert.deepEqual(await api.listCampaignNotifications("c1"), [
     { id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }
   ]);
   assert.equal(await api.markCampaignNotificationRead("n1"), true);
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/purchase_character_attribute"));
+  const purchaseCall = calls.find(call => call[1] === "/rest/v1/rpc/purchase_character_attribute");
+  assert.deepEqual(purchaseCall[2], {
+    p_character_id: "ch1", p_attribute: "st", p_idempotency_key: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+  });
   assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/list_campaign_notifications"));
   assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/mark_campaign_notification_read"));
-  await assert.rejects(api.purchaseAttribute("ch1", "will"), TypeError);
-  await assert.rejects(api.purchaseAttribute("", "st"), TypeError);
+  await assert.rejects(api.purchaseAttribute("ch1", "will", "key"), TypeError);
+  await assert.rejects(api.purchaseAttribute("", "st", "key"), TypeError);
+  await assert.rejects(api.purchaseAttribute("ch1", "st"), TypeError);
   await assert.rejects(api.listCampaignNotifications(""), TypeError);
   await assert.rejects(api.markCampaignNotificationRead(""), TypeError);
 });

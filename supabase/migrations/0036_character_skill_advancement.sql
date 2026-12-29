@@ -186,6 +186,7 @@ declare
   v_cost integer := 0;
   v_balance bigint;
   v_base_relative integer;
+  v_controlling_attribute integer;
   v_offset integer;
   v_previous_level integer;
   v_new_level integer;
@@ -195,7 +196,7 @@ declare
 begin
   if auth.uid() is null or p_skill_id is null or length(trim(p_skill_id)) not between 1 and 100
     or p_direction not in (-1,1) or p_difficulty not in ('easy','average','hard','very_hard')
-    or p_attribute not in ('st','dx','iq','ht') or p_idempotency_key is null then
+    or p_attribute not in ('st','dx','iq','ht','will','per') or p_idempotency_key is null then
     raise exception 'Некорректная операция развития навыка' using errcode = '22023';
   end if;
 
@@ -259,11 +260,23 @@ begin
     raise exception 'Недостаточно CP: требуется %, доступно %',v_cost,v_balance using errcode='22023';
   end if;
 
-  v_base_relative:=case v_difficulty when 'easy' then -1 when 'average' then -2 when 'hard' then -3 else -4 end;
+  v_base_relative:=case v_difficulty when 'easy' then 0 when 'average' then -1 when 'hard' then -2 else -3 end;
+  v_controlling_attribute:=case v_attribute
+    when 'st' then (v_character.data#>>'{attributes,st}')::integer
+    when 'dx' then (v_character.data#>>'{attributes,dx}')::integer
+    when 'iq' then (v_character.data#>>'{attributes,iq}')::integer
+    when 'ht' then (v_character.data#>>'{attributes,ht}')::integer
+    when 'will' then (v_character.data#>>'{attributes,iq}')::integer
+      +coalesce((v_character.data#>>'{secondary_adjustments,will}')::integer,0)
+      +coalesce((v_character.data#>>'{secondary_manual_adjustments,will}')::integer,0)
+    when 'per' then (v_character.data#>>'{attributes,iq}')::integer
+      +coalesce((v_character.data#>>'{secondary_adjustments,per}')::integer,0)
+      +coalesce((v_character.data#>>'{secondary_manual_adjustments,per}')::integer,0)
+  end;
   v_previous_level:=null;
   if v_points>0 then
     v_offset:=case v_points when 1 then 0 when 2 then 1 when 4 then 2 else 3+(v_points-8)/4 end;
-    v_previous_level:=(v_character.data#>>array['attributes',v_attribute])::integer+v_base_relative+v_offset;
+    v_previous_level:=v_controlling_attribute+v_base_relative+v_offset;
   end if;
   v_new_level:=null;
   if v_new_points>0 then

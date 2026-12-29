@@ -880,3 +880,33 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - SQL regression suite, including `17_character_attribute_purchases.sql`: PASS.
 - GE-014 read-only privilege audit: PASS with the new RPC-only idempotency table included.
 - This is not a substitute for local Supabase/PostgREST and browser acceptance. Migration 0034 has not been applied to the user's local database.
+
+
+## GE-027 — отмена согласований и self-service развитие (2026-12-29)
+
+### Решение пользователя
+
+- Все approval/disabled policies и заявки на повышение отменены.
+- Игрок самостоятельно повышает/понижает характеристики своего персонажа, если это поддержано структурированной механикой.
+- Повышение немедленно списывает CP из общего баланса; баланс не может уйти ниже нуля.
+- Понижение применяется сразу, но не возвращает потраченные CP.
+- При признанной ошибке мастер отдельно начисляет дополнительные CP.
+- GM получает информационное уведомление о совершённом изменении; подтверждение не требуется.
+
+### Реализация в feature branch
+
+- Добавлена append-only migration `0035_unrestricted_player_advancement.sql`.
+- Удалены campaign advancement policies и устаревшие request/review RPC. Старые pending rows переводятся в `cancelled` без автоматического применения или списания CP.
+- Основные характеристики: `adjust_character_attribute` поддерживает +1/-1; повышение стоит ST/HT 10 CP, DX/IQ 20 CP; понижение не возвращает CP.
+- Вторичные характеристики: `adjust_secondary_characteristic` поддерживает HP/FP/Will/Per/Basic Speed/Basic Move; цены и шаги рассчитываются сервером; снижение не возвращает CP.
+- Добавлены idempotency operations и закрытые transaction-scoped permits для безопасных изменений без прямого owner PATCH.
+- Все изменения уведомляют GM; изменения активной сессии дополнительно попадают в session journal.
+- В листе заменены кнопки «Запросить» на повышение/понижение; в комнате удалена очередь одобрения и оставлена лента уведомлений.
+- GE-008/GE-014 allowlists и SQL regressions обновлены.
+- Навыки/преимущества пока не имеют структурированных серверных CP-покупок. Это не объявляется готовым: GE-027.5/027.6 должны добавить проверенные цены и self-service операции.
+
+### Проверки
+
+- JavaScript syntax/unit tests: PASS в GitHub Actions run `52597344265` (head до последующего уточнения SQL RPC direction type).
+- Migration 0035 и SQL regression для актуального head проходят отдельный run; результат будет зафиксирован после завершения.
+- Локальная Supabase/PostgREST и browser acceptance Owner/GM/Player ещё не выполнены. Не выполнять `db reset`.

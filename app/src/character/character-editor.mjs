@@ -370,7 +370,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         for (const [key, label] of [["st","СИЛ (ST)"],["dx","ЛОВ (DX)"],["iq","ИНТ (IQ)"],["ht","ЗДР (HT)"]]) {
           makeInput(content, label, key, draft.attributes[key], { type: "number" });
           const input = content.lastChild.querySelector("input");
-          input.readOnly = !creating && !canManage;
+          input.readOnly = !creating;
           input.title = creating || canManage ? "Изменение характеристики пересчитает зависимые показатели." : "Игрок может повышать и понижать характеристику кнопками; повышение списывает CP, понижение не возвращает их.";
           input.step = "1";
           input.dataset.draftPath = `attributes.${key}`;
@@ -425,27 +425,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
         }
         const adjustmentInputs = {};
-        const manualAdjustments = canManage ? el("details", "character-manual-adjustments") : null;
-        if (manualAdjustments) {
-          manualAdjustments.append(el("summary", "", "Ручные корректировки мастера"));
-          manualAdjustments.append(el("p", "campaign-status", "Эти изменения не списывают CP и хранятся отдельно от одобренных заявок."));
-        }
-        const adjustmentKeys = [
-          ["hp","HP",1],["fp","FP",1],["will","Воля",1],["per","Восприятие",1],
-          ["basicSpeed","Базовая скорость",0.25],["basicMove","Перемещение",1]
-        ];
-        for (const [key, label, step] of adjustmentKeys) {
-          if (canManage) {
-            makeInput(manualAdjustments, `Ручная корректировка ${label}`, `adjustment_${key}`, draft.secondary_manual_adjustments?.[key] ?? 0, { type: "number" });
-            const input = manualAdjustments.lastChild.querySelector("input");
-            input.step = String(step);
-            input.dataset.draftPath = `secondary_manual_adjustments.${key}`;
-            input.dataset.valueType = "number";
-            input.title = "Ручная корректировка мастером; не списывает CP.";
-            adjustmentInputs[key] = input;
-          } else {
-            adjustmentInputs[key] = { value: draft.secondary_manual_adjustments?.[key] ?? 0 };
-          }
+        for (const key of ["hp","fp","will","per","basicSpeed","basicMove"]) {
+          adjustmentInputs[key] = { value: draft.secondary_manual_adjustments?.[key] ?? 0 };
         }
         const derivedCard = el("section", "feature-card");
         derivedCard.append(el("h3", "", "Вторичные характеристики"));

@@ -848,3 +848,17 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Added SQL regression test `16_legacy_advancement_rpc_privileges.sql` to assert that authenticated cannot execute any of the three functions. GE-014's full allowlist audit independently covers the same boundary.
 - The specialized GE-027.3 request/list/review RPCs remain unchanged and continue to be the supported workflow.
 - Changes are on feature branch `ge-014-legacy-advancement-rpc-hardening`, based on `ge-027-3-2-integrity`; not merged into `development`. Local migration and SQL regression still need to be run by the user after pulling the branch; CI result will be recorded after it completes.
+
+
+## GE-027.4 — immediate primary-attribute purchases (2026-12-29)
+
+**Статус:** первый implementation slice committed to feature branch; CI and local acceptance pending. Not merged into `development`.
+
+- User clarified the policy semantics: GM approval must never block a primary-attribute purchase. `attributes=self` applies immediately; `attributes=approval` also applies immediately and only notifies campaign Owner/GM; `attributes=disabled` rejects it. This is separate from `secondary=approval`, which retains the GE-027.3 request/review workflow.
+- Added migration `0034_character_attribute_purchases.sql` with `purchase_character_attribute`: server-computed +1 prices (ST/HT 10 CP; DX/IQ 20 CP), character row lock, fresh ledger balance check, direct attribute update and ledger spend in one transaction.
+- Migration preserves the owner PATCH restriction from 0032. A private transaction-scoped permit table authorizes only the exact old/new attributes JSON written by the purchase RPC; authenticated clients receive no table privileges.
+- Added campaign-scoped persistent GM notifications with read state. Purchases during an active session also append `attribute_purchased` to that session journal. Purchases outside sessions do not attach to an ended session.
+- Added API methods for purchase/list notifications/mark read, primary-attribute purchase controls in the character editor, and a campaign-room notification list that polls while the page is open and visible. No background push/realtime delivery is claimed.
+- Added JS pricing/API regression cases and SQL regression file `17_character_attribute_purchases.sql` for immediate application under `approval`, exact CP spend, insufficient balance, active-session event, GM notification/read state, owner PATCH denial and GM manual edit.
+- The migration and tests have not yet been run in the user's local Supabase. GitHub CI has not yet been confirmed for this slice. Do not apply 0034 locally until CI SQL validation is complete.
+- Feature branch: `ge-027-4-attribute-purchases`. It is stacked on `ge-027-3-2-integrity`; PR #5 remains unmerged and `development` is unchanged.

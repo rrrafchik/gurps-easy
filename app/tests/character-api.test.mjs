@@ -20,11 +20,15 @@ function harness() {
       if (path.includes("list_campaign_characters")) return [sheet];
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
-      if (path.includes("get_campaign_advancement_policy")) return { attributes: "self" };
-      if (path.includes("list_campaign_secondary_advancement_requests")) return [{ id: "req1" }];
-      if (path.includes("list_character_secondary_advancement_requests")) return [{ id: "req1" }];
-      if (path.includes("request_secondary_character_advancement")) return { id: "req1", status: "pending" };
-      if (path.includes("review_secondary_character_advancement")) return { id: "req1", status: "approved" };
+      if (path.includes("adjust_character_attribute")) return {
+        attribute: body.p_attribute, previous_value: 10, new_value: 10 + body.p_direction,
+        cost: body.p_direction > 0 ? 10 : 0, refunded: 0, available: body.p_direction > 0 ? 0 : 10,
+        notification_count: 1
+      };
+      if (path.includes("adjust_secondary_characteristic")) return { key: "hp", previous_value: 10, new_value: 11, cost: 2, refunded: 0, available: 8, notification_count: 1 };
+      if (path.includes("adjust_character_skill")) return { skill_id: body.p_skill_id, previous_points: 0, new_points: 1, cost: 1, refunded: 0, previous_level: null, new_level: 9, available: 7, notification_count: 1 };
+      if (path.includes("list_campaign_notifications")) return [{ id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }];
+      if (path.includes("mark_campaign_notification_read")) return true;
       return [{ id: "ch1", campaign_id: body.campaign_id, owner_id: body.owner_id, version: 1 }];
     },
     patch: async (path, body, options) => {
@@ -113,6 +117,41 @@ test("updates only supplied fields and reloads the filtered representation", asy
   await assert.rejects(api.update("ch1", { expectedVersion: 1 }), TypeError);
 });
 
+test("changes primary and secondary characteristics directly through protected CP RPCs", async () => {
+  const { api, calls } = harness();
+  const key = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  assert.deepEqual(await api.adjustAttribute("ch1", "st", 1, key), {
+    attribute: "st", previous_value: 10, new_value: 11, cost: 10, refunded: 0, available: 0, notification_count: 1
+  });
+  assert.deepEqual(await api.adjustAttribute("ch1", "st", -1, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"), {
+    attribute: "st", previous_value: 10, new_value: 9, cost: 0, refunded: 0, available: 10, notification_count: 1
+  });
+  assert.deepEqual(await api.adjustSecondaryCharacteristic("ch1", "hp", 1, "cccccccc-cccc-4ccc-8ccc-cccccccccccc"), {
+    key: "hp", previous_value: 10, new_value: 11, cost: 2, refunded: 0, available: 8, notification_count: 1
+  });
+  const primaryCall = calls.find(call => call[1] === "/rest/v1/rpc/adjust_character_attribute");
+  assert.deepEqual(primaryCall[2], {
+    p_character_id: "ch1", p_attribute: "st", p_direction: 1, p_idempotency_key: key
+  });
+  const secondaryCall = calls.find(call => call[1] === "/rest/v1/rpc/adjust_secondary_characteristic");
+  assert.deepEqual(secondaryCall[2], {
+    p_character_id: "ch1", p_stat_key: "hp", p_direction: 1,
+    p_idempotency_key: "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  });
+  assert.deepEqual(await api.listCampaignNotifications("c1"), [
+    { id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }
+  ]);
+  assert.equal(await api.markCampaignNotificationRead("n1"), true);
+  await assert.rejects(api.adjustAttribute("ch1", "will", 1, "key"), TypeError);
+  await assert.rejects(api.adjustAttribute("ch1", "st", 0, "key"), TypeError);
+  await assert.rejects(api.adjustAttribute("", "st", -1, "key"), TypeError);
+  await assert.rejects(api.adjustSecondaryCharacteristic("ch1", "dodge", 1, "key"), TypeError);
+  await assert.rejects(api.adjustSecondaryCharacteristic("ch1", "hp", -2, "key"), TypeError);
+  await assert.rejects(api.adjustSecondaryCharacteristic("ch1", "hp", 1), TypeError);
+  await assert.rejects(api.listCampaignNotifications(""), TypeError);
+  await assert.rejects(api.markCampaignNotificationRead(""), TypeError);
+});
+
 test("reports a version conflict when no row matches the expected version", async () => {
   const { api, http } = harness();
   http.patch = async () => [];
@@ -152,24 +191,32 @@ test("does not send an update for unknown or malformed character schema versions
 });
 
 
-test("uses protected RPCs for CP, GM-approved secondary requests and campaign policy", async () => {
+test("supports GM CP awards without exposing approval workflows", async () => {
   const { api, calls } = harness();
   assert.deepEqual(await api.getPointAccount("ch1"), { earned: 10, spent: 2, available: 8 });
   await api.awardPoints("ch1", 5, "Награда");
-  assert.deepEqual(await api.requestSecondaryAdvancement("ch1", "basicSpeed"), { id: "req1", status: "pending" });
-  assert.deepEqual(await api.listCampaignSecondaryAdvancementRequests("c1"), [{ id: "req1" }]);
-  assert.deepEqual(await api.listCharacterSecondaryAdvancementRequests("ch1"), [{ id: "req1" }]);
-  assert.deepEqual(await api.reviewSecondaryAdvancement("req1", true), { id: "req1", status: "approved" });
-  assert.deepEqual(await api.getAdvancementPolicy("c1"), { attributes: "self" });
-  await api.setAdvancementPolicy("c1", { attributes: "self" });
   assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/award_character_points"));
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/request_secondary_character_advancement"));
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/list_campaign_secondary_advancement_requests"));
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/list_character_secondary_advancement_requests"));
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/review_secondary_character_advancement"));
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/set_campaign_advancement_policy"));
-  assert.equal(api.purchaseSecondaryAdjustment, undefined);
-  await assert.rejects(api.requestSecondaryAdvancement("ch1", "dodge"), TypeError);
-  await assert.rejects(api.reviewSecondaryAdvancement("req1", "yes"), TypeError);
+  assert.equal(api.requestSecondaryAdvancement, undefined);
+  assert.equal(api.reviewSecondaryAdvancement, undefined);
+  assert.equal(api.getAdvancementPolicy, undefined);
+  assert.equal(api.setAdvancementPolicy, undefined);
   await assert.rejects(api.awardPoints("ch1", 0, "bad"), TypeError);
+});
+
+
+test("adjusts skill points through the protected CP RPC and validates inputs", async () => {
+  const { api, calls } = harness();
+  const key = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const result = await api.adjustSkill("ch1", "skill-1", 1, "easy", "dx", key);
+  assert.equal(result.skill_id, "skill-1");
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/adjust_character_skill");
+  assert.deepEqual(call[2], {
+    p_character_id: "ch1", p_skill_id: "skill-1", p_direction: 1,
+    p_difficulty: "easy", p_attribute: "dx", p_idempotency_key: key
+  });
+  await assert.rejects(api.adjustSkill("ch1", "", 1, "easy", "dx", key), TypeError);
+  await assert.rejects(api.adjustSkill("ch1", "skill-1", 1, "legendary", "dx", key), TypeError);
+  await assert.rejects(api.adjustSkill("ch1", "skill-1", 1, "easy", "foo", key), TypeError);
+  await api.adjustSkill("ch1", "skill-1", 1, "average", "per", "12121212-1212-4121-8121-121212121212");
+  await assert.rejects(api.adjustSkill("ch1", "skill-1", 0, "easy", "dx", key), TypeError);
 });

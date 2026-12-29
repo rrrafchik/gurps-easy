@@ -47,6 +47,14 @@ export function calculateAttributePointCost(attributes) {
   );
 }
 
+/** Marginal CP price for one purchased level of a primary attribute. */
+export function calculateAttributeIncreaseCost(key) {
+  if (!Object.hasOwn(ATTRIBUTE_COSTS, key)) {
+    throw new TypeError(`Unknown primary attribute: ${key}`);
+  }
+  return ATTRIBUTE_COSTS[key];
+}
+
 /**
  * Calculates secondary characteristics from ST/DX/IQ/HT.
  * Optional adjustments represent purchased levels; no trait automation is implied.
@@ -243,4 +251,85 @@ export function calculateEncumbrance({ basicLift, carriedWeight, basicMove, dodg
     dodge: Math.max(1, dodge - level),
     withinMaximum: true
   });
+}
+
+
+/**
+ * GURPS 4e skill point progression (Basic Set: Characters, p. 170).
+ * The first CP buys the minimum trained level for the selected difficulty;
+ * each next level costs 1, 2, 4, then 4 CP per additional level.
+ * The controlling attribute and difficulty determine the resulting level.
+ */
+const SKILL_DIFFICULTY_BASE = Object.freeze({
+  easy: 0,
+  average: -1,
+  hard: -2,
+  very_hard: -3
+});
+const SKILL_ATTRIBUTES = Object.freeze(["st", "dx", "iq", "ht", "will", "per"]);
+
+export function calculateSkillPointCost(difficulty, relativeLevel) {
+  if (!Object.hasOwn(SKILL_DIFFICULTY_BASE, difficulty)) {
+    throw new TypeError("Unknown GURPS skill difficulty.");
+  }
+  assertInteger(relativeLevel, "relativeLevel");
+  const offset = relativeLevel - SKILL_DIFFICULTY_BASE[difficulty];
+  if (offset < 0) throw new RangeError("Relative skill level is below the one-point training level.");
+  if (offset === 0) return 1;
+  if (offset === 1) return 2;
+  if (offset === 2) return 4;
+  if (offset === 3) return 8;
+  return 8 + (offset - 3) * 4;
+}
+
+export function calculateSkillRelativeLevel(difficulty, points) {
+  if (!Object.hasOwn(SKILL_DIFFICULTY_BASE, difficulty)) {
+    throw new TypeError("Unknown GURPS skill difficulty.");
+  }
+  assertInteger(points, "skill points");
+  if (points < 0) throw new RangeError("Skill points cannot be negative.");
+  if (points === 0) return null;
+  let offset;
+  if (points === 1) offset = 0;
+  else if (points === 2) offset = 1;
+  else if (points === 4) offset = 2;
+  else if (points >= 8 && (points - 8) % 4 === 0) offset = 3 + (points - 8) / 4;
+  else throw new RangeError("Skill points must follow the GURPS skill cost progression.");
+  return SKILL_DIFFICULTY_BASE[difficulty] + offset;
+}
+
+export function calculateSkillLevel(attributes, attribute, difficulty, points, secondaryAdjustments = {}) {
+  assertAttributeSet(attributes);
+  if (!SKILL_ATTRIBUTES.includes(attribute)) throw new TypeError("Unknown skill controlling attribute.");
+  const relativeLevel = calculateSkillRelativeLevel(difficulty, points);
+  if (relativeLevel === null) return null;
+  const controllingValue = attribute === "will" || attribute === "per"
+    ? calculateSecondaryCharacteristics(attributes, secondaryAdjustments)[attribute]
+    : attributes[attribute];
+  return Object.freeze({
+    attribute,
+    difficulty,
+    points,
+    relativeLevel,
+    level: controllingValue + relativeLevel
+  });
+}
+
+export function calculateNextSkillPoints(points, direction) {
+  assertInteger(points, "skill points");
+  if (points < 0 || ![-1, 1].includes(direction)) throw new RangeError("Invalid skill point adjustment.");
+  if (direction === 1) {
+    if (points === 0) return 1;
+    if (points === 1) return 2;
+    if (points === 2) return 4;
+    if (points === 4) return 8;
+    if (points >= 8 && (points - 8) % 4 === 0) return points + 4;
+  } else {
+    if (points === 1) return 0;
+    if (points === 2) return 1;
+    if (points === 4) return 2;
+    if (points === 8) return 4;
+    if (points >= 12 && (points - 8) % 4 === 0) return points - 4;
+  }
+  throw new RangeError("Skill points must follow the GURPS skill cost progression.");
 }

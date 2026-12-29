@@ -115,3 +115,16 @@ The official 2024, 10th-printing *Characters* preview available through DriveThr
 - [x] Combat-tab integration and browser smoke test (user-confirmed 2026-12-20).
 
 GE-017.1 is accepted for the implemented scope: its source cross-check was completed against the user-provided Basic Set pages 14–17, whose reliability the user explicitly guaranteed, and integration/browser checks are complete. This acceptance does not extend to unimplemented exceptions or traits listed above as out of scope.
+
+
+## GE-027.5 — Skill Cost Table and relative skill level
+
+Source: GURPS Basic Set: Characters, Fourth Edition, pp. 168–170:
+- p. 168 describes ST-, DX-, IQ-, HT-, Perception- and Will-based skills.
+- p. 170 contains the Skill Cost Table and states that improvement cost is the difference between the cost of the desired and current skill level.
+
+The current implementation supports difficulty classes Easy/Average/Hard/Very Hard and controlling attributes ST/DX/IQ/HT/Will/Per. Relative level at 1 CP is respectively Attribute+0, Attribute−1, Attribute−2, Attribute−3. Total costs then progress 1, 2, 4, 8, 12, 16, 20, 24… CP. A purchased level is recalculated from the current controlling attribute, so raising the attribute increases all skills based on it without a separate skill purchase.
+
+Will/Per controlling values use IQ plus the existing secondary adjustments.
+
+**Verification status:** the table was cross-checked against an accessible English Basic Set scan for this implementation. The user's Russian copy has not yet been checked on pp. 168–170. Default-based skill calculations, techniques, Talents/Advantages bonuses, wildcard skills, familiarity and situational modifiers are not part of GE-027.5; the UI warns that current skill levels are base values only.

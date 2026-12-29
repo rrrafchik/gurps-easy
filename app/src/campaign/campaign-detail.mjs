@@ -149,13 +149,16 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               notificationStatus.textContent = unread ? `Непрочитанных уведомлений: ${unread}` : "Новых уведомлений нет.";
               for (const notification of notifications) {
                 const payload = notification.payload || {};
-                const statLabel = ({
+                const isSkill = payload.kind === "skill";
+                const statLabel = isSkill ? payload.skill_name || "Навык" : ({
                   st: "СИЛ (ST)", dx: "ЛОВ (DX)", iq: "ИНТ (IQ)", ht: "ЗДР (HT)",
                   hp: "HP", fp: "FP", will: "Воля", per: "Восприятие",
                   basicSpeed: "Базовая скорость", basicMove: "Перемещение"
                 })[payload.attribute || payload.key] || payload.attribute || payload.key || "Характеристика";
                 const isDecrease = payload.direction === -1 || notification.type === "character_progression_changed" && payload.cost === 0;
-                const change = `${payload.previous_value ?? "?"} → ${payload.new_value ?? "?"}`;
+                const change = isSkill
+                  ? `${payload.previous_level ?? "—"} → ${payload.new_level ?? "не изучен"}`
+                  : `${payload.previous_value ?? "?"} → ${payload.new_value ?? "?"}`;
                 const cost = Number(payload.cost || 0);
                 const row = el("article", "campaign-notification-row");
                 row.append(

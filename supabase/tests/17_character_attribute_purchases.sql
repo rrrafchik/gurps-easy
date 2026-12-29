@@ -38,6 +38,10 @@ select tests.assert(
   (public.get_character_sheet(:'purchased_character_id')->'data'#>>'{attributes,st}')::integer=11,
   'policy approval applies +1 ST immediately without GM review'
 );
+select tests.assert_raises(
+  format('select public.purchase_character_attribute(%L,%L,%L)', :'purchased_character_id','dx','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  '22023','an idempotency key cannot be reused for a different attribute'
+);
 select tests.assert(
   (public.get_character_point_account(:'purchased_character_id')->>'available')::integer=0,
   'ST purchase spends exactly 10 CP'

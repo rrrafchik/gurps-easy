@@ -7,6 +7,23 @@ insert into public.characters(campaign_id,owner_id,name,concept,data)
 values(:'campaign_id','22222222-2222-2222-2222-222222222222','Элара','',
  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}')
 returning id as character_id \gset
+
+select tests.assert_raises(
+  format(
+    'insert into public.characters(campaign_id,owner_id,name,concept,data) values (%L,%L,%L,%L,%L::jsonb)',
+    :'campaign_id','22222222-2222-2222-2222-222222222222','Персонаж с бесплатным улучшением','',
+    '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{"hp":1},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'
+  ),
+  '42501','игрок не может создать персонажа с бесплатной secondary-корректировкой'
+);
+select tests.assert_raises(
+  format(
+    'insert into public.characters(campaign_id,owner_id,name,concept,data) values (%L,%L,%L,%L,%L::jsonb)',
+    :'campaign_id','22222222-2222-2222-2222-222222222222','Персонаж с ручным улучшением','',
+    '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_manual_adjustments":{"hp":2},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'
+  ),
+  '42501','игрок не может создать персонажа с ручной secondary-корректировкой'
+);
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
@@ -37,6 +54,18 @@ select tests.assert_raises(
   format('update public.characters set data=%L::jsonb where id=%L',
     '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{"hp":0,"fp":0,"will":0,"per":0,"basicSpeed":0,"basicMove":0},"secondary_manual_adjustments":{"hp":0,"fp":0,"will":1,"per":0,"basicSpeed":0,"basicMove":0},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}',:'character_id'),
   '42501','владелец не может менять и ручные корректировки мастера'
+);
+select tests.assert_raises(
+  format('update public.characters set data=jsonb_set(data,%L,%L::jsonb,true) where id=%L',
+    '{attributes,st}','30',:'character_id'),
+  '42501','владелец не может напрямую менять базовую ST через PATCH'
+);
+update public.characters set name='Элара обновлена',concept='Разрешённое описание'
+ where id=:'character_id';
+select tests.assert(
+  public.get_character_sheet(:'character_id')->>'name'='Элара обновлена'
+  and public.get_character_sheet(:'character_id')->>'concept'='Разрешённое описание',
+  'разрешённое редактирование имени и концепции остаётся доступным'
 );
 select tests.assert(jsonb_array_length(public.list_character_secondary_advancement_requests(:'character_id'))=1,
   'владелец видит историю собственных заявок');
@@ -92,6 +121,11 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
 select public.review_secondary_character_advancement(:'speed_request',true);
+
+-- Cross the Basic Speed floor using both paid and GM-manual speed adjustments.
+update public.characters
+   set data='{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":11},"secondary_adjustments":{"hp":1,"fp":1,"will":1,"per":0,"basicSpeed":0.25,"basicMove":0},"secondary_manual_adjustments":{"basicSpeed":0.5,"basicMove":1},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
+ where id=:'character_id';
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
@@ -99,12 +133,35 @@ set local role authenticated;
 with requested as (
   select public.request_secondary_character_advancement(:'character_id','basicMove') as payload
 )
-select payload->>'id' as move_request, (payload->>'cost')::integer as move_cost from requested \gset
+select payload->>'id' as move_request,
+       (payload->>'cost')::integer as move_cost,
+       (payload->>'previous_value')::numeric as move_previous,
+       (payload->>'requested_value')::numeric as move_requested
+  from requested \gset
 select tests.assert(:move_cost=5,'стоимость +1 Basic Move равна 5 CP');
+select tests.assert(:move_previous=7 and :move_requested=8,
+  'Basic Move учитывает paid/manual Basic Speed до округления и ручную корректировку Move');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
 select public.review_secondary_character_advancement(:'move_request',true);
+reset role;
+
+-- A Basic Speed change that crosses the integer floor invalidates a pending Basic Move request.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select (public.request_secondary_character_advancement(:'character_id','basicMove')->>'id') as stale_move_request \gset
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+update public.characters
+   set data='{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":11},"secondary_adjustments":{"hp":1,"fp":1,"will":1,"per":0,"basicSpeed":0.25,"basicMove":1},"secondary_manual_adjustments":{"basicSpeed":1.5,"basicMove":1},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
+ where id=:'character_id';
+select tests.assert_raises(
+  format('select public.review_secondary_character_advancement(%L,true)', :'stale_move_request'),
+  '22023','изменение Basic Speed, меняющее Basic Move, делает заявку устаревшей'
+);
+select public.review_secondary_character_advancement(:'stale_move_request',false);
 reset role;
 
 -- Stale requests cannot be approved after a GM changes the underlying attribute.

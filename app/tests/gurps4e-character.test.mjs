@@ -41,6 +41,16 @@ test("purchased secondary adjustments change values independently of base attrib
   });
 });
 
+test("Basic Move floors after applying Basic Speed quarter-step adjustments", () => {
+  const attributes = { st: 10, dx: 10, iq: 10, ht: 11 };
+  assert.equal(calculateSecondaryCharacteristics(attributes, { basicSpeed: 0.25 }).basicMove, 5);
+  assert.equal(calculateSecondaryCharacteristics(attributes, { basicSpeed: 0.5 }).basicMove, 5);
+  assert.equal(calculateSecondaryCharacteristics(attributes, { basicSpeed: 0.75 }).basicMove, 6);
+  assert.equal(calculateSecondaryCharacteristics(attributes, {
+    basicSpeed: 0.75, basicMove: 1
+  }).basicMove, 7);
+});
+
 test("secondary adjustment point costs use the GURPS 4e rates", () => {
   assert.equal(calculateSecondaryAdjustmentPointCost({
     hp: 2, will: -1, per: 1, fp: -2, basicSpeed: 0.25, basicMove: 1

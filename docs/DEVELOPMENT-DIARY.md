@@ -827,3 +827,13 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 3. Провести браузерную проверку листа и видимости разделов. Мобильная приёмка GE-027.3.1 остаётся отдельной незакрытой проверкой.
 4. После этого принять решение о merge PR #5. Не сливать автоматически только на основании CI shim.
 
+
+
+## 28. GE-027.3.2 — уточнение SQL test runner и GE-014 (2026-12-29)
+
+- Локальная команда `npx supabase test db` не подходит для текущего набора SQL-тестов: Supabase CLI запускает все SQL-файлы как независимые тесты, включая `bootstrap.sql` и `fixtures.sql`. Набор проекта устроен иначе: bootstrap должен выполниться один раз до миграций, затем выполняются только файлы `[0-9][0-9]_*.sql`. На существующей локальной Supabase базе bootstrap также не должен пытаться создавать `auth.users`.
+- Штатный изолированный SQL runner проекта — `supabase/tests/run-tests.ps1`. Он использует отдельный PostgreSQL endpoint (по умолчанию порт 55432) и пересоздаёт только специально выделенную БД `gurps_easy_test`; защитная проверка запрещает использовать рабочие имена баз. Не запускать его с изменённым именем БД без отдельной проверки.
+- GE-014 audit ранее не учитывал RPC, добавленные миграциями GE-021–GE-027. В allowlist добавлены только функции, которым миграции действительно выдают EXECUTE для `authenticated`.
+- GE-014 включён в CI после SQL regression suite. PostgreSQL compatibility shim дополнен выдачей `service_role` EXECUTE на функции схем `public` и `app`, чтобы тестовая среда соответствовала ожидаемому Supabase service-role контракту.
+- GitHub Actions run `52585657183` на head `4d75cbcca173fd188cd43db30a0500da5beb8cf0`: JavaScript job PASS; database job PASS; полный SQL regression suite PASS; GE-014 сообщает `ALL READ-ONLY PRIVILEGE CHECKS PASSED`.
+- Это подтверждает CI compatibility shim, но не заменяет проверку GE-014 на реальном локальном Supabase пользователя и не проверяет PostgREST/browser роли.

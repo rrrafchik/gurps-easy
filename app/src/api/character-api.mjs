@@ -97,7 +97,7 @@ export function createCharacterApi(http, session) {
 
     async adjustSkill(characterId, skillId, direction, difficulty, attribute, idempotencyKey) {
       const difficulties = ["easy", "average", "hard", "very_hard"];
-      const attributes = ["st", "dx", "iq", "ht"];
+      const attributes = ["st", "dx", "iq", "ht", "will", "per"];
       if (!characterId || typeof skillId !== "string" || !skillId.trim() || skillId.length > 100
         || ![-1, 1].includes(direction) || !difficulties.includes(difficulty)
         || !attributes.includes(attribute) || !idempotencyKey) {

@@ -125,7 +125,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
 update public.characters
-   set data=jsonb_set(data,'{attributes,st}','12'::jsonb,true)
+   set data='{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":12,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
  where id=:'purchased_character_id';
 select tests.assert(
   (public.get_character_sheet(:'purchased_character_id')->'data'#>>'{attributes,st}')::integer=12,

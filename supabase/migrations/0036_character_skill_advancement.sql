@@ -194,9 +194,10 @@ declare
   v_notification_count integer := 0;
   v_result jsonb;
 begin
-  if auth.uid() is null or p_skill_id is null or length(trim(p_skill_id)) not between 1 and 100
-    or p_direction not in (-1,1) or p_difficulty not in ('easy','average','hard','very_hard')
-    or p_attribute not in ('st','dx','iq','ht','will','per') or p_idempotency_key is null then
+  if auth.uid() is null or p_character_id is null or p_skill_id is null or length(trim(p_skill_id)) not between 1 and 100
+    or p_direction is null or p_direction not in (-1,1)
+    or p_difficulty is null or p_difficulty not in ('easy','average','hard','very_hard')
+    or p_attribute is null or p_attribute not in ('st','dx','iq','ht','will','per') or p_idempotency_key is null then
     raise exception 'Некорректная операция развития навыка' using errcode = '22023';
   end if;
 

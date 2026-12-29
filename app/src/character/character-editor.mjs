@@ -409,7 +409,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             decrease.type = "button";
             increase.addEventListener("click", () => adjust(1, increase));
             decrease.addEventListener("click", () => adjust(-1, decrease));
-            content.lastChild.append(increase, decrease);
+            const controls = el("div", "character-advancement-controls");
+            controls.append(increase, decrease);
+            content.lastChild.append(controls);
           }
           if (canEdit) {
             const pin = el("button", "button button-secondary character-attribute-pin",

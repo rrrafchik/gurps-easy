@@ -54,7 +54,8 @@ select tests.assert(
          'get_game_session', 'list_campaign_game_sessions', 'transition_game_session', 'append_session_event',
          'cancel_session_event', 'list_session_events', 'create_roll_request', 'create_self_attribute_roll', 'submit_roll_request', 'list_session_rolls', 'list_campaign_materials', 'save_campaign_material', 'set_campaign_material_visibility', 'archive_campaign_material', 'get_character_point_account', 'get_campaign_advancement_policy', 'award_character_points', 'request_character_advancement', 'review_character_advancement', 'purchase_secondary_adjustment', 'set_campaign_advancement_policy', 'request_secondary_character_advancement',
          'list_campaign_secondary_advancement_requests', 'list_character_secondary_advancement_requests',
-         'review_secondary_character_advancement'
+         'review_secondary_character_advancement',
+         'purchase_character_attribute', 'list_campaign_notifications', 'mark_campaign_notification_read'
        )
   ),
   'authenticated имеет EXECUTE только на allowlist бизнес-RPC'

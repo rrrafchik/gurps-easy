@@ -50,8 +50,8 @@ begin
   if tg_op = 'INSERT' then
     if app.has_permission(new.campaign_id, 'character.manage') then
       if exists (
-        select 1 from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) s
-        where s->'points' is not null and s->'points' <> '0'::jsonb
+        select 1 from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) as s(value)
+        where s.value->'points' is not null and s.value->'points' <> '0'::jsonb
       ) then
         raise exception 'Начальные уровни навыков должны оплачиваться через CP' using errcode = '42501';
       end if;
@@ -71,8 +71,8 @@ begin
       end loop;
     end loop;
     if exists (
-      select 1 from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) s
-      where s->'points' is not null and s->'points' <> '0'::jsonb
+      select 1 from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) as s(value)
+      where s.value->'points' is not null and s.value->'points' <> '0'::jsonb
     ) then
       raise exception 'Начальные уровни навыков должны оплачиваться через CP' using errcode = '42501';
     end if;
@@ -122,25 +122,25 @@ begin
   if new.data->'skills' is distinct from old.data->'skills' then
     select exists (
       select 1
-      from jsonb_array_elements(coalesce(old.data->'skills','[]'::jsonb)) o
-      join jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) n
-        on o->>'id' = n->>'id'
+      from jsonb_array_elements(coalesce(old.data->'skills','[]'::jsonb)) as old_skill(value)
+      join jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) as new_skill(value)
+        on old_skill.value->>'id' = new_skill.value->>'id'
       where (
-        coalesce(o->'difficulty','null'::jsonb) is distinct from coalesce(n->'difficulty','null'::jsonb)
-        or coalesce(o->'attribute','null'::jsonb) is distinct from coalesce(n->'attribute','null'::jsonb)
-        or coalesce(o->'points','0'::jsonb) is distinct from coalesce(n->'points','0'::jsonb)
+        coalesce(old_skill.value->'difficulty','null'::jsonb) is distinct from coalesce(new_skill.value->'difficulty','null'::jsonb)
+        or coalesce(old_skill.value->'attribute','null'::jsonb) is distinct from coalesce(new_skill.value->'attribute','null'::jsonb)
+        or coalesce(old_skill.value->'points','0'::jsonb) is distinct from coalesce(new_skill.value->'points','0'::jsonb)
       )
       and (
-        coalesce(o->'points','0'::jsonb) <> '0'::jsonb
-        or coalesce(n->'points','0'::jsonb) <> '0'::jsonb
+        coalesce(old_skill.value->'points','0'::jsonb) <> '0'::jsonb
+        or coalesce(new_skill.value->'points','0'::jsonb) <> '0'::jsonb
       )
     ) or exists (
       select 1
-      from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) n
-      where coalesce(n->'points','0'::jsonb) <> '0'::jsonb
+      from jsonb_array_elements(coalesce(new.data->'skills','[]'::jsonb)) as new_skill(value)
+      where coalesce(new_skill.value->'points','0'::jsonb) <> '0'::jsonb
         and not exists (
-          select 1 from jsonb_array_elements(coalesce(old.data->'skills','[]'::jsonb)) o
-          where o->>'id' = n->>'id'
+          select 1 from jsonb_array_elements(coalesce(old.data->'skills','[]'::jsonb)) as old_skill(value)
+          where old_skill.value->>'id' = new_skill.value->>'id'
         )
     ) into v_skill_progression_changed;
 
@@ -149,8 +149,8 @@ begin
         select 1 from public.character_skill_write_permits p
         where p.transaction_id = txid_current()
           and p.character_id = new.id and p.actor_id = auth.uid()
-          and p.expected_old_skills = old.data->'skills'
-          and p.expected_new_skills = new.data->'skills'
+          and p.expected_old_skills = coalesce(old.data->'skills','[]'::jsonb)
+          and p.expected_new_skills = coalesce(new.data->'skills','[]'::jsonb)
       ) into v_permitted;
       if not v_permitted then
         raise exception 'Уровень навыка можно менять только через CP-развитие' using errcode = '42501';
@@ -292,7 +292,7 @@ begin
   insert into public.character_skill_write_permits(
     transaction_id,character_id,actor_id,expected_old_skills,expected_new_skills
   ) values(txid_current(),p_character_id,auth.uid(),v_old_skills,v_new_skills);
-  update public.characters set data=jsonb_set(data,'{skills}',v_new_skills,false),
+  update public.characters set data=jsonb_set(data,'{skills}',v_new_skills,true),
     version=version+1,updated_at=now() where id=p_character_id;
   delete from public.character_skill_write_permits
    where transaction_id=txid_current() and character_id=p_character_id and actor_id=auth.uid();

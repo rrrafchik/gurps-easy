@@ -371,7 +371,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           makeInput(content, label, key, draft.attributes[key], { type: "number" });
           const input = content.lastChild.querySelector("input");
           input.readOnly = !creating;
-          input.title = creating || canManage ? "Изменение характеристики пересчитает зависимые показатели." : "Игрок может повышать и понижать характеристику кнопками; повышение списывает CP, понижение не возвращает их.";
+          input.title = creating ? "Исходное значение характеристики при создании персонажа." : character?.owner_id === user.id ? "Игрок может повышать и понижать характеристику кнопками; повышение списывает CP, понижение не возвращает их." : "Мастер управляет CP-балансом; характеристики изменяет владелец персонажа за CP.";
           input.step = "1";
           input.dataset.draftPath = `attributes.${key}`;
           input.dataset.valueType = "number";

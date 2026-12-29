@@ -84,6 +84,12 @@ select tests.assert(
   jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=8,
   'GM receives notifications for every secondary increase and decrease'
 );
+select tests.assert(auth.uid()='66666666-6666-6666-6666-666666666666'::uuid,
+  'GM JWT identity is active for manual correction');
+select tests.assert(app.has_permission(:'campaign_id','character.manage'),
+  'GM retains character.manage permission');
+select tests.assert(has_column_privilege('authenticated','public.characters','data','update'),
+  'authenticated retains the narrow character data UPDATE grant');
 update public.characters set data=jsonb_set(
   jsonb_set(data,'{secondary_manual_adjustments}','{"hp":2}'::jsonb,true),
   '{attributes,st}','12'::jsonb,true

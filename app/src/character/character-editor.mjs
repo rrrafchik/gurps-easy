@@ -1,6 +1,6 @@
 import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "../character-data.mjs";
 import { areCharacterDataEqual, migrateCharacterData } from "../character/character-migrations.mjs";
-import { calculateAttributePointCost, calculateAttributeIncreaseCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight, calculateSkillLevel } from "../rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateAttributeIncreaseCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight, calculateSkillLevel, calculateNextSkillPoints } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
@@ -630,6 +630,62 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const title = el("h3", "", entry.name);
             row.append(title);
             if (entry.notes) row.append(el("p", "", entry.notes));
+            if (section === "skills") {
+              const points = Number.isInteger(entry.points) ? entry.points : 0;
+              const configured = ["easy", "average", "hard", "very_hard"].includes(entry.difficulty)
+                && ["st", "dx", "iq", "ht"].includes(entry.attribute);
+              if (configured) {
+                const difficultyLabel = ({ easy: "E", average: "A", hard: "H", very_hard: "VH" })[entry.difficulty];
+                const attributeLabel = ({ st: "ST", dx: "DX", iq: "IQ", ht: "HT" })[entry.attribute];
+                const skillLevel = calculateSkillLevel(draft.attributes, entry.attribute, entry.difficulty, points);
+                const relative = skillLevel?.relativeLevel;
+                const levelText = relative === null ? "не изучен" : `${attributeLabel}${relative >= 0 ? "+" : ""}${relative} = ${skillLevel.level}`;
+                row.append(el("p", "campaign-status", `${difficultyLabel} · ${attributeLabel} · ${points} CP · уровень ${levelText}`));
+                if (character?.owner_id === user.id && characterApi.adjustSkill) {
+                  const controls = el("div", "character-advancement-controls");
+                  const increase = button(`+ уровень · ${calculateNextSkillPoints(points, 1) - points} CP`, "button button-secondary character-attribute-purchase");
+                  const decrease = button("− уровень · без возврата CP", "button button-secondary character-attribute-decrease");
+                  increase.type = "button";
+                  decrease.type = "button";
+                  decrease.disabled = points === 0;
+                  const adjustSkill = async (direction, control) => {
+                    if (dirty) {
+                      notice(panel, "Сначала сохраните изменения листа, затем покупайте или понижайте навык.", "info");
+                      return;
+                    }
+                    control.disabled = true;
+                    status.textContent = direction > 0 ? `Повышаем навык «${entry.name}»…` : `Понижаем навык «${entry.name}»…`;
+                    const storageKey = `gurps-easy:skill-adjustment:${character.id}:${entry.id}:${direction}`;
+                    try {
+                      let operationKey = null;
+                      try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
+                      operationKey ||= globalThis.crypto?.randomUUID?.();
+                      if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
+                      try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                      const result = await characterApi.adjustSkill(
+                        character.id, entry.id, direction, entry.difficulty, entry.attribute, operationKey
+                      );
+                      const refreshed = await characterApi.get(character.id);
+                      try { globalThis.localStorage?.removeItem(storageKey); } catch {}
+                      character = refreshed;
+                      draft.skills = structuredClone(refreshed.data.skills);
+                      status.textContent = `${entry.name}: ${result.previous_level ?? "—"} → ${result.new_level ?? "не изучен"}.${direction > 0 ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
+                      await refreshAccount();
+                      renderEntries();
+                    } catch (error) {
+                      status.textContent = errorText(error);
+                      control.disabled = false;
+                    }
+                  };
+                  increase.addEventListener("click", () => adjustSkill(1, increase));
+                  decrease.addEventListener("click", () => adjustSkill(-1, decrease));
+                  controls.append(increase, decrease);
+                  row.append(controls);
+                }
+              } else {
+                row.append(el("p", "campaign-status", "Не настроен: выберите сложность и базовую характеристику через «Изменить»."));
+              }
+            }
             if (section === "equipment") {
               row.append(el("span", "campaign-status", ({ item: "Предмет", weapon: "Оружие", armor: "Броня", tool: "Инструмент", consumable: "Расходуемое" })[entry.kind] || "Предмет"));
               row.append(el("p", "campaign-status", `Количество: ${entry.quantity ?? 1}`));

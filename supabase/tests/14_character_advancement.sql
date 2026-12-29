@@ -5,11 +5,12 @@ begin;
 \set player '{"sub":"22222222-2222-2222-2222-222222222222"}'
 \set gm '{"sub":"66666666-6666-6666-6666-666666666666"}'
 \set stranger '{"sub":"33333333-3333-3333-3333-333333333333"}'
+
 select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 insert into public.characters(campaign_id,owner_id,name,concept,data)
 values(:'campaign_id','11111111-1111-1111-1111-111111111111','Тестовый герой','',
- '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"skills":[],"weapons":[]}},"notes":""}')
+ '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"skills":[],"weapons":[]}},"notes":""}')
 returning id as character_id \gset
 reset role;
 
@@ -22,29 +23,26 @@ select set_config('request.jwt.claims', :'owner', true);
 set local role authenticated;
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=10,
  'владелец видит полученные и свободные CP');
-select tests.assert_raises(
- format('select public.purchase_secondary_adjustment(%L,%L,%s)', :'character_id','hp',1),
- '42501','старый RPC прямой покупки закрыт для authenticated: повышение идёт через заявку мастеру');
-select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=10,
- 'запрещённый прямой вызов не списывает CP');
-select tests.assert(
- (public.get_character_sheet(:'character_id')->'data'->'secondary_adjustments') is null,
- 'запрещённый прямой вызов не меняет карточку');
+select public.adjust_secondary_characteristic(:'character_id','hp',1,'11111111-1111-4111-8111-111111111111');
+select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=8,
+ 'игрок самостоятельно покупает вторичную характеристику за общий CP баланс');
+select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{secondary_adjustments,hp}')::integer=1,
+ 'покупка вторичной характеристики применяется сразу');
+select public.adjust_secondary_characteristic(:'character_id','hp',-1,'22222222-2222-4222-8222-222222222222');
+select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=8,
+ 'понижение не возвращает потраченные CP');
+select tests.assert(to_regprocedure('public.purchase_secondary_adjustment(uuid,text,integer)') is null,
+ 'старый отдельный RPC покупки HP/FP удалён');
 reset role;
+
 select set_config('request.jwt.claims', :'gm', true);
 set local role authenticated;
-select public.set_campaign_advancement_policy(:'campaign_id','{"secondary":"approval"}'::jsonb);
-select tests.assert_raises(
- format('select public.set_campaign_advancement_policy(%L,%L::jsonb)', :'campaign_id','{"secondary":"self"}'),
- '22023','политика secondary не может включать самостоятельную покупку без мастера');
+select tests.assert(to_regclass('public.campaign_advancement_settings') is null,
+ 'campaign approval policies are removed');
+select tests.assert(to_regprocedure('public.request_character_advancement(uuid,text,integer,text)') is null,
+ 'generic advancement request RPC is removed');
 reset role;
-select set_config('request.jwt.claims', :'owner', true);
-set local role authenticated;
-select tests.assert_raises(
- format('select public.purchase_secondary_adjustment(%L,%L,%s)', :'character_id','fp',1),
- '42501','старый RPC прямой покупки недоступен даже при изменении campaign policy'
-);
-reset role;
+
 select set_config('request.jwt.claims', :'player', true);
 set local role authenticated;
 select tests.assert_raises(

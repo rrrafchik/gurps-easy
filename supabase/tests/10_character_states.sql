@@ -73,8 +73,9 @@ select tests.assert(
   'GM cannot edit another owner character current HP/FP'
 );
 reset role;
+select set_config('request.jwt.claims', '', true);
 
--- Seed the two adjustment layers as the test database owner; the RPC under test remains GM-only.
+-- Seed the two adjustment layers as the test database owner; clear the simulated JWT first.
 update public.characters
    set data = jsonb_set(
      jsonb_set(data,'{secondary_adjustments}','{"hp":2,"fp":3}'::jsonb,true),

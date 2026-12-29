@@ -1,5 +1,5 @@
 -- GE-014: read-only audit of effective Supabase privileges.
--- Run against the local Supabase database only.
+-- Run against a fully migrated Supabase-compatible PostgreSQL database (local Supabase or CI shim).
 -- This script performs catalog/ACL reads only; it creates or modifies no objects/data.
 
 \set ON_ERROR_STOP on
@@ -21,7 +21,12 @@ declare
     'public.audit_log',
     'public.character_states',
     'public.game_sessions',
-    'public.session_events'
+    'public.session_events',
+    'public.campaign_notifications',
+    'public.character_attribute_write_permits',
+    'public.character_attribute_purchase_operations',
+    'public.character_secondary_write_permits',
+    'public.character_secondary_adjustment_operations'
   ];
   v_expected_public_rpc text[] := array[
     'create_campaign',
@@ -42,7 +47,26 @@ declare
     'transition_game_session',
     'append_session_event',
     'cancel_session_event',
-    'list_session_events'
+    'list_session_events',
+    -- Character state, room, rolls, and materials RPCs added after the original GE-014 baseline.
+    'list_campaign_character_states',
+    'list_campaign_game_sessions',
+    'create_roll_request',
+    'submit_roll_request',
+    'list_session_rolls',
+    'create_self_attribute_roll',
+    'list_campaign_materials',
+    'save_campaign_material',
+    'set_campaign_material_visibility',
+    'archive_campaign_material',
+    -- Character advancement RPCs.
+    'get_character_point_account',
+    'award_character_points',
+    'purchase_character_attribute',
+    'adjust_character_attribute',
+    'adjust_secondary_characteristic',
+    'list_campaign_notifications',
+    'mark_campaign_notification_read'
   ];
   v_expected_app_wrappers text[] := array[
     'is_member',
@@ -210,7 +234,12 @@ begin
       if has_table_privilege('authenticated', v_table, 'select') then
         raise exception 'GE-014 FAIL: campaign_invitations has broad table SELECT instead of column allowlist';
       end if;
-    elsif v_table = any(array['public.character_states', 'public.game_sessions', 'public.session_events']) then
+    elsif v_table = any(array[
+      'public.character_states', 'public.game_sessions', 'public.session_events',
+      'public.campaign_notifications', 'public.character_attribute_write_permits',
+      'public.character_attribute_purchase_operations', 'public.character_secondary_write_permits',
+      'public.character_secondary_adjustment_operations'
+    ]) then
       if has_table_privilege('authenticated', v_table, 'select') then
         raise exception 'GE-014 FAIL: % must be readable only through filtered RPCs', v_table;
       end if;

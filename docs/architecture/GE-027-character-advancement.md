@@ -1,13 +1,27 @@
 # GE-027 — развитие персонажа и очки персонажа (CP)
 
-**Статус:** частично реализовано; расширение до полноценной системы навыков/преимуществ остаётся открытым.
+**Статус:** модель self-service утверждена; ST/DX/IQ/HT и вторичные характеристики переведены на непосредственные CP-операции в feature branch. Навыки/преимущества требуют следующих структурированных этапов.
 **Дата:** 2026-12-24
 **Зависимости:** GE-017 rules engine, GE-019 character schema v2, GE-021 character state, campaign permissions.
 **Основная ветка:** development.
 
+## Решение от 2026-12-29 — отмена approval workflow
+
+Предыдущие разделы GE-027.3 и ранняя спецификация GE-027.4 описывают историческую модель заявок и согласований. Она **отменена** последующим решением пользователя и заменена спецификацией `GE-027.4-attribute-advancement-design.md`.
+
+С этого решения:
+- игрок не подаёт заявки и не ждёт мастера для изменения характеристик;
+- повышение сразу списывает CP, понижение не возвращает CP;
+- мастер получает уведомление о совершённом изменении, но не подтверждает его;
+- GM начисляет CP и при необходимости может отдельно компенсировать ошибку начислением;
+- campaign policies `self/approval/disabled` больше не являются частью модели;
+- старые pending заявки закрываются как cancelled без исполнения и без изменения CP.
+
+В feature branch migration `0035_unrestricted_player_advancement.sql` заменяет старые request/review RPC непосредственными операциями. Подробные правила, цены, ограничения и тесты описаны в GE-027.4.
+
 ## Назначение
 
-Разделить текущие игровые HP/FP, их максимальные значения и экономику развития персонажа. Мастер начисляет CP; игрок тратит доступные CP на разрешённые улучшения; категории кампании могут требовать одобрения GM или быть запрещены.
+Разделить текущие игровые HP/FP, их максимальные значения и экономику развития персонажа. Мастер начисляет CP; игрок самостоятельно повышает/понижает характеристики. Повышения оплачиваются из общего баланса, понижения не возвращают CP. GM получает информационные уведомления, но не согласует каждую операцию.
 
 ## Согласованные решения
 
@@ -18,7 +32,7 @@
 - История начислений/расходов — append-only ledger; ошибочные корректировки должны быть отдельными операциями, не удалением записей.
 - Максимальные HP/FP — характеристики персонажа, текущие HP/FP — отдельное игровое состояние.
 - HP стоит 2 CP за уровень выше базового ST; FP — 3 CP за уровень выше базового HT. Источник: GURPS Basic Set: Characters, 4e, p. 16; источник принят пользователем в рамках проверенного GE-017 экземпляра.
-- Первым автоматизированным улучшением являются +HP и +FP. Остальные категории используют request/approval flow, пока не готовы каталоги и расчёты правил.
+- Основные и вторичные характеристики используют непосредственные self-service операции. Навыки/преимущества пока не имеют завершённого CP purchase workflow: для них нужны структурированные данные и проверенные цены.
 
 ## Реализовано в текущем срезе
 
@@ -140,3 +154,49 @@
 - SQL regression test проверяет максимум HP 16 и FP 13 при тестовых базовых и дополнительных значениях.
 - На узких экранах карточки вторичных характеристик переходят на две колонки, а при ширине до 380 px — на одну; кнопки заявок растягиваются по ширине, история заявок и очередь GM перестраиваются вертикально.
 - Это CSS/SQL улучшение не является подтверждением реальной мобильной браузерной приёмки: её нужно провести после обновления локального приложения.
+
+
+## GE-027.3.2 — серверная целостность развития персонажа (2026-12-29)
+
+**Статус:** реализовано в отдельной ветке; GitHub Actions CI PASS. Не влито в `development`. Локальная Supabase/PostgREST и браузерная приёмка ещё не выполнены.
+
+### Исправления
+
+- Append-only migration `0032_character_progression_integrity.sql` расширяет серверную защиту:
+  - игрок не может создать персонажа с ненулевыми `secondary_adjustments` или `secondary_manual_adjustments`;
+  - игрок не может напрямую менять ST/DX/IQ/HT существующего персонажа через PATCH `data`;
+  - игрок не может менять оплаченные и ручные secondary-корректировки напрямую;
+  - обычное сохранение нулевых значений и редактирование разрешённых полей `name`/`concept` сохраняются;
+  - мастер с `character.manage` сохраняет возможность ручных корректировок и управления базовыми характеристиками.
+- SQL request/review расчёты Basic Move теперь сначала применяют базовую формулу Basic Speed и обе корректировки Basic Speed (оплаченные и ручные), затем берут floor и добавляют обе корректировки Basic Move. Это совпадает с логикой rules engine.
+- `get_character_sheet` удаляет `secondary_adjustments` и `secondary_manual_adjustments` из ответа участника кампании, если скрыт раздел `attributes`. Владелец и GM сохраняют полный доступ согласно прежней модели прав.
+
+### Границы
+
+- Навыки остаются свободными записями без структурированных уровней, сложности и цены CP. Поэтому этот этап не вводит серверную блокировку их редактирования и не притворяется, что для них уже реализована система покупки.
+- Создание персонажа по-прежнему позволяет задать исходные ST/DX/IQ/HT. Защита относится к прямому изменению базовых характеристик уже существующего персонажа.
+- Диапазоны текущих HP/FP не менялись: отдельное решение должно учитывать отрицательные HP и реальные правила состояния GURPS.
+
+### Регрессионные проверки
+
+- SQL: блокировка INSERT с ненулевыми paid/manual secondary adjustments; блокировка прямого PATCH ST; разрешённое редактирование name/concept; Basic Move при ненулевых Basic Speed paid/manual adjustments и ручном Basic Move; stale request при изменении Basic Speed, которое меняет итоговый Basic Move; отсутствие secondary-полей в скрытом RPC-ответе.
+- JS: Basic Move с Basic Speed adjustments +0.25, +0.5 и +0.75, включая переход через целое и дополнительную корректировку Basic Move.
+- GitHub Actions run `52583279751` на head commit `274e1e426e62ecc8f193e3204d683a901fd2c6d4`: JavaScript syntax PASS, `180/180` unit tests PASS, миграции применены PASS, полный SQL regression suite PASS на PostgreSQL 17 с проектным Supabase compatibility shim.
+- Это не подтверждает полную совместимость с реальным Supabase/PostgREST и не заменяет локальную браузерную проверку.
+
+### Git
+
+- Feature branch: `ge-027-3-2-integrity`.
+- Draft PR #5: https://github.com/rrrafchik/gurps-easy/pull/5.
+- PR не слит; `development` не изменялась.
+
+
+## Security follow-up — obsolete generic advancement RPCs (2026-12-29)
+
+The active `app/` API uses only the specialized GE-027.3 secondary-advancement RPCs. The older generic functions from migration `0028_character_advancement_ledger.sql` are not called by the active client. In particular, `request_character_advancement` accepts a caller-supplied CP cost and records a spend without applying a structured improvement. Migration `0033_legacy_advancement_rpc_hardening.sql` therefore revokes client EXECUTE from the following legacy RPCs:
+
+- `list_character_advancement_requests(uuid)`
+- `request_character_advancement(uuid,text,integer,text)`
+- `review_character_advancement(uuid,boolean)`
+
+Trusted `service_role` execution is retained explicitly. The current GE-027.3 RPCs are unchanged. Regression coverage is in `supabase/tests/16_legacy_advancement_rpc_privileges.sql` and GE-014's allowlist audit.

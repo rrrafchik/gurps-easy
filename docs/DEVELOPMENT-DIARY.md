@@ -105,7 +105,7 @@
 | GE-024 | [GE-024-campaign-materials.md](architecture/GE-024-campaign-materials.md) | Базовая библиотека NPC/location/note + map metadata реализована; JS и DB CI PASS (run 51127928079) | Storage upload и map markers — отдельный scope после проверки self-hosted Storage |
 | GE-025 | [GE-025-inventory-equipment.md](architecture/GE-025-inventory-equipment.md) | Согласованный безопасный объём реализован; migration 0026, weapon/armor typed metadata, JS/DB CI PASS (51142857805) | Ручная приёмка вместе с GE-021–024; автоматические слоты/правила — отдельный будущий scope после источниковой проверки |
 | GE-026 | [GE-026-operational-readiness.md](architecture/GE-026-operational-readiness.md) | Документационный baseline подготовлен: актуальные Node.js/Supabase команды, секреты, миграции, deployment и backup/restore критерии | Отдельный staging deployment и backup/restore drill; production readiness не подтверждена |
-| GE-027 | [GE-027-character-advancement.md](architecture/GE-027-character-advancement.md) | Частично реализованы CP ledger, GM awards и покупки +HP/+FP; UI campaign policies и полный каталог улучшений не готовы | Довести заявки/настройки GM, GURPS purchase catalogs и SQL concurrency/security regressions |
+| GE-027 | [GE-027-character-advancement.md](architecture/GE-027-character-advancement.md) | GE-027.3.2 реализован в draft PR #5; JS 180/180 и полный SQL regression CI PASS; локальная Supabase/PostgREST и браузерная приёмка pending | Проверить PR #5 на локальной Supabase и выполнить Owner/GM/Player smoke; не считать полный advancement catalog завершённым |
 
 Для GE-021–GE-025 документы спецификаций подготовлены заранее. Реализацию любого блока начинать только после явного согласования его спецификации; предложения и открытые вопросы не считать утверждёнными. GE-024 базовый срез завершён с CI; GE-025 проаудирован, но не реализуется до устранения противоречий в требованиях.
 
@@ -804,3 +804,109 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - Мобильная/ролевая проверка GE-027.3.1 отмечена только по реально пройденным сценариям.
 - Выявленные дефекты оформлены с воспроизводимыми шагами и ожидаемым результатом.
 - Следующий крупный блок выбран на основании дневника и согласован пользователем; код без согласования не меняется.
+
+
+## 27. GE-027.3.2 — серверная целостность развития персонажа (2026-12-29)
+
+**Статус:** реализовано в отдельной ветке; CI PASS. Draft PR #5 не слит в `development`.
+
+- Migration `0032_character_progression_integrity.sql` блокирует игроку создание персонажа с ненулевыми оплаченными/ручными secondary-корректировками, прямое изменение ST/DX/IQ/HT существующего персонажа и прямое изменение secondary-корректировок. Сохранение нулевых значений и редактирование разрешённых name/concept остаются доступны.
+- GM с `character.manage` сохраняет прямое управление базовыми характеристиками и ручными secondary-корректировками.
+- SQL request/review Basic Move теперь учитывает оплаченные и ручные Basic Speed adjustments до floor, а затем добавляет paid/manual Basic Move adjustments.
+- RPC `get_character_sheet` скрывает обе secondary-корректировки вместе с разделом `attributes`.
+- Добавлены SQL regression cases на INSERT paid/manual обход, PATCH базовых характеристик, разрешённые name/concept, Basic Move и stale approval; privacy regression проверяет оба скрытых поля. JS rules test расширен для Basic Speed +0.25/+0.5/+0.75 и перехода через целое.
+- GitHub Actions run `52583279751`, head `274e1e426e62ecc8f193e3204d683a901fd2c6d4`: JavaScript syntax PASS, unit tests 180/180 PASS, все миграции применены PASS, полный SQL regression suite PASS на PostgreSQL 17 с compatibility shim.
+- Это CI на обычном PostgreSQL с Supabase shim, не полная проверка реального Supabase/PostgREST. Локальная БД пользователя не изменялась; migration 0032 локально ещё не применялась.
+- Навыки не заблокированы этой миграцией: сейчас это свободные записи без структурированных уровней/цен CP, а полноценный workflow их покупки не реализован. Не вводить неподтверждённые ограничения до отдельной спецификации.
+- Текущий PR: https://github.com/rrrafchik/gurps-easy/pull/5. Ветка: `ge-027-3-2-integrity`. `development` не изменялась.
+
+### Оставшиеся проверки
+
+1. Получить ветку локально и применить migration 0032 обычным способом, без `supabase db reset`.
+2. Проверить реальные роли Owner/GM/Player через локальный Supabase/PostgREST: создание персонажа, попытки PATCH, обычное сохранение, GM-корректировки и скрытые attributes.
+3. Провести браузерную проверку листа и видимости разделов. Мобильная приёмка GE-027.3.1 остаётся отдельной незакрытой проверкой.
+4. После этого принять решение о merge PR #5. Не сливать автоматически только на основании CI shim.
+
+
+
+## 28. GE-027.3.2 — уточнение SQL test runner и GE-014 (2026-12-29)
+
+- Локальная команда `npx supabase test db` не подходит для текущего набора SQL-тестов: Supabase CLI запускает все SQL-файлы как независимые тесты, включая `bootstrap.sql` и `fixtures.sql`. Набор проекта устроен иначе: bootstrap должен выполниться один раз до миграций, затем выполняются только файлы `[0-9][0-9]_*.sql`. На существующей локальной Supabase базе bootstrap также не должен пытаться создавать `auth.users`.
+- Штатный изолированный SQL runner проекта — `supabase/tests/run-tests.ps1`. Он использует отдельный PostgreSQL endpoint (по умолчанию порт 55432) и пересоздаёт только специально выделенную БД `gurps_easy_test`; защитная проверка запрещает использовать рабочие имена баз. Не запускать его с изменённым именем БД без отдельной проверки.
+- GE-014 audit ранее не учитывал RPC, добавленные миграциями GE-021–GE-027. В allowlist добавлены только функции, которым миграции действительно выдают EXECUTE для `authenticated`.
+- GE-014 включён в CI после SQL regression suite. PostgreSQL compatibility shim дополнен выдачей `service_role` EXECUTE на функции схем `public` и `app`, чтобы тестовая среда соответствовала ожидаемому Supabase service-role контракту.
+- GitHub Actions run `52585657183` на head `4d75cbcca173fd188cd43db30a0500da5beb8cf0`: JavaScript job PASS; database job PASS; полный SQL regression suite PASS; GE-014 сообщает `ALL READ-ONLY PRIVILEGE CHECKS PASSED`.
+- Это подтверждает CI compatibility shim, но не заменяет проверку GE-014 на реальном локальном Supabase пользователя и не проверяет PostgREST/browser роли.
+
+
+## GE-014 follow-up — legacy advancement RPC hardening (2026-12-29)
+
+- Read-only local audit identified three generic advancement RPCs from migration `0028_character_advancement_ledger.sql` that still had effective EXECUTE for `authenticated`: `list_character_advancement_requests`, `request_character_advancement`, and `review_character_advancement`.
+- Reviewed the full function bodies and searched the active `app/` source. The current client calls only the GE-027.3 specialized secondary-advancement RPCs; none of the three generic RPCs is referenced by the active UI/API.
+- The generic request function accepts `p_cost` directly from its caller and only records a ledger spend/request; it does not apply a structured character improvement. Leaving this legacy path callable would expose a stale, client-priced workflow.
+- Added append-only migration `0033_legacy_advancement_rpc_hardening.sql`: revoke EXECUTE from `PUBLIC`, `anon`, and `authenticated` on all three obsolete functions, while explicitly retaining trusted `service_role` access.
+- Added SQL regression test `16_legacy_advancement_rpc_privileges.sql` to assert that authenticated cannot execute any of the three functions. GE-014's full allowlist audit independently covers the same boundary.
+- The specialized GE-027.3 request/list/review RPCs remain unchanged and continue to be the supported workflow.
+- Changes are on feature branch `ge-014-legacy-advancement-rpc-hardening`, based on `ge-027-3-2-integrity`; not merged into `development`. Local migration and SQL regression still need to be run by the user after pulling the branch; CI result will be recorded after it completes.
+
+
+## GE-027.4 — immediate primary-attribute purchases (2026-12-29)
+
+**Статус:** первый implementation slice committed to feature branch; CI and local acceptance pending. Not merged into `development`.
+
+- User clarified the policy semantics: GM approval must never block a primary-attribute purchase. `attributes=self` applies immediately; `attributes=approval` also applies immediately and only notifies campaign Owner/GM; `attributes=disabled` rejects it. This is separate from `secondary=approval`, which retains the GE-027.3 request/review workflow.
+- Added migration `0034_character_attribute_purchases.sql` with `purchase_character_attribute`: server-computed +1 prices (ST/HT 10 CP; DX/IQ 20 CP), character row lock, fresh ledger balance check, direct attribute update and ledger spend in one transaction.
+- Migration preserves the owner PATCH restriction from 0032. A private transaction-scoped permit table authorizes only the exact old/new attributes JSON written by the purchase RPC; authenticated clients receive no table privileges.
+- Added campaign-scoped persistent GM notifications with read state. Purchases during an active session also append `attribute_purchased` to that session journal. Purchases outside sessions do not attach to an ended session.
+- Added API methods for purchase/list notifications/mark read, primary-attribute purchase controls in the character editor, and a campaign-room notification list that polls while the page is open and visible. No background push/realtime delivery is claimed.
+- Added JS pricing/API regression cases and SQL regression file `17_character_attribute_purchases.sql` for immediate application under `approval`, exact CP spend, insufficient balance, active-session event, GM notification/read state, owner PATCH denial and GM manual edit.
+- The migration and tests have not yet been run in the user's local Supabase. GitHub CI has not yet been confirmed for this slice. Do not apply 0034 locally until CI SQL validation is complete.
+- Feature branch: `ge-027-4-attribute-purchases`. It is stacked on `ge-027-3-2-integrity`; PR #5 remains unmerged and `development` is unchanged.
+
+
+### Дополнение GE-027.4 — надёжность повторных запросов
+
+- Добавлена закрытая таблица `character_attribute_purchase_operations` с уникальным ключом `(actor_id, idempotency_key)` и сохранённым результатом RPC.
+- `purchase_character_attribute` теперь принимает idempotency key. Повтор с тем же ключом возвращает исходный результат, не меняя характеристику, ledger, уведомления и журнал повторно. Использование того же ключа для другого персонажа/характеристики отклоняется.
+- UI сохраняет ключ покупки в localStorage до успешного перечитывания листа, чтобы восстановить результат после перезагрузки/потери сетевого ответа.
+- SQL regression покрывает повтор с тем же ключом и попытку повторного использования ключа для другой характеристики.
+
+
+### GE-027.4 — CI verification
+
+- GitHub Actions run `52593088766` on commit `a7b6573eb9122b70b2e411e07c0899654d1b651b` completed successfully.
+- JavaScript syntax checks and unit tests: PASS.
+- All migrations applied in PostgreSQL 17 compatibility environment: PASS.
+- SQL regression suite, including `17_character_attribute_purchases.sql`: PASS.
+- GE-014 read-only privilege audit: PASS with the new RPC-only idempotency table included.
+- This is not a substitute for local Supabase/PostgREST and browser acceptance. Migration 0034 has not been applied to the user's local database.
+
+
+## GE-027 — отмена согласований и self-service развитие (2026-12-29)
+
+### Решение пользователя
+
+- Все approval/disabled policies и заявки на повышение отменены.
+- Игрок самостоятельно повышает/понижает характеристики своего персонажа, если это поддержано структурированной механикой.
+- Повышение немедленно списывает CP из общего баланса; баланс не может уйти ниже нуля.
+- Понижение применяется сразу, но не возвращает потраченные CP.
+- При признанной ошибке мастер отдельно начисляет дополнительные CP.
+- GM получает информационное уведомление о совершённом изменении; подтверждение не требуется.
+
+### Реализация в feature branch
+
+- Добавлена append-only migration `0035_unrestricted_player_advancement.sql`.
+- Удалены campaign advancement policies и устаревшие request/review RPC. Старые pending rows переводятся в `cancelled` без автоматического применения или списания CP.
+- Основные характеристики: `adjust_character_attribute` поддерживает +1/-1; повышение стоит ST/HT 10 CP, DX/IQ 20 CP; понижение не возвращает CP.
+- Вторичные характеристики: `adjust_secondary_characteristic` поддерживает HP/FP/Will/Per/Basic Speed/Basic Move; цены и шаги рассчитываются сервером; снижение не возвращает CP.
+- Добавлены idempotency operations и закрытые transaction-scoped permits для безопасных изменений без прямого owner PATCH.
+- Все изменения уведомляют GM; изменения активной сессии дополнительно попадают в session journal.
+- В листе заменены кнопки «Запросить» на повышение/понижение; в комнате удалена очередь одобрения и оставлена лента уведомлений.
+- GE-008/GE-014 allowlists и SQL regressions обновлены.
+- Навыки/преимущества пока не имеют структурированных серверных CP-покупок. Это не объявляется готовым: GE-027.5/027.6 должны добавить проверенные цены и self-service операции.
+
+### Проверки
+
+- JavaScript syntax/unit tests: PASS в GitHub Actions run `52597344265` (head до последующего уточнения SQL RPC direction type).
+- Migration 0035 и SQL regression для актуального head проходят отдельный run; результат будет зафиксирован после завершения.
+- Локальная Supabase/PostgREST и browser acceptance Owner/GM/Player ещё не выполнены. Не выполнять `db reset`.

@@ -1,6 +1,6 @@
 import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "../character-data.mjs";
 import { areCharacterDataEqual, migrateCharacterData } from "../character/character-migrations.mjs";
-import { calculateAttributePointCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateAttributeIncreaseCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
@@ -11,17 +11,12 @@ export function getCharacterEditorReturnPath(campaignId) {
 }
 
 export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi }) {
-  let advancementHistoryPoll = null;
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики и статы"], ["skills", "Навыки"],
     ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
     ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
   ];
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
-    if (advancementHistoryPoll !== null) {
-      globalThis.clearInterval(advancementHistoryPoll);
-      advancementHistoryPoll = null;
-    }
     const creating = !characterId;
     const panel = card(creating ? "Новый персонаж" : "Лист персонажа", "Вкладочный редактор персонажа GURPS 4e.");
     const backLink = link(getCharacterEditorReturnPath(campaignId), "← Назад к персонажам");
@@ -92,7 +87,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
 
     let compactCpValue = null;
     let accountDetails = null;
-    let refreshAdvancementRequests = async () => {};
+    let refreshAccount = async () => {};
     if (!creating) {
       const statePanel = el("section", "feature-card character-current-state character-vitals-strip");
       statePanel.setAttribute("data-testid", "character-current-state");
@@ -248,13 +243,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       accountCard.append(el("h2", "", "Очки развития персонажа"));
       const accountStatus = el("p", "campaign-status", "Загружаем баланс CP…");
       accountCard.append(accountStatus);
-      const refreshAccount = async (message = "") => {
+      refreshAccount = async (message = "") => {
         const account = await characterApi.getPointAccount(character.id);
         accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP${message ? " · " + message : ""}`;
         if (typeof compactCpValue !== "undefined" && compactCpValue) compactCpValue.textContent = `CP · ${account.available}`;
         return account;
       };
-      if (canEdit && character.owner_id !== user.id) {
+      if (canManage) {
         const awardAmount = field(accountCard, "awardAmount", "Начислить очки персонажа (CP)", { type: "number", value: "1" });
         awardAmount.min = "1"; awardAmount.max = "1000"; awardAmount.step = "1";
         const awardReason = field(accountCard, "awardReason", "Причина начисления", { value: "Награда за сессию", maxLength: 500 });
@@ -274,32 +269,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         });
         accountCard.append(awardButton);
       }
-      accountCard.append(el("p", "lead", "Повышение вторичных характеристик оформляется заявкой мастеру. CP не списываются до одобрения; текущее состояние HP/FP не меняется."));
-      const requestHistory = el("div", "character-advancement-history");
-      requestHistory.append(el("p", "campaign-status", "Загружаем историю заявок…"));
-      accountCard.append(el("h3", "", "Заявки на развитие"), requestHistory);
-      refreshAdvancementRequests = async () => {
-        if (!characterApi.listCharacterSecondaryAdvancementRequests) return;
-        try {
-          const requests = await characterApi.listCharacterSecondaryAdvancementRequests(character.id);
-          requestHistory.replaceChildren();
-          if (!requests.length) {
-            requestHistory.append(el("p", "campaign-status", "Заявок пока нет."));
-            return;
-          }
-          for (const request of requests) {
-            const row = el("article", "character-advancement-history-item");
-            const label = ({ hp: "HP", fp: "FP", will: "Воля", per: "Восприятие", basicSpeed: "Базовая скорость", basicMove: "Перемещение" })[request.stat_key] || request.stat_key;
-            const state = ({ pending: "Ожидает мастера", approved: "Одобрена", rejected: "Отклонена" })[request.status] || request.status;
-            row.append(el("strong", "", label), el("span", "", `${request.previous_value} → ${request.requested_value} · ${request.cost} CP · ${state}`));
-            if (request.created_at) row.append(el("time", "", new Date(request.created_at).toLocaleString("ru-RU")));
-            requestHistory.append(row);
-          }
-        } catch (error) {
-          requestHistory.replaceChildren(el("p", "notice-error", errorText(error)));
-        }
-      };
-      refreshAdvancementRequests();
+      accountCard.append(el("p", "lead", "Игрок самостоятельно меняет характеристики за доступные CP. Повышение списывает очки сразу; понижение не возвращает потраченные очки. Мастер может отдельно начислить CP, если считает это необходимым."));
       characterApi.getPointAccount(character.id).then(account => {
         accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP`;
         if (compactCpValue) compactCpValue.textContent = `CP · ${account.available}`;
@@ -308,25 +278,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         if (compactCpValue) compactCpValue.textContent = "CP · ошибка";
       });
       accountDetails = el("details", "character-point-details");
-      const summary = el("summary", "", "Баланс и заявки на развитие");
+      const summary = el("summary", "", "Баланс CP");
       accountDetails.append(summary, accountCard);
       panel.insertBefore(accountDetails, tabNav);
-      if (character.owner_id === user.id) {
-        const pollId = globalThis.setInterval(() => {
-          if (advancementHistoryPoll !== pollId) return;
-          const currentPath = (globalThis.location?.hash || "").replace(/^#/, "").split("?")[0];
-          if (currentPath !== `/characters/${encodeURIComponent(character.id)}`) {
-            globalThis.clearInterval(pollId);
-            advancementHistoryPoll = null;
-            return;
-          }
-          if (globalThis.document?.visibilityState !== "hidden") {
-            refreshAdvancementRequests();
-            refreshAccount().catch(() => {});
-          }
-        }, 30000);
-        advancementHistoryPoll = pollId;
-      }
+
     }
 
     const syncFields = () => {
@@ -415,12 +370,49 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         for (const [key, label] of [["st","СИЛ (ST)"],["dx","ЛОВ (DX)"],["iq","ИНТ (IQ)"],["ht","ЗДР (HT)"]]) {
           makeInput(content, label, key, draft.attributes[key], { type: "number" });
           const input = content.lastChild.querySelector("input");
-          input.readOnly = !creating && !canManage;
-          input.title = creating || canManage ? "Изменение характеристики пересчитает зависимые показатели." : "Базовые характеристики изменяет мастер; игроку доступны разрешённые покупки за CP.";
+          input.readOnly = !creating;
+          input.title = creating ? "Исходное значение характеристики при создании персонажа." : character?.owner_id === user.id ? "Игрок может повышать и понижать характеристику кнопками; повышение списывает CP, понижение не возвращает их." : "Мастер управляет CP-балансом; характеристики изменяет владелец персонажа за CP.";
           input.step = "1";
           input.dataset.draftPath = `attributes.${key}`;
           input.dataset.valueType = "number";
           attributeInputs[key] = input;
+          if (!creating && character.owner_id === user.id && characterApi.adjustAttribute) {
+            const pointCost = calculateAttributeIncreaseCost(key);
+            const adjust = async (direction, control) => {
+              const storageKey = `gurps-easy:attribute-adjustment:${character.id}:${key}:${direction}`;
+              control.disabled = true;
+              requestStatus.textContent = direction > 0 ? `Повышаем ${label}…` : `Понижаем ${label}…`;
+              try {
+                let operationKey = null;
+                try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
+                operationKey ||= globalThis.crypto?.randomUUID?.();
+                if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
+                try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                const result = await characterApi.adjustAttribute(character.id, key, direction, operationKey);
+                const refreshed = await characterApi.get(character.id);
+                try { globalThis.localStorage?.removeItem(storageKey); } catch {}
+                character = refreshed;
+                draft.attributes[key] = refreshed.data.attributes[key];
+                input.value = String(refreshed.data.attributes[key]);
+                requestStatus.textContent = `${label}: ${result.previous_value} → ${result.new_value}.${direction > 0 ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
+                await refreshAccount();
+                refreshDerived();
+              } catch (error) {
+                requestStatus.textContent = errorText(error);
+              } finally {
+                control.disabled = false;
+              }
+            };
+            const increase = button(`+1 · ${pointCost} CP`, "button button-secondary character-attribute-purchase");
+            const decrease = button("−1 · без возврата CP", "button button-secondary character-attribute-decrease");
+            increase.type = "button";
+            decrease.type = "button";
+            increase.addEventListener("click", () => adjust(1, increase));
+            decrease.addEventListener("click", () => adjust(-1, decrease));
+            const controls = el("div", "character-advancement-controls");
+            controls.append(increase, decrease);
+            content.lastChild.append(controls);
+          }
           if (canEdit) {
             const pin = el("button", "button button-secondary character-attribute-pin",
               draft.combat.quick_access.attributes.includes(key) ? "Убрать из боевого быстрого доступа" : "В боевой быстрый доступ");
@@ -435,27 +427,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
         }
         const adjustmentInputs = {};
-        const manualAdjustments = canManage ? el("details", "character-manual-adjustments") : null;
-        if (manualAdjustments) {
-          manualAdjustments.append(el("summary", "", "Ручные корректировки мастера"));
-          manualAdjustments.append(el("p", "campaign-status", "Эти изменения не списывают CP и хранятся отдельно от одобренных заявок."));
-        }
-        const adjustmentKeys = [
-          ["hp","HP",1],["fp","FP",1],["will","Воля",1],["per","Восприятие",1],
-          ["basicSpeed","Базовая скорость",0.25],["basicMove","Перемещение",1]
-        ];
-        for (const [key, label, step] of adjustmentKeys) {
-          if (canManage) {
-            makeInput(manualAdjustments, `Ручная корректировка ${label}`, `adjustment_${key}`, draft.secondary_manual_adjustments?.[key] ?? 0, { type: "number" });
-            const input = manualAdjustments.lastChild.querySelector("input");
-            input.step = String(step);
-            input.dataset.draftPath = `secondary_manual_adjustments.${key}`;
-            input.dataset.valueType = "number";
-            input.title = "Ручная корректировка мастером; не списывает CP.";
-            adjustmentInputs[key] = input;
-          } else {
-            adjustmentInputs[key] = { value: draft.secondary_manual_adjustments?.[key] ?? 0 };
-          }
+        for (const key of ["hp","fp","will","per","basicSpeed","basicMove"]) {
+          adjustmentInputs[key] = { value: draft.secondary_manual_adjustments?.[key] ?? 0 };
         }
         const derivedCard = el("section", "feature-card");
         derivedCard.append(el("h3", "", "Вторичные характеристики"));
@@ -489,26 +462,43 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             for (const [label, value, unit, statKey, pointCost, stepLabel] of displayStats) {
               const item = el("div", "derived-stat");
               item.append(el("span", "derived-stat-label", label), el("strong", "derived-stat-value", `${value}${unit}`));
-              if (statKey && character?.owner_id === user.id && !creating && characterApi.requestSecondaryAdvancement) {
-                const request = button(`Запросить ${stepLabel} · ${pointCost} CP`, "button button-secondary character-advancement-request");
-                request.type = "button";
-                request.addEventListener("click", async () => {
-                  request.disabled = true;
+              if (statKey && character?.owner_id === user.id && !creating && characterApi.adjustSecondaryCharacteristic) {
+                const adjust = async (direction, control) => {
+                  const storageKey = `gurps-easy:secondary-adjustment:${character.id}:${statKey}:${direction}`;
+                  control.disabled = true;
                   try {
-                    await characterApi.requestSecondaryAdvancement(character.id, statKey);
-                    request.textContent = "Заявка отправлена";
-                    await refreshAdvancementRequests();
-                    requestStatus.textContent = `Заявка на ${label} отправлена мастеру. CP пока не списаны.`;
+                    let operationKey = null;
+                    try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
+                    operationKey ||= globalThis.crypto?.randomUUID?.();
+                    if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
+                    try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                    const result = await characterApi.adjustSecondaryCharacteristic(character.id, statKey, direction, operationKey);
+                    const refreshed = await characterApi.get(character.id);
+                    try { globalThis.localStorage?.removeItem(storageKey); } catch {}
+                    character = refreshed;
+                    draft.secondary_adjustments = structuredClone(refreshed.data.secondary_adjustments || {});
+                    requestStatus.textContent = `${label}: ${result.previous_value} → ${result.new_value}.${direction > 0 ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
+                    await refreshAccount();
+                    refreshDerived();
                   } catch (error) {
                     requestStatus.textContent = errorText(error);
-                    request.disabled = false;
+                  } finally {
+                    control.disabled = false;
                   }
-                });
-                item.append(request);
+                };
+                const controls = el("div", "character-advancement-controls");
+                const increase = button(`+${stepLabel.replace("+","")} · ${pointCost} CP`, "button button-secondary character-advancement-increase");
+                const decrease = button(`−${stepLabel.replace("+","")} · без возврата CP`, "button button-secondary character-advancement-decrease");
+                increase.type = "button";
+                decrease.type = "button";
+                increase.addEventListener("click", () => adjust(1, increase));
+                decrease.addEventListener("click", () => adjust(-1, decrease));
+                controls.append(increase, decrease);
+                item.append(controls);
               }
               derivedGrid.append(item);
             }
-            cost.textContent = `Стоимость базовых характеристик: ${calculateAttributePointCost(values)} оч. Стоимость одобренных улучшений учитывается отдельно в балансе CP.`;
+            cost.textContent = `Стоимость базовых характеристик: ${calculateAttributePointCost(values)} оч. Повышения вторичных характеристик оплачиваются из общего баланса CP; понижения не возвращают CP.`;
           } catch {
             derivedGrid.replaceChildren(el("p", "notice-error", "Не удалось рассчитать характеристики."));
             cost.textContent = "";

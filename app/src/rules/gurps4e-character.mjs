@@ -298,17 +298,20 @@ export function calculateSkillRelativeLevel(difficulty, points) {
   return SKILL_DIFFICULTY_BASE[difficulty] + offset;
 }
 
-export function calculateSkillLevel(attributes, attribute, difficulty, points) {
+export function calculateSkillLevel(attributes, attribute, difficulty, points, secondaryAdjustments = {}) {
   assertAttributeSet(attributes);
   if (!SKILL_ATTRIBUTES.includes(attribute)) throw new TypeError("Unknown skill controlling attribute.");
   const relativeLevel = calculateSkillRelativeLevel(difficulty, points);
   if (relativeLevel === null) return null;
+  const controllingValue = attribute === "will" || attribute === "per"
+    ? calculateSecondaryCharacteristics(attributes, secondaryAdjustments)[attribute]
+    : attributes[attribute];
   return Object.freeze({
     attribute,
     difficulty,
     points,
     relativeLevel,
-    level: attributes[attribute] + relativeLevel
+    level: controllingValue + relativeLevel
   });
 }
 

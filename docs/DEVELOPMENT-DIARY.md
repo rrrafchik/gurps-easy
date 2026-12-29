@@ -837,3 +837,14 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - GE-014 включён в CI после SQL regression suite. PostgreSQL compatibility shim дополнен выдачей `service_role` EXECUTE на функции схем `public` и `app`, чтобы тестовая среда соответствовала ожидаемому Supabase service-role контракту.
 - GitHub Actions run `52585657183` на head `4d75cbcca173fd188cd43db30a0500da5beb8cf0`: JavaScript job PASS; database job PASS; полный SQL regression suite PASS; GE-014 сообщает `ALL READ-ONLY PRIVILEGE CHECKS PASSED`.
 - Это подтверждает CI compatibility shim, но не заменяет проверку GE-014 на реальном локальном Supabase пользователя и не проверяет PostgREST/browser роли.
+
+
+## GE-014 follow-up — legacy advancement RPC hardening (2026-12-29)
+
+- Read-only local audit identified three generic advancement RPCs from migration `0028_character_advancement_ledger.sql` that still had effective EXECUTE for `authenticated`: `list_character_advancement_requests`, `request_character_advancement`, and `review_character_advancement`.
+- Reviewed the full function bodies and searched the active `app/` source. The current client calls only the GE-027.3 specialized secondary-advancement RPCs; none of the three generic RPCs is referenced by the active UI/API.
+- The generic request function accepts `p_cost` directly from its caller and only records a ledger spend/request; it does not apply a structured character improvement. Leaving this legacy path callable would expose a stale, client-priced workflow.
+- Added append-only migration `0033_legacy_advancement_rpc_hardening.sql`: revoke EXECUTE from `PUBLIC`, `anon`, and `authenticated` on all three obsolete functions, while explicitly retaining trusted `service_role` access.
+- Added SQL regression test `16_legacy_advancement_rpc_privileges.sql` to assert that authenticated cannot execute any of the three functions. GE-014's full allowlist audit independently covers the same boundary.
+- The specialized GE-027.3 request/list/review RPCs remain unchanged and continue to be the supported workflow.
+- Changes are on feature branch `ge-014-legacy-advancement-rpc-hardening`, based on `ge-027-3-2-integrity`; not merged into `development`. Local migration and SQL regression still need to be run by the user after pulling the branch; CI result will be recorded after it completes.

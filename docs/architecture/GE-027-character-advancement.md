@@ -175,3 +175,14 @@
 - Feature branch: `ge-027-3-2-integrity`.
 - Draft PR #5: https://github.com/rrrafchik/gurps-easy/pull/5.
 - PR не слит; `development` не изменялась.
+
+
+## Security follow-up — obsolete generic advancement RPCs (2026-12-29)
+
+The active `app/` API uses only the specialized GE-027.3 secondary-advancement RPCs. The older generic functions from migration `0028_character_advancement_ledger.sql` are not called by the active client. In particular, `request_character_advancement` accepts a caller-supplied CP cost and records a spend without applying a structured improvement. Migration `0033_legacy_advancement_rpc_hardening.sql` therefore revokes client EXECUTE from the following legacy RPCs:
+
+- `list_character_advancement_requests(uuid)`
+- `request_character_advancement(uuid,text,integer,text)`
+- `review_character_advancement(uuid,boolean)`
+
+Trusted `service_role` execution is retained explicitly. The current GE-027.3 RPCs are unchanged. Regression coverage is in `supabase/tests/16_legacy_advancement_rpc_privileges.sql` and GE-014's allowlist audit.

@@ -543,7 +543,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           : null;
         const skillAttributeInput = section === "skills"
           ? selectField(editor, "skillAttribute", "Базовая характеристика", [
-            ["dx", "ЛОВ (DX)"], ["iq", "ИНТ (IQ)"], ["st", "СИЛ (ST)"], ["ht", "ЗДР (HT)"]
+            ["dx", "ЛОВ (DX)"], ["iq", "ИНТ (IQ)"], ["st", "СИЛ (ST)"], ["ht", "ЗДР (HT)"], ["will", "Воля"], ["per", "Восприятие"]
           ])
           : null;
         const kindInput = section === "equipment"
@@ -636,8 +636,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 && ["st", "dx", "iq", "ht"].includes(entry.attribute);
               if (configured) {
                 const difficultyLabel = ({ easy: "E", average: "A", hard: "H", very_hard: "VH" })[entry.difficulty];
-                const attributeLabel = ({ st: "ST", dx: "DX", iq: "IQ", ht: "HT" })[entry.attribute];
-                const skillLevel = calculateSkillLevel(draft.attributes, entry.attribute, entry.difficulty, points);
+                const attributeLabel = ({ st: "ST", dx: "DX", iq: "IQ", ht: "HT", will: "Воля", per: "Восприятие" })[entry.attribute];
+                const skillAdjustments = Object.fromEntries(
+                  ["hp","fp","will","per","basicSpeed","basicMove"].map(key => [
+                    key, (draft.secondary_adjustments?.[key] || 0) + (draft.secondary_manual_adjustments?.[key] || 0)
+                  ])
+                );
+                const skillLevel = calculateSkillLevel(draft.attributes, entry.attribute, entry.difficulty, points, skillAdjustments);
                 const relative = skillLevel?.relativeLevel;
                 const levelText = relative === null ? "не изучен" : `${attributeLabel}${relative >= 0 ? "+" : ""}${relative} = ${skillLevel.level}`;
                 row.append(el("p", "campaign-status", `${difficultyLabel} · ${attributeLabel} · ${points} CP · уровень ${levelText}`));

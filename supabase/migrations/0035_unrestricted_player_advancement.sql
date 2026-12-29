@@ -171,7 +171,8 @@ begin
   ) values (txid_current(),p_character_id,auth.uid(),v_old_attributes,v_new_attributes);
 
   update public.characters
-  set data = jsonb_set(data,'{attributes}',v_new_attributes,false)
+  set data = jsonb_set(data,'{attributes}',v_new_attributes,false),
+      version = version + 1, updated_at = now()
   where id = p_character_id;
 
   delete from public.character_attribute_write_permits
@@ -272,6 +273,18 @@ begin
     version=version+1,updated_at=now() where id=p_character_id;
   delete from public.character_attribute_write_permits
    where transaction_id=txid_current() and character_id=p_character_id and actor_id=auth.uid();
+
+  if p_attribute='st' then
+    update public.character_states set current_hp=least(current_hp,
+      v_new_value+coalesce((v_character.data#>>'{secondary_adjustments,hp}')::integer,0)
+        +coalesce((v_character.data#>>'{secondary_manual_adjustments,hp}')::integer,0)),
+      version=version+1,updated_at=now() where character_id=p_character_id;
+  elsif p_attribute='ht' then
+    update public.character_states set current_fp=least(current_fp,
+      v_new_value+coalesce((v_character.data#>>'{secondary_adjustments,fp}')::integer,0)
+        +coalesce((v_character.data#>>'{secondary_manual_adjustments,fp}')::integer,0)),
+      version=version+1,updated_at=now() where character_id=p_character_id;
+  end if;
 
   select s.id into v_session_id from public.game_sessions s
    where s.campaign_id=v_character.campaign_id and s.status='active'

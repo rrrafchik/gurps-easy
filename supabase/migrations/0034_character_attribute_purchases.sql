@@ -130,7 +130,8 @@ declare
   v_new_attributes jsonb;
   v_session_id uuid;
   v_notification_count integer := 0;
-  v_attribute_numeric numeric;\n  v_operation public.character_attribute_purchase_operations%rowtype;\n  v_result jsonb;
+  v_attribute_numeric numeric;
+  v_operation public.character_attribute_purchase_operations%rowtype;\n  v_result jsonb;
 begin
   if auth.uid() is null or p_attribute is null or p_attribute not in ('st','dx','iq','ht') or p_idempotency_key is null then
     raise exception 'Некорректная характеристика' using errcode = '22023';

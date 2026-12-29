@@ -45,6 +45,9 @@ begin
   end if;
 
   if tg_op = 'INSERT' then
+    if app.has_permission(new.campaign_id, 'character.manage') then
+      return new;
+    end if;
     foreach v_field in array array['secondary_adjustments', 'secondary_manual_adjustments'] loop
       v_new_adjustments := coalesce(new.data->v_field, '{}'::jsonb);
       if jsonb_typeof(v_new_adjustments) = 'null' then v_new_adjustments := '{}'::jsonb; end if;

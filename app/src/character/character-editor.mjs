@@ -505,7 +505,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 };
                 const controls = el("div", "character-advancement-controls");
                 const increase = button(`+${stepLabel.replace("+","")} · ${pointCost} CP`, "button button-secondary character-advancement-increase");
-                const decrease = button("− · без возврата CP", "button button-secondary character-advancement-decrease");
+                const decrease = button(`−${stepLabel.replace("+","")} · без возврата CP`, "button button-secondary character-advancement-decrease");
                 increase.type = "button";
                 decrease.type = "button";
                 increase.addEventListener("click", () => adjust(1, increase));

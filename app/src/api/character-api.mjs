@@ -75,6 +75,29 @@ export function createCharacterApi(http, session) {
       return run(() => http.post("/rest/v1/rpc/award_character_points", { p_character_id: characterId, p_amount: amount, p_description: clean }));
     },
 
+    async purchaseAttribute(characterId, key) {
+      const keys = ["st", "dx", "iq", "ht"];
+      if (!characterId || !keys.includes(key)) throw new TypeError("Некорректная базовая характеристика.");
+      return run(() => http.post("/rest/v1/rpc/purchase_character_attribute", {
+        p_character_id: characterId, p_attribute: key
+      }));
+    },
+
+    async listCampaignNotifications(campaignId) {
+      if (!campaignId) throw new TypeError("Не указана кампания.");
+      const result = await run(() => http.post("/rest/v1/rpc/list_campaign_notifications", {
+        p_campaign_id: campaignId
+      }));
+      return Array.isArray(result) ? result : [];
+    },
+
+    async markCampaignNotificationRead(notificationId) {
+      if (!notificationId) throw new TypeError("Не указано уведомление.");
+      return run(() => http.post("/rest/v1/rpc/mark_campaign_notification_read", {
+        p_notification_id: notificationId
+      }));
+    },
+
     async requestSecondaryAdvancement(characterId, key) {
       const keys = ["hp", "fp", "will", "per", "basicSpeed", "basicMove"];
       if (!characterId || !keys.includes(key)) throw new TypeError("Некорректная вторичная характеристика.");

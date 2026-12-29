@@ -116,8 +116,8 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 select tests.assert_raises(
-  format('update public.characters set data=jsonb_set(data,%L,%L::jsonb,true) where id=%L',
-    '{attributes,st}','15',:'purchased_character_id'),
+  format('update public.characters set data=%L::jsonb where id=%L',
+    '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":15,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}', :'purchased_character_id'),
   '42501','owner cannot bypass the purchase RPC by directly patching ST'
 );
 reset role;

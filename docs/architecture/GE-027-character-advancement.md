@@ -200,3 +200,15 @@ The active `app/` API uses only the specialized GE-027.3 secondary-advancement R
 - `review_character_advancement(uuid,boolean)`
 
 Trusted `service_role` execution is retained explicitly. The current GE-027.3 RPCs are unchanged. Regression coverage is in `supabase/tests/16_legacy_advancement_rpc_privileges.sql` and GE-014's allowlist audit.
+
+
+## GE-027.5 — structured skill advancement (2026-12-29)
+
+Implemented in feature branch ge-027-5-skill-advancement, stacked on GE-027.4:
+- GURPS Basic Set p. 170 skill cost table implemented for Easy/Average/Hard/Very Hard; controlling attributes ST/DX/IQ/HT/Will/Per.
+- Character skill entries now support difficulty, controlling attribute and invested points. Legacy free-text entries remain intact and require explicit setup before the first purchase.
+- Player buys or lowers one relative skill level immediately. The server calculates the marginal CP cost and records it in the shared immutable ledger. Decreases never refund CP; repurchases cost CP again.
+- GM gets a campaign notification; active-session changes are recorded in the session journal.
+- A transaction-scoped skill write permit protects progression metadata from direct REST PATCH. Skill name and notes remain editable.
+- Default-based skill calculations, techniques, Talents/Advantages modifiers, wildcard skills and familiarity remain out of scope. The current level is a base level only; UI warns about these limits.
+- Migration 0036 and SQL regression test 18 added. Full CI, local migration and browser acceptance are pending. The user's Russian Basic Set pp.168–170 still needs page-level verification.

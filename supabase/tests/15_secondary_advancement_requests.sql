@@ -77,7 +77,7 @@ select tests.assert_raises(
 );
 reset role;
 
--- GM manual corrections remain possible and do not touch the CP ledger.
+-- GM receives notifications and cannot bypass the CP workflow with a direct stat edit.
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
 select tests.assert(
@@ -85,19 +85,18 @@ select tests.assert(
   'GM receives notifications for every secondary increase and decrease'
 );
 select tests.assert(auth.uid()='66666666-6666-6666-6666-666666666666'::uuid,
-  'GM JWT identity is active for manual correction');
+  'GM JWT identity is active');
 select tests.assert(app.has_permission(:'campaign_id','character.manage'),
   'GM retains character.manage permission');
 select tests.assert(has_column_privilege('authenticated','public.characters','data','update'),
-  'authenticated retains the narrow character data UPDATE grant');
-update public.characters set data=jsonb_set(
-  jsonb_set(data,'{secondary_manual_adjustments}','{"hp":2}'::jsonb,true),
-  '{attributes,st}','12'::jsonb,true
-) where id=:'character_id';
-select tests.assert((public.get_character_sheet(:'character_id')->'data'#>>'{secondary_manual_adjustments,hp}')::numeric=2,
-  'GM retains manual secondary correction');
+  'GM has the ordinary character data update grant');
+select tests.assert_raises(
+  format('update public.characters set data=jsonb_set(data,%L,%L::jsonb,true) where id=%L',
+    '{secondary_manual_adjustments}','{"hp":2}',:'character_id'),
+  '42501','GM progression changes must use the CP workflow rather than manual stat patches'
+);
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=23,
-  'GM manual corrections do not spend CP');
+  'GM cannot change the player CP balance through a stat patch');
 
 select public.award_character_points(:'low_character_id',1,'Минимальный баланс');
 reset role;

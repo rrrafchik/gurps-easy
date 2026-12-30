@@ -77,6 +77,11 @@ select tests.assert_raises(
     :'modifier_character_id',:'modified_advantage_id','{}','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
   '22023','modifier selection cannot change after first purchase'
 );
+select tests.assert_raises(
+  format('select public.adjust_character_trait(%L,%L,1,%L)',
+    :'modifier_character_id',:'modified_advantage_id','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'),
+  '22023','legacy RPC cannot bypass the saved modifier selection'
+);
 select public.adjust_character_trait_v2(
   :'modifier_character_id',:'modified_advantage_id',1,
   array['11111111-1111-4111-8111-111111111111'::uuid,'22222222-2222-4222-8222-222222222222'::uuid],

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const TYPES=new Set(["skill","advantage","disadvantage","quirk","technique","spell","equipment","template","other"]);
 const COST_MODES=new Set(["none","fixed","per_level","variable"]);
@@ -51,4 +52,4 @@ function main() {
  if(errors.length){process.stderr.write(errors.join("\\n")+"\\n");process.exitCode=1;return;}
  process.stdout.write(`Проверка пройдена: ${data.entries.length} записей. ${dryRun?"Dry-run: база не изменялась.":"Это только проверка файла; импорт в БД не выполняется."}\\n`);
 }
-if(import.meta.url===new URL(`file://${process.argv[1]?.replaceAll("\\\\","/")}`).href) main();
+if(process.argv[1] && import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href) main();

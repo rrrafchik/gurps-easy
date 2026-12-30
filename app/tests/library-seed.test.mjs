@@ -34,3 +34,20 @@ test("rejects unsupported schema and malformed cost",()=>{
  assert.ok(errors.some(error=>error.includes("schema_version")));
  assert.ok(errors.some(error=>error.includes("base_cost")));
 });
+
+test("accepts negative fixed disadvantage CP cost",()=>{
+ const data=structuredClone(valid);data.entries[0]={...data.entries[0],name:"Дальтонизм",name_original:"Colorblindness",entry_type:"disadvantage",cost_mode:"fixed",base_cost:-10,rules_data:{kind:"physical",cp_value:-10}};
+ assert.deepEqual(validateLibrarySeed(data),[]);
+});
+test("rejects positive disadvantage and negative advantage costs",()=>{
+ const data=structuredClone(valid);data.entries[0]={...data.entries[0],name:"Недостаток",entry_type:"disadvantage",cost_mode:"fixed",base_cost:10,rules_data:{}};
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes("недостаток должен")));
+ data.entries[0]={...data.entries[0],name:"Преимущество",entry_type:"advantage",base_cost:-5};
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes("преимущество не может")));
+});
+test("validates variable trait CP variants",()=>{
+ const data=structuredClone(valid);data.entries[0]={...data.entries[0],name:"Кодекс чести",entry_type:"disadvantage",cost_mode:"variable",rules_data:{variants:[{name:"Формальный",cp_value:-10}]}};
+ assert.deepEqual(validateLibrarySeed(data),[]);
+ data.entries[0].rules_data.variants[0].cp_value=10;
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes("некорректная стоимость CP")));
+});

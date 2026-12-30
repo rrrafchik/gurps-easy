@@ -95,6 +95,18 @@ begin
     raise exception 'Несовместимость должна ссылаться на черту этой кампании' using errcode='22023';
   end if;
 
+  if p_trait_id is not null and exists (
+    select 1
+    from public.campaign_trait_catalog dependent
+    cross join jsonb_array_elements(dependent.prerequisites) requirement(value)
+    where dependent.campaign_id=p_campaign_id
+      and dependent.id<>p_trait_id
+      and requirement.value->>'trait_id'=p_trait_id::text
+      and (requirement.value->>'min_level')::integer>p_max_level
+  ) then
+    raise exception 'Новый максимальный уровень ниже требования другой черты' using errcode='22023';
+  end if;
+
   v_trait:=public.save_campaign_trait_catalog_entry_v2(
     p_campaign_id,p_trait_id,p_trait_type,p_name,p_description,
     p_cost_mode,p_base_cost,p_max_level,p_source,p_allowed_modifiers

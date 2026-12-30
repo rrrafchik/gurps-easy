@@ -64,20 +64,22 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         modifierBuilder.append(el("p", "campaign-status", "Мастер задаёт проценты один раз. Игрок сможет выбрать только эти варианты; сумма limitations не может быть ниже −80%."));
         const modifierRows = el("div", "campaign-trait-modifier-rows");
         const modifierDefinitions = [];
+        let editingTraitId = null;
         const addModifier = button("Добавить модификатор", "button button-secondary");
         addModifier.type = "button";
-        addModifier.addEventListener("click", () => {
+        const addModifierRow = (initial = {}) => {
           const row = el("div", "campaign-trait-modifier-row");
-          const modifierName = field(row, "modifierName", "Название", { maxLength: 100 });
+          const modifierName = field(row, "modifierName", "Название", { maxLength: 100, value: initial.name || "" });
           const modifierKind = selectField(row, "modifierKind", "Тип", [
             ["enhancement", "Усиление (+%)"], ["limitation", "Ограничение (−%)"]
           ]);
-          const modifierPercent = field(row, "modifierPercent", "Процент", { type: "number", value: "10" });
-          modifierPercent.min = "1"; modifierPercent.max = "1000"; modifierPercent.step = "1";
-          const modifierSource = field(row, "modifierSource", "Источник", { required: false, maxLength: 300 });
+          modifierKind.value = initial.kind || "enhancement";
+          const modifierPercent = field(row, "modifierPercent", "Процент", { type: "number", value: String(Math.abs(Number(initial.percent) || 10)) });
+          modifierPercent.min = "1"; modifierPercent.max = modifierKind.value === "limitation" ? "80" : "1000"; modifierPercent.step = "1";
+          const modifierSource = field(row, "modifierSource", "Источник", { required: false, maxLength: 300, value: initial.source || "" });
           const remove = button("Убрать", "button button-secondary");
           remove.type = "button";
-          const item = { row, modifierName, modifierKind, modifierPercent, modifierSource };
+          const item = { id: initial.id || null, row, modifierName, modifierKind, modifierPercent, modifierSource };
           remove.addEventListener("click", () => {
             const index = modifierDefinitions.indexOf(item);
             if (index >= 0) modifierDefinitions.splice(index, 1);
@@ -92,7 +94,8 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           row.append(remove);
           modifierRows.append(row);
           modifierDefinitions.push(item);
-        });
+        };
+        addModifier.addEventListener("click", () => addModifierRow());
         modifierBuilder.append(modifierRows, addModifier);
         traitType.addEventListener("change", () => {
           modifierBuilder.hidden = traitType.value !== "advantage";
@@ -124,6 +127,26 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               }
               if (entry.archived_at) row.append(el("span", "campaign-status", "Архивирована"));
               else {
+                const edit = button("Изменить", "button button-secondary");
+                edit.type = "button";
+                edit.addEventListener("click", () => {
+                  editingTraitId = entry.id;
+                  traitName.value = entry.name;
+                  traitType.value = entry.trait_type;
+                  costMode.value = entry.cost_mode;
+                  baseCost.value = String(entry.base_cost);
+                  maxLevel.value = String(entry.max_level);
+                  maxLevel.disabled = entry.cost_mode === "fixed";
+                  source.value = entry.source || "campaign custom";
+                  description.value = entry.description || "";
+                  modifierDefinitions.splice(0);
+                  modifierRows.replaceChildren();
+                  for (const modifier of (entry.allowed_modifiers || [])) addModifierRow(modifier);
+                  modifierBuilder.hidden = entry.trait_type !== "advantage";
+                  save.textContent = "Сохранить изменения";
+                  form.scrollIntoView?.({ behavior: "smooth", block: "start" });
+                });
+                row.append(edit);
                 const archive = button("Убрать из каталога", "button button-secondary");
                 archive.type = "button";
                 archive.addEventListener("click", async () => {
@@ -167,6 +190,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           save.disabled = true;
           try {
             await campaignApi.saveTraitCatalogEntry(id, {
+              id: editingTraitId,
               traitType: traitType.value, name: traitName.value,
               description: description.value, costMode: costMode.value,
               baseCost: price, maxLevel: costMode.value === "fixed" ? 1 : levels,
@@ -178,14 +202,16 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                   || percent > (kind === "limitation" ? 80 : 1000)) {
                   throw new Error("Заполните название и корректный процент каждого модификатора.");
                 }
-                const id = globalThis.crypto?.randomUUID?.();
-                if (!id) throw new Error("Браузер не поддерживает безопасные идентификаторы модификаторов.");
-                return { id, name: item.modifierName.value.trim(), kind,
+                const modifierId = item.id || globalThis.crypto?.randomUUID?.();
+                if (!modifierId) throw new Error("Браузер не поддерживает безопасные идентификаторы модификаторов.");
+                return { id: modifierId, name: item.modifierName.value.trim(), kind,
                   percent: kind === "limitation" ? -percent : percent,
                   source: item.modifierSource.value.trim() };
               }) : []
             });
             form.reset();
+            editingTraitId = null;
+            save.textContent = "Добавить в каталог";
             modifierDefinitions.splice(0);
             modifierRows.replaceChildren();
             modifierBuilder.hidden = traitType.value !== "advantage";

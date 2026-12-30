@@ -15,10 +15,10 @@
       "kind": "mental",
       "summary": "Сосредотачивается на текущей задаче; получает преимущество при длительной работе, но может не заметить важное событие вокруг.",
       "rules_data": {
-        "effect": "+1 к длительным задачам; -3 к замечанию важных событий во время сосредоточенной работы."
+        "effect": "+1 к длительным задачам; -3 к замечанию важных событий во время сосредоточенной работы.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -35,9 +35,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Легко принимает представителей других рас и видов, редко смущается необычной внешностью.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -54,9 +55,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Постоянно ищет возможные угрозы и тратит больше времени и средств на подготовку к опасным делам.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -74,10 +76,10 @@
       "kind": "mental",
       "summary": "Сохраняет предубеждения по отношению к определённым группам, даже если внешне старается этого не показывать.",
       "rules_data": {
-        "effect": "В отдельных ситуациях возможна реакция -1."
+        "effect": "В отдельных ситуациях возможна реакция -1.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -94,9 +96,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Упрощённый личный кодекс поведения: например, особые правила вежливости или неприятие определённого поведения.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -113,9 +116,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Предпочитает общество других и совместные действия одиночной работе.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -132,9 +136,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Верит в безобидное и малозаметное заблуждение, которое обычно не мешает повседневной деятельности.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -151,9 +156,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Избегает определённого предмета, явления или занятия, когда это возможно, но не испытывает полноценного страха.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -171,10 +177,10 @@
       "kind": "mental",
       "summary": "Легко отвлекается и хуже справляется с продолжительной работой.",
       "rules_data": {
-        "effect": "-1 к проверкам продолжительной работы."
+        "effect": "-1 к проверкам продолжительной работы.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -192,10 +198,10 @@
       "kind": "mental",
       "summary": "Склонен обдумывать идеальные способы выполнения задачи вместо того, чтобы сразу приниматься за работу.",
       "rules_data": {
-        "effect": "-1 к проверкам продолжительной работы."
+        "effect": "-1 к проверкам продолжительной работы.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -212,9 +218,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Предпочитает привычные, проверенные методы и неохотно пробует новые подходы.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -231,9 +238,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Имеет характерную повторяющуюся привычку, фразу или небольшой ритуал поведения.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -250,9 +258,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Чаще ставит интересы других людей или группы выше собственных.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -269,9 +278,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Постоянно генерирует идеи и стремится делиться ими с окружающими.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -289,10 +299,10 @@
       "kind": "mental",
       "summary": "Неумел в одном конкретном навыке и хуже использует его базовое значение; применимость зависит от выбранного навыка.",
       "rules_data": {
-        "effect": "-4 к значению по умолчанию выбранного навыка."
+        "effect": "-4 к значению по умолчанию выбранного навыка.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -309,9 +319,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Испытывает выраженную симпатию к определённому предмету, занятию или явлению и охотно уделяет ему внимание.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -328,9 +339,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Склонен вмешиваться в чужие дела и выяснять то, что его напрямую не касается.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -347,9 +359,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Имеет небольшую личную цель, которая регулярно занимает мысли, но не становится полноценной навязчивой идеей.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -367,10 +380,10 @@
       "kind": "mental",
       "summary": "Сильно заботится о собственном успехе, достатке или общественном положении.",
       "rules_data": {
-        "effect": "Небольшой штраф к реакции в ответ на пренебрежение или оскорбления."
+        "effect": "Небольшой штраф к реакции в ответ на пренебрежение или оскорбления.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -387,9 +400,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Хорошо понимает чувства и стремления окружающих и обычно готов им помочь.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -406,9 +420,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Редко интересуется тем, что не касается его непосредственно.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -425,9 +440,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Оставляет небольшой характерный знак, который легко пропустить и практически невозможно использовать для его выслеживания.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -444,9 +460,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Предпочитает одиночные занятия и не стремится работать в команде.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -463,9 +480,10 @@
       "entry_type": "quirk",
       "kind": "mental",
       "summary": "Соблюдает небольшое личное обещание или правило поведения, например отказ от алкоголя или регулярное пожертвование.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -483,10 +501,10 @@
       "kind": "physical",
       "summary": "Особенность походки обычно не мешает передвижению, но слегка затрудняет прыжки.",
       "rules_data": {
-        "effect": "-1 к Прыжкам; возможна реакция -1 от отдельных наблюдателей."
+        "effect": "-1 к Прыжкам; возможна реакция -1 от отдельных наблюдателей.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -503,9 +521,10 @@
       "entry_type": "quirk",
       "kind": "physical",
       "summary": "Не способен держаться на воде и тонет без поддержки.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -523,10 +542,10 @@
       "kind": "physical",
       "summary": "Небольшая заметная внешняя особенность, по которой персонажа легче узнать или выследить.",
       "rules_data": {
-        "effect": "-1 к Изменению внешности или Слежке; +1 к попыткам опознать или выследить персонажа."
+        "effect": "-1 к Изменению внешности или Слежке; +1 к попыткам опознать или выследить персонажа.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -544,10 +563,10 @@
       "kind": "physical",
       "summary": "Похмелье после злоупотребления алкоголем выражено сильнее и длится дольше обычного.",
       "rules_data": {
-        "effect": "Штрафы Мастера за похмелье увеличиваются на -3; длительность +3 часа."
+        "effect": "Штрафы Мастера за похмелье увеличиваются на -3; длительность +3 часа.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -565,10 +584,10 @@
       "kind": "physical",
       "summary": "Слабая форма обычного физического недостатка, которая редко ограничивает персонажа, но иногда создаёт небольшую помеху.",
       "rules_data": {
-        "effect": "В подходящих обстоятельствах возможен штраф -1 к атрибуту, навыку или реакции."
+        "effect": "В подходящих обстоятельствах возможен штраф -1 к атрибуту, навыку или реакции.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -586,10 +605,10 @@
       "kind": "physical",
       "summary": "Некоторые виды пищи и крепкий алкоголь легко вызывают недомогание.",
       "rules_data": {
-        "effect": "-3 к проверкам HT, чтобы избежать недомогания после обильной/острой пищи или сильной выпивки."
+        "effect": "-3 к проверкам HT, чтобы избежать недомогания после обильной/острой пищи или сильной выпивки.",
+        "cp_value": -1
       },
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",
@@ -606,9 +625,10 @@
       "entry_type": "quirk",
       "kind": "physical",
       "summary": "Физическая особенность, связанная с отсутствием половых органов или бесполостью; последствия зависят от вида и культуры персонажа.",
-      "rules_data": {},
-      "cost_mode": "fixed",
-      "base_cost": 1,
+      "rules_data": {
+        "cp_value": -1
+      },
+      "cost_mode": "none",
       "max_level": 1,
       "tags": [
         "GURPS 4e",

@@ -93,7 +93,8 @@ export function createCampaignApi(http, session) {
         || (costMode === "fixed" && maxLevel !== 1)) {
         throw new TypeError("Некорректная стоимость или тип черты.");
       }
-      const cleanName = requiredText(name, "Название черты", 120);
+      const cleanName = String(name ?? "").trim();
+      if (!cleanName || cleanName.length > 120) throw new TypeError("Название черты: от 1 до 120 символов.");
       const cleanDescription = String(description ?? "");
       const cleanSource = String(source ?? "").trim();
       if (cleanDescription.length > 2000 || cleanSource.length > 300 || !cleanSource) {

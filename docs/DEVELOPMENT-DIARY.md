@@ -931,12 +931,13 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 
 ## GE-026 — локальный PostgreSQL backup helper (2026-12-30)
 
-В ветке `ge-027-6-traits-design` добавлен `scripts/backup-local-supabase.ps1`:
+В ветке `ge-027-6-traits-design` добавлены `scripts/backup-local-supabase.ps1` и `scripts/verify-local-supabase-backup.ps1`:
 - проверяет Docker и локальный PostgreSQL container;
 - создаёт custom-format pg_dump базы postgres (включая Supabase Auth DB records);
 - отдельно сохраняет global role definitions без password hashes;
 - валидирует archive через pg_restore --list;
 - пишет manifest с commit SHA, размерами и SHA-256;
+- verifier проверяет manifest, размеры, SHA-256 и читаемость архива через pg_restore --list;
 - сохраняет всё в уникальную папку backups/, исключённую из Git.
 
 Обновлена GE-026 эксплуатационная документация. Скрипт не копирует внешние Storage files, Docker/Supabase secrets или deployment config. Он не выполняет restore и не является подтверждением полного backup/restore readiness. Выполнение на машине пользователя и restore drill ещё pending. Скрипт добавлен, но не запускался в CI или локальном окружении пользователя.

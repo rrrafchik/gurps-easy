@@ -21,6 +21,7 @@ function harness() {
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
       if (path.includes("list_character_point_ledger")) return [{ id: "l1", entry_type: "spend", category: "skills", delta: -2, description: "Навык", created_at: "2026-12-30T12:00:00Z" }];
+      if (path.includes("list_character_trait_history")) return [{ id: "t1", trait_name: "Ночное зрение", previous_level: 0, new_level: 1, cp_cost: 5 }];
       if (path.includes("adjust_character_attribute")) return {
         attribute: body.p_attribute, previous_value: 10, new_value: 10 + body.p_direction,
         cost: body.p_direction > 0 ? 10 : 0, refunded: 0, available: body.p_direction > 0 ? 0 : 10,
@@ -253,4 +254,18 @@ test("lists the character CP ledger with a bounded server-side limit", async () 
   await assert.rejects(api.listPointLedger("ch1", 0), TypeError);
   await assert.rejects(api.listPointLedger("ch1", 101), TypeError);
   await assert.rejects(api.listPointLedger("ch1", 1.5), TypeError);
+});
+
+
+test("lists persistent trait history with a bounded server-side limit", async () => {
+  const { api, calls } = harness();
+  const result = await api.listTraitHistory("ch1", 25);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].trait_name, "Ночное зрение");
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/list_character_trait_history");
+  assert.deepEqual(call[2], { p_character_id: "ch1", p_limit: 25 });
+  await assert.rejects(api.listTraitHistory(""), TypeError);
+  await assert.rejects(api.listTraitHistory("ch1", 0), TypeError);
+  await assert.rejects(api.listTraitHistory("ch1", 101), TypeError);
+  await assert.rejects(api.listTraitHistory("ch1", 1.5), TypeError);
 });

@@ -682,7 +682,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             if (section === "skills") {
               const points = Number.isInteger(entry.points) ? entry.points : 0;
               const configured = ["easy", "average", "hard", "very_hard"].includes(entry.difficulty)
-                && ["st", "dx", "iq", "ht"].includes(entry.attribute);
+                && ["st", "dx", "iq", "ht", "will", "per"].includes(entry.attribute);
               if (configured) {
                 const difficultyLabel = ({ easy: "E", average: "A", hard: "H", very_hard: "VH" })[entry.difficulty];
                 const attributeLabel = ({ st: "ST", dx: "DX", iq: "IQ", ht: "HT", will: "Воля", per: "Восприятие" })[entry.attribute];

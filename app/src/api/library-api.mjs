@@ -23,7 +23,11 @@ export function createLibraryApi(http,session) {
    if(!types.includes(type)||!modes.includes(mode)) throw new TypeError("Некорректная категория или модель стоимости.");
    const baseCost=mode==="fixed"||mode==="per_level"?Number(entry.baseCost):null;
    const maxLevel=Number(entry.maxLevel||1);
-   if((baseCost!==null&&(!Number.isInteger(baseCost)||baseCost<0||baseCost>10000))
+   if((baseCost!==null&&(!Number.isInteger(baseCost)
+       ||baseCost<(type==="disadvantage"?-10000:0)
+       ||baseCost>(type==="disadvantage"?0:10000)))
+     ||(type==="disadvantage"&&baseCost!==null&&baseCost>=0)
+     ||(type==="advantage"&&baseCost!==null&&baseCost<0)
      ||!Number.isInteger(maxLevel)||maxLevel<1||maxLevel>1000||(mode==="fixed"&&maxLevel!==1)) throw new TypeError("Проверьте стоимость и максимальный уровень.");
    const tags=String(entry.tags||"").split(",").map(x=>x.trim()).filter(Boolean);
    if(tags.length>50) throw new TypeError("Не более 50 тегов.");

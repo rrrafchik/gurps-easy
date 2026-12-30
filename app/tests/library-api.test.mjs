@@ -45,3 +45,16 @@ test("global library accepts quirks as a distinct category",async()=>{
  await api.save({name:"Упрямство",type:"quirk",costMode:"none"});
  assert.equal(calls[1].body.p_entry_type,"quirk");
 });
+
+test("global library accepts negative fixed disadvantage CP cost",async()=>{
+ const {api,calls}=harness([{id:"d1"}]);
+ await api.save({name:"Дальтонизм",type:"disadvantage",costMode:"fixed",baseCost:-10,maxLevel:1});
+ assert.equal(calls[0].body.p_base_cost,-10);
+ assert.equal(calls[0].body.p_entry_type,"disadvantage");
+});
+test("global library rejects non-negative disadvantage and negative advantage CP",async()=>{
+ const {api,calls}=harness();
+ await assert.rejects(api.save({name:"Недостаток",type:"disadvantage",costMode:"fixed",baseCost:5,maxLevel:1}),TypeError);
+ await assert.rejects(api.save({name:"Преимущество",type:"advantage",costMode:"fixed",baseCost:-5,maxLevel:1}),TypeError);
+ assert.equal(calls.length,0);
+});

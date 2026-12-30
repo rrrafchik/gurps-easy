@@ -631,136 +631,79 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           content.append(libraryBox);
           refreshGlobalSkills();
         }
-        const catalogOptions = traitCatalog
-          .filter(item => item.trait_type === section.slice(0, -1) && !item.archived_at)
-          .map(item => [item.id, `${item.name} · ${item.cost_mode === "fixed" ? item.base_cost + " CP" : item.base_cost + " CP/уровень"}`]);
+        let globalTraitCatalog = [];
         let catalogSelect = null;
         let catalogAddButton = null;
         let modifierPicker = null;
-        let selectedModifierInputs = [];
-        const selectedCatalogTrait = () => traitCatalog.find(item => item.id === catalogSelect?.value) || null;
-        const selectedModifierIds = () => selectedModifierInputs.filter(input => input.checked).map(input => input.value);
+        const selectedCatalogTrait = () => globalTraitCatalog.find(item => item.id === catalogSelect?.value) || null;
         const refreshModifierPicker = () => {
           if (!modifierPicker) return;
-          modifierPicker.replaceChildren();
-          selectedModifierInputs = [];
           const selectedTrait = selectedCatalogTrait();
+          modifierPicker.replaceChildren();
           if (!selectedTrait) {
-            modifierPicker.append(el("p", "campaign-status", "Выберите черту из каталога."));
+            modifierPicker.append(el("p", "campaign-status", "Выберите черту из общей библиотеки."));
             if (catalogAddButton) catalogAddButton.disabled = true;
             return;
           }
-
-          const activeTraits = [...(draft.advantages || []), ...(draft.disadvantages || [])]
-            .filter(item => item.catalog_id && Number(item.level || 0) > 0);
-          const levelFor = id => Number(activeTraits.find(item => item.catalog_id === id)?.level || 0);
-          const requirements = Array.isArray(selectedTrait.prerequisites) ? selectedTrait.prerequisites : [];
-          const unmet = requirements.filter(item => levelFor(item.trait_id) < item.min_level);
-          if (requirements.length) {
-            modifierPicker.append(el("strong", "", "Требования"));
-            for (const requirement of requirements) {
-              const requiredTrait = traitCatalog.find(item => item.id === requirement.trait_id);
-              const currentLevel = levelFor(requirement.trait_id);
-              modifierPicker.append(el("p", "campaign-status",
-                `${requiredTrait?.name || "Неизвестная черта"} · требуется уровень ${requirement.min_level}, сейчас ${currentLevel}${currentLevel >= requirement.min_level ? " · выполнено" : " · не выполнено"}`));
-            }
-          }
-          const incompatibleIds = Array.isArray(selectedTrait.incompatible_trait_ids)
-            ? selectedTrait.incompatible_trait_ids : [];
-          const activeConflict = activeTraits.find(item => item.catalog_id !== selectedTrait.id
-            && (incompatibleIds.includes(item.catalog_id)
-              || (traitCatalog.find(definition => definition.id === item.catalog_id)?.incompatible_trait_ids || [])
-                .includes(selectedTrait.id)));
-          if (activeConflict) {
-            const conflict = traitCatalog.find(item => item.id === activeConflict.catalog_id);
-            modifierPicker.append(el("p", "notice-error",
-              `Несовместимо с уже активной чертой «${conflict?.name || activeConflict.name}».`));
-          }
-          if (activeConflict) {
-            modifierPicker.append(el("p", "campaign-status", "Это предупреждение для обсуждения за игровым столом; платформа не блокирует покупку."));
-          }
+          modifierPicker.append(el("strong", "", selectedTrait.name));
+          if (selectedTrait.summary) modifierPicker.append(el("p", "campaign-status", selectedTrait.summary));
+          if (selectedTrait.description) modifierPicker.append(el("p", "", selectedTrait.description));
+          modifierPicker.append(el("p", "campaign-status",
+            `Стоимость: ${selectedTrait.cost_mode === "fixed" ? "фиксированная" : "за уровень"} · ${selectedTrait.base_cost} CP · максимум уровней: ${selectedTrait.max_level}`));
+          if (selectedTrait.source) modifierPicker.append(el("p", "campaign-status", `Источник: ${selectedTrait.source} ${selectedTrait.source_page || ""}`));
           if (catalogAddButton) {
-            catalogAddButton.disabled = creating || !characterApi.adjustTrait;
+            catalogAddButton.disabled = creating || !characterApi.adjustGlobalTrait;
+            catalogAddButton.textContent = section === "advantages" ? "Добавить преимущество" : "Добавить недостаток";
           }
-
-          const modifiers = section === "advantages" && Array.isArray(selectedTrait.allowed_modifiers)
-            ? selectedTrait.allowed_modifiers : [];
-          if (!modifiers.length) {
-            modifierPicker.append(el("p", "campaign-status", "Для этой черты модификаторы не заданы."));
-            if (catalogAddButton) catalogAddButton.textContent = section === "advantages" ? "Добавить и оплатить" : "Добавить недостаток";
-            return;
-          }
-          modifierPicker.append(el("strong", "", "Выберите модификаторы"));
-          const updateCostPreview = () => {
-            const net = modifiers.filter(item => selectedModifierInputs.some(input => input.value === item.id && input.checked))
-              .reduce((sum, item) => sum + Number(item.percent || 0), 0);
-            const price = calculateModifiedTraitLevelCost(Number(selectedTrait.base_cost), 0, 1, net);
-            if (catalogAddButton) catalogAddButton.textContent = `Добавить · ${price} CP (${net >= 0 ? "+" : ""}${net}%)`;
-          };
-          for (const modifier of modifiers) {
-            const label = el("label", "character-trait-modifier-choice");
-            const input = el("input");
-            input.type = "checkbox";
-            input.value = modifier.id;
-            input.addEventListener("change", updateCostPreview);
-            selectedModifierInputs.push(input);
-            label.append(input, el("span", "", `${modifier.name} · ${modifier.percent > 0 ? "+" : ""}${modifier.percent}%`));
-            if (modifier.source) label.append(el("small", "campaign-status", modifier.source));
-            modifierPicker.append(label);
-          }
-          updateCostPreview();
         };
         if (section === "advantages" || section === "disadvantages") {
+          const entryType = section === "advantages" ? "advantage" : "disadvantage";
           const catalogBox = el("div", "feature-card character-trait-catalog-picker");
-          catalogBox.append(el("strong", "", "Черты из каталога кампании"));
-          catalogSelect = selectField(catalogBox, "catalogTrait", "Выберите черту", [
-            ["", catalogOptions.length ? "Выберите черту…" : "В каталоге пока нет доступных черт"],
-            ...catalogOptions
-          ]);
+          catalogBox.append(el("strong", "", "Общая библиотека"));
+          const traitSearch = field(catalogBox, "globalTraitSearch", "Найти черту", { required: false, maxLength: 120 });
+          catalogSelect = selectField(catalogBox, "catalogTrait", "Выберите черту", [["", "Введите запрос для поиска"]]);
           modifierPicker = el("div", "character-trait-modifier-picker");
           catalogSelect.addEventListener("change", refreshModifierPicker);
-          catalogBox.append(modifierPicker);
-          refreshModifierPicker();
-          catalogAddButton = button(section === "advantages" ? "Добавить и оплатить" : "Добавить недостаток", "button button-secondary");
+          const refreshGlobalTraits = async () => {
+            try {
+              globalTraitCatalog = await libraryApi.list({ type: entryType, search: traitSearch.value });
+              catalogSelect.replaceChildren(new Option(globalTraitCatalog.length ? "Выберите черту…" : "Ничего не найдено", ""));
+              for (const trait of globalTraitCatalog) {
+                const cost = trait.base_cost === null ? "стоимость не задана" : `${trait.base_cost} CP${trait.cost_mode === "per_level" ? "/уровень" : ""}`;
+                catalogSelect.append(new Option(`${trait.name} · ${cost}`, trait.id));
+              }
+              refreshModifierPicker();
+            } catch (error) {
+              modifierPicker.replaceChildren(el("p", "notice-error", `Не удалось загрузить общую библиотеку: ${errorText(error)}`));
+              if (catalogAddButton) catalogAddButton.disabled = true;
+            }
+          };
+          traitSearch.addEventListener("change", refreshGlobalTraits);
+          modifierPicker.append(el("p", "campaign-status", "Выберите черту для просмотра описания и стоимости."));
+          catalogAddButton = button(section === "advantages" ? "Добавить преимущество" : "Добавить недостаток", "button button-secondary");
           catalogAddButton.type = "button";
-          refreshModifierPicker();
-          catalogAddButton.disabled = creating || !catalogOptions.length || !characterApi.adjustTrait;
-          refreshModifierPicker();
+          catalogAddButton.disabled = true;
           if (creating) catalogBox.append(el("p", "campaign-status", "Сначала создайте персонажа, затем добавляйте оплачиваемые черты."));
           catalogAddButton.addEventListener("click", async () => {
-            if (!catalogSelect.value || !character || dirty) {
-              status.textContent = dirty
-                ? "Сначала сохраните изменения листа."
-                : "Сначала выберите черту из каталога.";
+            const selected = selectedCatalogTrait();
+            if (!selected || !character || dirty) {
+              status.textContent = dirty ? "Сначала сохраните изменения листа." : "Сначала выберите черту.";
               return;
             }
             catalogAddButton.disabled = true;
-            const storageKey = `gurps-easy:trait-adjustment:${character.id}:${catalogSelect.value}:initial`;
+            const storageKey = `gurps-easy:global-trait-adjustment:${character.id}:${selected.id}:1`;
             try {
-              const modifierIds = selectedModifierIds().sort();
-              let key = null;
-              let stored = null;
-              try { stored = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-              if (stored) {
-                let parsed;
-                try { parsed = JSON.parse(stored); }
-                catch { throw new Error("Не удалось проверить ключ предыдущей покупки. Обновите лист персонажа."); }
-                if (parsed?.key && Array.isArray(parsed.modifierIds)
-                  && JSON.stringify([...parsed.modifierIds].sort()) === JSON.stringify(modifierIds)) {
-                  key = parsed.key;
-                } else {
-                  throw new Error("Предыдущая покупка могла завершиться. Обновите лист, прежде чем менять набор модификаторов.");
-                }
-              }
-              key ||= globalThis.crypto?.randomUUID?.();
-              if (!key) throw new Error("Браузер не поддерживает безопасный ключ операции.");
-              try { globalThis.localStorage?.setItem(storageKey, JSON.stringify({ key, modifierIds })); } catch {}
-              const result = await characterApi.adjustTrait(character.id, catalogSelect.value, 1, key, modifierIds);
+              let operationKey = null;
+              try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
+              operationKey ||= globalThis.crypto?.randomUUID?.();
+              if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции.");
+              try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+              const result = await characterApi.adjustGlobalTrait(character.id, selected.id, 1, operationKey);
               const refreshed = await characterApi.get(character.id);
               try { globalThis.localStorage?.removeItem(storageKey); } catch {}
               character = refreshed;
               Object.assign(draft, structuredClone(refreshed.data));
-              status.textContent = `${result.trait_name}: добавлено. ${result.cost ? `Списано ${result.cost} CP.` : "CP не начисляются и не списываются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
+              status.textContent = `${result.trait_name}: добавлено. ${result.cost ? `Списано ${result.cost} CP.` : "CP не списываются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
               await refreshAccount();
               renderEntries();
               await refreshTraitHistory();
@@ -770,8 +713,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               refreshModifierPicker();
             }
           });
-          catalogBox.append(catalogAddButton);
+          catalogBox.append(catalogSelect, modifierPicker, catalogAddButton);
           content.append(catalogBox);
+          refreshGlobalTraits();
         }
         const inventorySummary = section === "equipment" ? el("p", "inventory-summary campaign-status") : null;
         const filters = el("div", "character-entry-filters");

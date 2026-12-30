@@ -846,7 +846,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   );
                   increase.type = "button"; decrease.type = "button";
                   const catalogDefinition = traitCatalog.find(item => item.id === entry.catalog_id);
-                  increase.disabled = (entry.cost_mode === "fixed" && level > 0)
+                  increase.disabled = !catalogDefinition || Boolean(catalogDefinition.archived_at)
+                    || (entry.cost_mode === "fixed" && level > 0)
                     || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
                   decrease.disabled = level === 0;
                   const adjustTrait = async (direction, control) => {

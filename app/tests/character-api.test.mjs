@@ -227,17 +227,19 @@ test("adjusts skill points through the protected CP RPC and validates inputs", a
 test("adjusts catalog-backed advantages and disadvantages through the protected CP RPC", async () => {
   const { api, calls } = harness();
   const key = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-  const result = await api.adjustTrait("ch1", "trait-1", 1, key);
+  const result = await api.adjustTrait("ch1", "trait-1", 1, key, ["11111111-1111-4111-8111-111111111111"]);
   assert.equal(result.cost, 5);
-  const call = calls.find(item => item[1] === "/rest/v1/rpc/adjust_character_trait");
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/adjust_character_trait_v2");
   assert.deepEqual(call[2], {
     p_character_id: "ch1", p_catalog_trait_id: "trait-1",
-    p_direction: 1, p_idempotency_key: key
+    p_direction: 1, p_modifier_ids: ["11111111-1111-4111-8111-111111111111"], p_idempotency_key: key
   });
   await assert.rejects(api.adjustTrait("", "trait-1", 1, key), TypeError);
   await assert.rejects(api.adjustTrait("ch1", "", 1, key), TypeError);
   await assert.rejects(api.adjustTrait("ch1", "trait-1", 0, key), TypeError);
   await assert.rejects(api.adjustTrait("ch1", "trait-1", -1, ""), TypeError);
+  await assert.rejects(api.adjustTrait("ch1", "trait-1", 1, key, ["", ""]), TypeError);
+  await assert.rejects(api.adjustTrait("ch1", "trait-1", 1, key, ["x", "x"]), TypeError);
 });
 
 test("lists the character CP ledger with a bounded server-side limit", async () => {

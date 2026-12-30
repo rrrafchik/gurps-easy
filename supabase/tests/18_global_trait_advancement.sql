@@ -6,10 +6,10 @@ select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-6666666
 set local role authenticated;
 select (public.save_global_library_entry(
  null,'advantage','Тестовое преимущество','','Тест','','fixed',5,1,'{}','{}','Тестовый источник','','','',false
-)).id as advantage_id \\gset
+)).id as advantage_id \gset
 select (public.save_global_library_entry(
  null,'disadvantage','Тестовый недостаток','','Тест','','fixed',3,1,'{}','{}','Тестовый источник','','','',false
-)).id as disadvantage_id \\gset
+)).id as disadvantage_id \gset
 reset role;
 
 -- Player character is created with the fixture campaign.
@@ -18,9 +18,16 @@ set local role authenticated;
 insert into public.characters(campaign_id,owner_id,name,concept,data)
 select :'campaign_id','22222222-2222-2222-2222-222222222222','Global trait buyer','',
  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb
-returning id as global_trait_character_id \\gset
+returning id as global_trait_character_id \gset
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.award_character_points(:'global_trait_character_id',10,'Тестовый бюджет');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
 select public.adjust_character_global_trait(:'global_trait_character_id', :'advantage_id'::uuid,1,
- 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') as advantage_purchase \\gset
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') as advantage_purchase \gset
 select tests.assert((:'advantage_purchase'::jsonb->>'cost')::integer=5,'global advantage purchase uses library CP cost');
 select tests.assert((public.get_character_point_account(:'global_trait_character_id')->>'spent')::integer=5,
  'global advantage purchase spends CP once');
@@ -35,7 +42,7 @@ select public.adjust_character_global_trait(:'global_trait_character_id',:'disad
  'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
 select tests.assert((public.get_character_point_account(:'global_trait_character_id')->>'spent')::integer=5,
  'taking a disadvantage does not grant automatic CP');
-select public.adjust_character_global_trait(:'global_trait_character_id',( :'disadvantage'::jsonb->>'id')::uuid,-1,
+select public.adjust_character_global_trait(:'global_trait_character_id',:'disadvantage_id'::uuid,-1,
  'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
 select tests.assert((public.get_character_point_account(:'global_trait_character_id')->>'spent')::integer=8,
  'buying off a disadvantage costs CP without refunds');

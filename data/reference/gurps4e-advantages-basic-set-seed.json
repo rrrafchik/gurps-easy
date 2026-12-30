@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "source_basis": {
+    "rules": "GURPS Basic Set: Characters, Fourth Edition",
+    "pages": "34–36",
+    "status": "curated_seed",
+    "note": "Краткие авторские формулировки; стоимость и структура сверены с указанными страницами. Это стартовая выборка, не полный каталог."
+  },
+  "entries": [
+    {
+      "name": "Круговое зрение",
+      "name_original": "360° Vision",
+      "entry_type": "advantage",
+      "summary": "Персонаж видит во всех направлениях и лучше защищён от атак с флангов и сзади.",
+      "description": "Даёт полный обзор вокруг персонажа. Учитываются специальные правила атак и обнаружения угроз, указанные в описании преимущества.",
+      "cost_mode": "fixed",
+      "base_cost": 25,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false
+      },
+      "tags": [
+        "зрение",
+        "восприятие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "34",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Абсолютное направление",
+      "name_original": "Absolute Direction",
+      "entry_type": "advantage",
+      "summary": "Персонаж безошибочно определяет стороны света и способен восстановить пройденный маршрут.",
+      "description": "Базовый вариант работает в двух измерениях; трёхмерная версия полезна для навигации в пространстве.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Absolute Direction",
+            "cost": 5
+          },
+          {
+            "name": "3D Spatial Sense",
+            "cost": 10
+          }
+        ]
+      },
+      "tags": [
+        "ориентация",
+        "навигация",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "34",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Абсолютное чувство времени",
+      "name_original": "Absolute Timing",
+      "entry_type": "advantage",
+      "summary": "Персонаж точно знает текущее время и может измерять прошедшие промежутки без приборов.",
+      "description": "Существует вариант, позволяющий сохранять точное ощущение времени даже при путешествиях во времени.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Absolute Timing",
+            "cost": 2
+          },
+          {
+            "name": "Chronolocation",
+            "cost": 5
+          }
+        ]
+      },
+      "tags": [
+        "время",
+        "чувства",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "35",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Острые чувства",
+      "name_original": "Acute Senses",
+      "entry_type": "advantage",
+      "summary": "Один выбранный орган чувств становится значительно чувствительнее.",
+      "description": "Каждый уровень даёт бонус к проверкам Восприятия, использующим выбранное чувство. Разные чувства приобретаются отдельно.",
+      "cost_mode": "per_level",
+      "base_cost": 2,
+      "max_level": 10,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "level_unit": "+1 к проверкам соответствующего чувства",
+        "selectable_senses": [
+          "слух",
+          "вкус и обоняние",
+          "осязание",
+          "зрение"
+        ]
+      },
+      "tags": [
+        "чувства",
+        "восприятие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "35",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Атака с эффектом",
+      "name_original": "Affliction",
+      "entry_type": "advantage",
+      "summary": "Особая атака вызывает у цели вредный эффект, не нанося обычного повреждения.",
+      "description": "При создании способности выбираются конкретный эффект и модификаторы атаки. Базовые параметры атаки и сопротивление цели определяются правилами преимущества.",
+      "cost_mode": "per_level",
+      "base_cost": 10,
+      "max_level": 100,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": true,
+        "level_unit": "+1 к уровню способности",
+        "requires_build": "attack_modifiers"
+      },
+      "tags": [
+        "атака",
+        "сверхъестественное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "35–36",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Союзники",
+      "name_original": "Allies",
+      "entry_type": "advantage",
+      "summary": "У персонажа есть надёжные NPC-союзники, готовые помогать ему в приключениях.",
+      "description": "Стоимость зависит от силы союзника относительно персонажа, численности группы и частоты появления. Это не просто запись имени NPC: параметры связи влияют на стоимость.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "social",
+        "levels": false,
+        "cost_factors": [
+          "power_level",
+          "group_size",
+          "frequency_of_appearance"
+        ]
+      },
+      "tags": [
+        "социальное",
+        "NPC",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "36",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    }
+  ]
+}

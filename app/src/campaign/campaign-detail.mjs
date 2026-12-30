@@ -1,4 +1,4 @@
-import { button, card, el, errorText, field, link, notice } from "../core/dom.mjs";
+import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { createCampaignRoomNavigation } from "./campaign-room-nav.mjs";
 import { createSessionRollPanel } from "./session-roll-panel.mjs";
 
@@ -36,6 +36,115 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         if (canViewInvitations) roomNavigation.append(link(`/campaigns/${id}/invitations`, "Приглашения", "campaign-room-nav-link"));
       } catch (error) {
         notice(panel, `Не удалось загрузить дополнительные действия кампании. Основная навигация доступна. ${errorText(error)}`, "error");
+      }
+      if (canManageSessions && campaignApi.listTraitCatalog) {
+        const catalogPanel = el("section", "feature-card campaign-trait-catalog");
+        catalogPanel.append(
+          el("h2", "", "Каталог преимуществ и недостатков"),
+          el("p", "lead", "Мастер задаёт стоимость черты один раз. Игроки покупают преимущества и снимают недостатки самостоятельно; одобрение не требуется. Пока поддерживаются фиксированная и уровневaя стоимость без enhancements/limitations.")
+        );
+        const catalogStatus = el("p", "campaign-status", "");
+        const catalogList = el("div", "campaign-list");
+        const form = el("form", "auth-form campaign-trait-catalog-form");
+        const traitName = field(form, "traitName", "Название черты", { maxLength: 120 });
+        const traitType = selectField(form, "traitType", "Тип", [
+          ["advantage", "Преимущество"], ["disadvantage", "Недостаток"]
+        ]);
+        const costMode = selectField(form, "traitCostMode", "Стоимость", [
+          ["fixed", "Фиксированная"], ["per_level", "За уровень"]
+        ]);
+        const baseCost = field(form, "traitBaseCost", "Стоимость (CP)", { type: "number", value: "1" });
+        baseCost.min = "1"; baseCost.max = "1000"; baseCost.step = "1";
+        const maxLevel = field(form, "traitMaxLevel", "Максимальный уровень", { type: "number", value: "1" });
+        maxLevel.min = "1"; maxLevel.max = "100"; maxLevel.step = "1";
+        const source = field(form, "traitSource", "Источник", { value: "campaign custom", maxLength: 300 });
+        const description = field(form, "traitDescription", "Описание / заметки", { required: false, maxLength: 2000, rows: 3 });
+        const save = button("Добавить в каталог", "button button-primary");
+        save.type = "submit";
+        form.append(save);
+        const refreshCatalog = async () => {
+          catalogList.replaceChildren(el("p", "loading-state", "Загружаем каталог…"));
+          try {
+            const entries = await campaignApi.listTraitCatalog(id);
+            catalogList.replaceChildren();
+            if (!entries.length) catalogList.append(el("p", "empty-state", "Каталог пока пуст."));
+            for (const entry of entries) {
+              const row = el("article", "campaign-card");
+              const typeLabel = entry.trait_type === "advantage" ? "Преимущество" : "Недостаток";
+              const costLabel = entry.cost_mode === "fixed"
+                ? `${entry.base_cost} CP`
+                : `${entry.base_cost} CP за уровень · максимум ${entry.max_level}`;
+              row.append(
+                el("h3", "", entry.name),
+                el("span", "campaign-status", `${typeLabel} · ${costLabel}`),
+                el("p", "", entry.description || "Без описания"),
+                el("small", "campaign-status", entry.source || "Источник не указан")
+              );
+              if (entry.archived_at) row.append(el("span", "campaign-status", "Архивирована"));
+              else {
+                const archive = button("Убрать из каталога", "button button-secondary");
+                archive.type = "button";
+                archive.addEventListener("click", async () => {
+                  archive.disabled = true;
+                  try {
+                    await campaignApi.archiveTraitCatalogEntry(id, entry.id);
+                    await refreshCatalog();
+                  } catch (error) {
+                    catalogStatus.textContent = errorText(error);
+                    archive.disabled = false;
+                  }
+                });
+                row.append(archive);
+              }
+              catalogList.append(row);
+            }
+          } catch (error) {
+            catalogList.replaceChildren(el("p", "notice-error", errorText(error)));
+          }
+        };
+        costMode.addEventListener("change", () => {
+          maxLevel.disabled = costMode.value === "fixed";
+          if (costMode.value === "fixed") maxLevel.value = "1";
+        });
+        form.addEventListener("submit", async event => {
+          event.preventDefault();
+          const price = Number(baseCost.value);
+          const levels = Number(maxLevel.value);
+          if (!Number.isInteger(price) || price < 1 || price > 1000) {
+            baseCost.setCustomValidity("Стоимость должна быть целым числом от 1 до 1000 CP.");
+            baseCost.reportValidity();
+            return;
+          }
+          baseCost.setCustomValidity("");
+          if (!Number.isInteger(levels) || levels < 1 || levels > 100) {
+            maxLevel.setCustomValidity("Максимальный уровень должен быть от 1 до 100.");
+            maxLevel.reportValidity();
+            return;
+          }
+          maxLevel.setCustomValidity("");
+          save.disabled = true;
+          try {
+            await campaignApi.saveTraitCatalogEntry(id, {
+              traitType: traitType.value, name: traitName.value,
+              description: description.value, costMode: costMode.value,
+              baseCost: price, maxLevel: costMode.value === "fixed" ? 1 : levels,
+              source: source.value
+            });
+            form.reset();
+            maxLevel.value = "1";
+            baseCost.value = "1";
+            source.value = "campaign custom";
+            catalogStatus.textContent = "Черта добавлена. Игроки уже могут её использовать.";
+            await refreshCatalog();
+          } catch (error) {
+            catalogStatus.textContent = errorText(error);
+          } finally {
+            save.disabled = false;
+          }
+        });
+        catalogPanel.append(form, catalogStatus, catalogList);
+        panel.append(catalogPanel);
+        await refreshCatalog();
       }
       if (sessionApi) {
         const room = el("section", "feature-card campaign-room");

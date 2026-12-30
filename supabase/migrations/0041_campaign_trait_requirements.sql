@@ -79,6 +79,9 @@ begin
     raise exception 'Циклическая зависимость между чертами запрещена' using errcode='22023';
   end if;
 
+  if exists(select 1 from unnest(v_incompatible) as x(id) where x.id=any(v_seen)) then
+    raise exception 'Одна черта не может одновременно быть требованием и несовместимостью' using errcode='22023';
+  end if;
   if p_trait_id is not null and p_trait_id=any(v_incompatible) then
     raise exception 'Черта не может быть несовместима сама с собой' using errcode='22023';
   end if;

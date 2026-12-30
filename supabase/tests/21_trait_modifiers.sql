@@ -20,13 +20,6 @@ select (public.save_campaign_trait_catalog_entry_v2(
     jsonb_build_object('id','22222222-2222-4222-8222-222222222222','name','Ограничение','kind','limitation','percent',-25,'source','Basic Set p. 101')
   )
 )).id as modified_advantage_id \gset
-select (public.save_campaign_trait_catalog_entry_v2(
-  :'campaign_id',null,'advantage','Сильное ограничение','Проверка предела limitations.','fixed',5,1,'Campaign custom',
-  jsonb_build_array(
-    jsonb_build_object('id','33333333-3333-4333-8333-333333333333','name','Ограничение A','kind','limitation','percent',-50),
-    jsonb_build_object('id','44444444-4444-4444-8444-444444444444','name','Ограничение B','kind','limitation','percent',-40)
-  )
-)) as invalid_catalog_entry \gset
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);

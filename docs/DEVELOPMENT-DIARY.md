@@ -1017,3 +1017,6 @@ GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migration
 В feature branch `ge-027-10-trait-prerequisites` добавлены migration 0041, server-side trigger, RPC v3 и интерфейс мастера для campaign-defined prerequisites/incompatibilities. Условия проверяются атомарно при покупке, повышении и снятии черт; активный prerequisite нельзя убрать, циклы запрещены, ограничения замораживаются после первой завершённой операции. Добавлены API и SQL regression tests/security allowlist. Это настраиваемые правила кампании, не универсальные правила GURPS.
 
 **Проверки:** тесты по просьбе пользователя не запускались; локальная база не менялась; браузерная приёмка не проводилась. `development` не менялась.
+
+
+**GE-027.10 уточнение (2026-12-30):** убрана блокировка редактирования prerequisites/incompatibilities после покупки. Мастер может менять каталог в любое время; платформа не пытается регулировать договорённости внутри группы.

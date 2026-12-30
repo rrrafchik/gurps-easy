@@ -584,7 +584,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
 
           const activeTraits = [...(draft.advantages || []), ...(draft.disadvantages || [])]
             .filter(item => item.catalog_id && Number(item.level || 0) > 0);
-          const levelFor = id => activeTraits.find(item => item.catalog_id === id)?.level || 0;
+          const levelFor = id => Number(activeTraits.find(item => item.catalog_id === id)?.level || 0);
           const requirements = Array.isArray(selectedTrait.prerequisites) ? selectedTrait.prerequisites : [];
           const unmet = requirements.filter(item => levelFor(item.trait_id) < item.min_level);
           if (requirements.length) {
@@ -598,7 +598,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
           const incompatibleIds = Array.isArray(selectedTrait.incompatible_trait_ids)
             ? selectedTrait.incompatible_trait_ids : [];
-          const activeConflict = activeTraits.find(item => incompatibleIds.includes(item.catalog_id));
+          const activeConflict = activeTraits.find(item => item.catalog_id !== selectedTrait.id
+            && (incompatibleIds.includes(item.catalog_id)
+              || (traitCatalog.find(definition => definition.id === item.catalog_id)?.incompatible_trait_ids || [])
+                .includes(selectedTrait.id)));
           if (activeConflict) {
             const conflict = traitCatalog.find(item => item.id === activeConflict.catalog_id);
             modifierPicker.append(el("p", "notice-error",

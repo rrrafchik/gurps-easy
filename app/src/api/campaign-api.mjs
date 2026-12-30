@@ -84,7 +84,8 @@ export function createCampaignApi(http, session) {
 
     async saveTraitCatalogEntry(campaignId, {
       id = null, traitType, name, description = "", costMode = "fixed",
-      baseCost, maxLevel = 1, source = "campaign custom", allowedModifiers = []
+      baseCost, maxLevel = 1, source = "campaign custom", allowedModifiers = [],
+      prerequisites = [], incompatibleTraitIds = []
     } = {}) {
       if (!campaignId || !["advantage", "disadvantage"].includes(traitType)
         || !["fixed", "per_level"].includes(costMode)
@@ -122,6 +123,30 @@ export function createCampaignApi(http, session) {
       });
       if (limitationTotal < -80) throw new TypeError("Сумма limitations не может быть ниже −80%.");
       if (enhancementTotal > 1000) throw new TypeError("Сумма enhancements не может превышать +1000%.");
+      if (!Array.isArray(prerequisites) || prerequisites.length > 30
+        || !Array.isArray(incompatibleTraitIds) || incompatibleTraitIds.length > 30) {
+        throw new TypeError("Некорректный список требований или несовместимостей.");
+      }
+      const prerequisiteIds = new Set();
+      const cleanPrerequisites = prerequisites.map(item => {
+        const traitId = String(item?.traitId ?? "");
+        const minLevel = item?.minLevel;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(traitId)
+          || prerequisiteIds.has(traitId) || !Number.isInteger(minLevel) || minLevel < 1 || minLevel > 100) {
+          throw new TypeError("Проверьте выбранные требования и минимальные уровни.");
+        }
+        prerequisiteIds.add(traitId);
+        return { trait_id: traitId, min_level: minLevel };
+      });
+      const incompatibleIds = new Set();
+      for (const traitId of incompatibleTraitIds) {
+        if (typeof traitId !== "string"
+          || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(traitId)
+          || incompatibleIds.has(traitId)) {
+          throw new TypeError("Проверьте список несовместимых черт.");
+        }
+        incompatibleIds.add(traitId);
+      }
       const cleanName = String(name ?? "").trim();
       if (!cleanName || cleanName.length > 120) throw new TypeError("Название черты: от 1 до 120 символов.");
       const cleanDescription = String(description ?? "");
@@ -129,11 +154,12 @@ export function createCampaignApi(http, session) {
       if (cleanDescription.length > 2000 || cleanSource.length > 300 || !cleanSource) {
         throw new TypeError("Описание или источник черты слишком длинный либо пустой.");
       }
-      return rpc("save_campaign_trait_catalog_entry_v2", {
+      return rpc("save_campaign_trait_catalog_entry_v3", {
         p_campaign_id: campaignId, p_trait_id: id, p_trait_type: traitType,
         p_name: cleanName, p_description: cleanDescription, p_cost_mode: costMode,
         p_base_cost: baseCost, p_max_level: maxLevel, p_source: cleanSource,
-        p_allowed_modifiers: cleanModifiers
+        p_allowed_modifiers: cleanModifiers, p_prerequisites: cleanPrerequisites,
+        p_incompatible_trait_ids: [...incompatibleIds]
       });
     },
 

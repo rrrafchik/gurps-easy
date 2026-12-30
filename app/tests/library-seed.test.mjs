@@ -51,3 +51,14 @@ test("validates variable trait CP variants",()=>{
  data.entries[0].rules_data.variants[0].cp_value=10;
  assert.ok(validateLibrarySeed(data).some(error=>error.includes("некорректная стоимость CP")));
 });
+
+test("accepts Per and Will as controlling attributes for skills",()=>{
+ for(const attribute of ["per","will"]){
+  const data=structuredClone(valid);data.entries[0].rules_data.attribute=attribute;
+  assert.deepEqual(validateLibrarySeed(data),[]);
+ }
+});
+test("rejects unknown controlling attribute for a skill",()=>{
+ const data=structuredClone(valid);data.entries[0].rules_data.attribute="sm";
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes("difficulty и attribute")));
+});

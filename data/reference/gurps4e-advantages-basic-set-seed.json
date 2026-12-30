@@ -2,9 +2,9 @@
   "schema_version": 1,
   "source_basis": {
     "rules": "GURPS Basic Set: Characters, Fourth Edition",
-    "pages": "34–36",
+    "pages": "34–41",
     "status": "curated_seed",
-    "note": "Краткие авторские формулировки; стоимость и структура сверены с указанными страницами. Это стартовая выборка, не полный каталог."
+    "note": "Краткие авторские формулировки; стоимость и структура сверены с указанными страницами. Стартовая выборка, не полный каталог."
   },
   "entries": [
     {
@@ -168,6 +168,134 @@
       ],
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "36",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Амфибия",
+      "name_original": "Amphibious",
+      "entry_type": "advantage",
+      "summary": "Персонаж приспособлен к передвижению в воде и не испытывает обычных штрафов за работу под водой.",
+      "description": "Персонаж может плавать со скоростью, равной полному Базовому передвижению, и не получает стандартных штрафов к умениям за работу под водой. Само по себе преимущество не позволяет дышать под водой.",
+      "cost_mode": "fixed",
+      "base_cost": 10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "water_movement": "full_basic_move",
+        "underwater_skill_penalty": false,
+        "breathing_underwater": false
+      },
+      "tags": [
+        "вода",
+        "плавание",
+        "передвижение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "39",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Понимание животных",
+      "name_original": "Animal Empathy",
+      "entry_type": "advantage",
+      "summary": "Персонаж интуитивно понимает эмоциональное состояние и побуждения животных.",
+      "description": "Мастер может сообщить персонажу общее эмоциональное состояние животного. Персонаж также может применять умения Влияния к животным как к разумным существам; конкретная реакция зависит от ситуации и решения Мастера.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "applies_to": "animals",
+        "influence_skills_apply": true
+      },
+      "tags": [
+        "животные",
+        "влияние",
+        "восприятие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "39",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Цепкость",
+      "name_original": "Brachiator",
+      "entry_type": "advantage",
+      "summary": "Персонаж способен быстро перемещаться, раскачиваясь на ветвях, лианах и других подходящих опорах.",
+      "description": "Персонаж получает +2 к умению Лазание и может перемещаться по деревьям и аналогичным опорам со скоростью, равной половине Базового передвижения.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "climbing_bonus": 2,
+        "move_fraction": 0.5
+      },
+      "tags": [
+        "лазание",
+        "передвижение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "39",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Проводник",
+      "name_original": "Channeling",
+      "entry_type": "advantage",
+      "summary": "Персонаж может входить в транс и позволять духам говорить или писать через него.",
+      "description": "Для установления контакта персонаж входит в транс после концентрации и проверки Воли. Находящийся поблизости дух может использовать тело персонажа для речи или письма; содержание и поведение духа определяет Мастер.",
+      "cost_mode": "fixed",
+      "base_cost": 10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "trance_minutes": 1,
+        "activation_attribute": "will",
+        "spirit_communication": true
+      },
+      "tags": [
+        "духи",
+        "транс",
+        "сверхъестественное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "41",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Дальновидение",
+      "name_original": "Clairsentience",
+      "entry_type": "advantage",
+      "summary": "Персонаж может временно переносить свои дистанционные чувства в выбранную точку вне тела.",
+      "description": "После концентрации и проверки Интеллекта персонаж воспринимает окружающее из выбранной точки в пределах базовой дальности 10 ярдов. Использование и ограничения отдельных чувств, а также модификаторы дальности определяются описанием способности.",
+      "cost_mode": "fixed",
+      "base_cost": 50,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "base_range_yards": 10,
+        "activation_attribute": "iq",
+        "activation_concentration_seconds": 60,
+        "can_extend_range_with_modifiers": true
+      },
+      "tags": [
+        "чувства",
+        "экстрасенсорика",
+        "дистанционное восприятие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "41",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]

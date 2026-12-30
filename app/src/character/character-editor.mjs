@@ -824,7 +824,6 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                       status.textContent = `${entry.name}: ${result.previous_level ?? "—"} → ${result.new_level ?? "не изучен"}.${direction > 0 ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
                       await refreshAccount();
                       renderEntries();
-                      await refreshTraitHistory();
                     } catch (error) {
                       status.textContent = errorText(error);
                       control.disabled = false;
@@ -892,6 +891,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                       status.textContent = `${result.trait_name}: уровень ${result.previous_level} → ${result.new_level}.${result.cost ? ` Списано ${result.cost} CP.` : section === "disadvantages" && direction === 1 ? " CP не начислены." : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
                       await refreshAccount();
                       renderEntries();
+                      await refreshTraitHistory();
                     } catch (error) {
                       status.textContent = errorText(error);
                       control.disabled = false;

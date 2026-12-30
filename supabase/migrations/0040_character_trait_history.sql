@@ -29,6 +29,32 @@ create table public.character_trait_history (
 create index character_trait_history_character_created_idx
   on public.character_trait_history(character_id,created_at desc,id desc);
 
+-- Backfill prior GE-027.6 operations so the first visible history is not empty.
+insert into public.character_trait_history(
+  campaign_id,character_id,actor_id,idempotency_key,catalog_trait_id,
+  trait_type,trait_name,direction,previous_level,new_level,base_cost,
+  final_cost,net_modifier_percent,modifiers,cp_cost,refunded,created_at
+)
+select ch.campaign_id,op.character_id,op.actor_id,op.idempotency_key,op.catalog_trait_id,
+  coalesce(op.result->>'trait_type',ct.trait_type),
+  coalesce(op.result->>'trait_name',ct.name),
+  op.direction,
+  coalesce((op.result->>'previous_level')::integer,0),
+  coalesce((op.result->>'new_level')::integer,0),
+  coalesce((op.result->>'base_cost')::integer,ct.base_cost),
+  coalesce((op.result->>'final_cost')::integer,
+    ct.base_cost*coalesce((op.result->>'new_level')::integer,0)),
+  coalesce((op.result->>'net_modifier_percent')::integer,0),
+  coalesce(op.result->'modifiers','[]'::jsonb),
+  coalesce((op.result->>'cost')::integer,0),
+  coalesce((op.result->>'refunded')::integer,0),
+  op.created_at
+from public.character_trait_adjustment_operations op
+join public.characters ch on ch.id=op.character_id
+join public.campaign_trait_catalog ct on ct.id=op.catalog_trait_id
+where op.result is not null
+on conflict(actor_id,idempotency_key) do nothing;
+
 alter table public.character_trait_history enable row level security;
 revoke all on public.character_trait_history from public,anon,authenticated;
 grant all on public.character_trait_history to service_role;

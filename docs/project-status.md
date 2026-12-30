@@ -74,3 +74,8 @@ GE-022–GE-024 реализованы в зафиксированном объ�
 ## GE-027.9 — активная feature-ветка (2026-12-30)
 
 В `ge-027-9-trait-history` поверх GE-027.8 добавлена постоянная история catalog-backed изменений преимуществ/недостатков, включая операции без CP movement. Migration 0040, trigger, read-only RPC, character-sheet history UI, API/SQL tests и security allowlists добавлены. Тесты намеренно не запускались по просьбе пользователя; локальная база не менялась. Ветка `development` не менялась.
+
+
+## GE-027.10 — активная feature-ветка (2026-12-30)
+
+Добавлена серверная поддержка campaign-defined prerequisites и несовместимостей catalog-backed черт, UI редактора мастера и regression tests. Тесты не запускались по просьбе пользователя; migration 0041 не применялась к локальной Supabase. Ветка `development` не менялась.

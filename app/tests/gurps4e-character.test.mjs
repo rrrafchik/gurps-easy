@@ -263,7 +263,7 @@ test("GURPS 4e advantage modifiers calculate total cost with upward rounding", (
 test("modified leveled advantage charges only the increase in total modified cost", () => {
   assert.equal(calculateModifiedTraitLevelCost(5, 0, 1, 50), 8);
   assert.equal(calculateModifiedTraitLevelCost(5, 1, 2, 50), 7);
-  assert.equal(calculateModifiedTraitLevelCost(10, 1, 2, -25), 8);
+  assert.equal(calculateModifiedTraitLevelCost(10, 1, 2, -25), 7);
 });
 
 test("modified trait cost rejects invalid bounds and non-integer inputs", () => {

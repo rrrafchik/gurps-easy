@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "source_basis": {
+    "rules": "GURPS Basic Set: Characters, Fourth Edition",
+    "pages": "126–127 (русское издание; сверка текста)",
+    "status": "curated_seed",
+    "note": "Первая выборка недостатков. Формулировки кратко пересказаны; варианты стоимости вынесены в rules_data. Это не полный каталог."
+  },
+  "entries": [
+    {
+      "name": "Несообразительность",
+      "name_original": "Clueless",
+      "entry_type": "disadvantage",
+      "summary": "Персонажу трудно понимать юмор, намёки и тонкости социального общения.",
+      "description": "Персонаж плохо распознаёт шутки, особенно направленные на него, и не улавливает образные выражения. Возникают штрафы к отдельным социальным и интеллектуальным умениям; точные последствия применяются по описанию черты.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "notes": [
+          "Не путать с отсутствием чувства юмора.",
+          "Некоторые ситуации дают бонусы к сопротивлению обольщению, указанные в описании."
+        ]
+      },
+      "tags": [
+        "социальное",
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "126",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Кодекс чести",
+      "name_original": "Code of Honor",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж следует строгому набору принципов, которые могут вынуждать его идти на риск и принимать невыгодные решения.",
+      "description": "Стоимость зависит от строгости и сферы действия кодекса. Неформальный кодекс среди равных обычно стоит −5 CP; формальный среди равных — −10 CP; формальный кодекс, действующий постоянно или требующий крайней жертвы за нарушение, — −15 CP. Конкретный кодекс должен быть описан.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value_options": [
+          -5,
+          -10,
+          -15
+        ],
+        "variants": [
+          {
+            "name": "Неформальный, среди равных",
+            "cp_value": -5
+          },
+          {
+            "name": "Формальный, среди равных",
+            "cp_value": -10
+          },
+          {
+            "name": "Формальный, постоянный/крайний",
+            "cp_value": -15
+          }
+        ],
+        "requires_custom_description": true
+      },
+      "tags": [
+        "ментальное",
+        "обет",
+        "социальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "127",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Холоднокровие",
+      "name_original": "Cold-Blooded",
+      "entry_type": "disadvantage",
+      "summary": "Температура тела персонажа зависит от температуры окружающей среды; холод может ухудшать его физические возможности.",
+      "description": "Вариант недостатка определяет порог температуры, ниже которого персонаж получает штрафы к Базовой Скорости и Ловкости. Более суровый вариант стоит дороже. Применяются точные пороги и восстановление из описания.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value_options": [
+          -5,
+          -10
+        ],
+        "variants": [
+          {
+            "name": "Мягкий вариант",
+            "cp_value": -5
+          },
+          {
+            "name": "Тяжёлый вариант",
+            "cp_value": -10
+          }
+        ]
+      },
+      "tags": [
+        "физическое",
+        "температура",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "127",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Дальтонизм",
+      "name_original": "Colorblindness",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж не различает цвета, что затрудняет задачи, где важна цветовая информация.",
+      "description": "Полная неспособность различать цвета. Мастер учитывает ограничения при проверках и задачах, где необходимо распознавать цветовые сигналы, предметы или обозначения.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -10
+      },
+      "tags": [
+        "физическое",
+        "чувства",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "127",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ступор в бою",
+      "name_original": "Combat Paralysis",
+      "entry_type": "disadvantage",
+      "summary": "В опасной боевой ситуации персонаж может оцепенеть и временно потерять способность действовать.",
+      "description": "При угрозе повреждений персонаж делает проверку ЗД; провал приводит к ментальному оглушению. Повторные проверки позволяют выйти из ступора. Черта несовместима с Боевыми рефлексами.",
+      "cost_mode": "fixed",
+      "base_cost": -15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -15,
+        "mutually_exclusive": [
+          "Combat Reflexes"
+        ]
+      },
+      "tags": [
+        "ментальное",
+        "бой",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "127",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    }
+  ]
+}

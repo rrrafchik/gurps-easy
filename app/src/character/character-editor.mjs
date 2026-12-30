@@ -1,6 +1,6 @@
 import { emptyCharacterData, normalizeCharacterData, validateCharacterData } from "../character-data.mjs";
 import { areCharacterDataEqual, migrateCharacterData } from "../character/character-migrations.mjs";
-import { calculateAttributePointCost, calculateAttributeIncreaseCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight, calculateSkillLevel, calculateNextSkillPoints } from "../rules/gurps4e-character.mjs";
+import { calculateAttributePointCost, calculateAttributeIncreaseCost, calculateSecondaryCharacteristics, calculateBasicDamage, calculateEncumbrance, summarizeEquipmentWeight, calculateSkillLevel, calculateNextSkillPoints, calculateModifiedTraitLevelCost } from "../rules/gurps4e-character.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "../core/dom.mjs";
 import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "./character-links.mjs";
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
@@ -567,6 +567,42 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           .map(item => [item.id, `${item.name} · ${item.cost_mode === "fixed" ? item.base_cost + " CP" : item.base_cost + " CP/уровень"}`]);
         let catalogSelect = null;
         let catalogAddButton = null;
+        let modifierPicker = null;
+        let selectedModifierInputs = [];
+        const selectedCatalogTrait = () => traitCatalog.find(item => item.id === catalogSelect?.value) || null;
+        const selectedModifierIds = () => selectedModifierInputs.filter(input => input.checked).map(input => input.value);
+        const refreshModifierPicker = () => {
+          if (!modifierPicker) return;
+          modifierPicker.replaceChildren();
+          selectedModifierInputs = [];
+          const selectedTrait = selectedCatalogTrait();
+          const modifiers = section === "advantages" && Array.isArray(selectedTrait?.allowed_modifiers)
+            ? selectedTrait.allowed_modifiers : [];
+          if (!modifiers.length) {
+            modifierPicker.append(el("p", "campaign-status", "Для этой черты модификаторы не заданы."));
+            if (catalogAddButton) catalogAddButton.textContent = section === "advantages" ? "Добавить и оплатить" : "Добавить недостаток";
+            return;
+          }
+          modifierPicker.append(el("strong", "", "Выберите модификаторы"));
+          const updateCostPreview = () => {
+            const net = modifiers.filter(item => selectedModifierInputs.some(input => input.value === item.id && input.checked))
+              .reduce((sum, item) => sum + Number(item.percent || 0), 0);
+            const price = calculateModifiedTraitLevelCost(Number(selectedTrait.base_cost), 0, 1, net);
+            catalogAddButton.textContent = `Добавить · ${price} CP (${net >= 0 ? "+" : ""}${net}%)`;
+          };
+          for (const modifier of modifiers) {
+            const label = el("label", "character-trait-modifier-choice");
+            const input = el("input");
+            input.type = "checkbox";
+            input.value = modifier.id;
+            input.addEventListener("change", updateCostPreview);
+            selectedModifierInputs.push(input);
+            label.append(input, el("span", "", `${modifier.name} · ${modifier.percent > 0 ? "+" : ""}${modifier.percent}%`));
+            if (modifier.source) label.append(el("small", "campaign-status", modifier.source));
+            modifierPicker.append(label);
+          }
+          updateCostPreview();
+        };
         if (section === "advantages" || section === "disadvantages") {
           const catalogBox = el("div", "feature-card character-trait-catalog-picker");
           catalogBox.append(el("strong", "", "Черты из каталога кампании"));
@@ -574,6 +610,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             ["", catalogOptions.length ? "Выберите черту…" : "В каталоге пока нет доступных черт"],
             ...catalogOptions
           ]);
+          modifierPicker = el("div", "character-trait-modifier-picker");
+          catalogSelect.addEventListener("change", refreshModifierPicker);
+          catalogBox.append(modifierPicker);
+          refreshModifierPicker();
           catalogAddButton = button(section === "advantages" ? "Добавить и оплатить" : "Добавить недостаток", "button button-secondary");
           catalogAddButton.type = "button";
           catalogAddButton.disabled = creating || !catalogOptions.length || !characterApi.adjustTrait;
@@ -589,7 +629,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             try {
               const key = globalThis.crypto?.randomUUID?.();
               if (!key) throw new Error("Браузер не поддерживает безопасный ключ операции.");
-              const result = await characterApi.adjustTrait(character.id, catalogSelect.value, 1, key);
+              const result = await characterApi.adjustTrait(character.id, catalogSelect.value, 1, key, selectedModifierIds());
               const refreshed = await characterApi.get(character.id);
               character = refreshed;
               Object.assign(draft, structuredClone(refreshed.data));
@@ -785,9 +825,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 const typeLabel = section === "advantages" ? "Преимущество" : "Недостаток";
                 row.append(el("p", "campaign-status",
                   `${typeLabel} · уровень ${level} · ${pointValue > 0 ? "+" : ""}${pointValue} CP в стоимости персонажа`));
+                if (section === "advantages" && Array.isArray(entry.modifiers) && entry.modifiers.length) {
+                  row.append(el("p", "campaign-status",
+                    `Модификаторы: ${entry.modifiers.map(item => `${item.name} (${item.percent > 0 ? "+" : ""}${item.percent}%)`).join(", ")} · итого ${entry.net_modifier_percent >= 0 ? "+" : ""}${entry.net_modifier_percent || 0}%`));
+                }
                 if (character?.owner_id === user.id && characterApi.adjustTrait) {
                   const controls = el("div", "character-advancement-controls");
-                  const increasingCost = section === "advantages" ? Number(entry.base_cost || 0) : 0;
+                  const increasingCost = section === "advantages"
+                    ? calculateModifiedTraitLevelCost(Number(entry.base_cost || 0), level,
+                      level + 1, Number(entry.net_modifier_percent || 0)) : 0;
                   const decreasingCost = section === "disadvantages" ? Number(entry.base_cost || 0) : 0;
                   const increase = button(
                     section === "advantages" ? `+ уровень · ${increasingCost} CP` : "+ уровень · без начисления CP",
@@ -813,7 +859,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                       operationKey ||= globalThis.crypto?.randomUUID?.();
                       if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции.");
                       try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
-                      const result = await characterApi.adjustTrait(character.id, entry.catalog_id, direction, operationKey);
+                      const result = await characterApi.adjustTrait(character.id, entry.catalog_id, direction, operationKey,
+                        Array.isArray(entry.modifier_ids) ? entry.modifier_ids : []);
                       const refreshed = await characterApi.get(character.id);
                       try { globalThis.localStorage?.removeItem(storageKey); } catch {}
                       character = refreshed;

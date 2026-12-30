@@ -45,7 +45,7 @@ declare
  v_result jsonb;
 begin
  if auth.uid() is null or p_character_id is null or p_library_entry_id is null
-  or p_direction not in (-1,1) or p_idempotency_key is null then
+  or p_direction is null or p_direction not in (-1,1) or p_idempotency_key is null then
   raise exception 'Некорректная операция изменения черты' using errcode='22023';
  end if;
 

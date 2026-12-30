@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createLibraryApi } from "../src/api/library-api.mjs";
+
+function harness(result=[]) {
+ const calls=[];
+ const http={post:async(path,body)=>{calls.push({path,body});return result;}};
+ const session={requestWithAuth:fn=>fn()};
+ return {api:createLibraryApi(http,session),calls};
+}
+
+test("global library listing uses site-wide RPC filters",async()=>{
+ const {api,calls}=harness([{id:"e1"}]);
+ const rows=await api.list({type:"skill",search:"меч"});
+ assert.equal(rows[0].id,"e1");
+ assert.equal(calls[0].path,"/rest/v1/rpc/list_global_library_entries");
+ assert.deepEqual(calls[0].body,{p_entry_type:"skill",p_search:"меч",p_include_archived:false});
+});
+
+test("global Homebrew save validates and serializes typed fields",async()=>{
+ const {api,calls}=harness([{id:"e2"}]);
+ await api.save({name:"Ночное зрение",type:"advantage",costMode:"fixed",baseCost:15,maxLevel:1,tags:"зрение, ночное"});
+ assert.equal(calls[0].path,"/rest/v1/rpc/save_global_library_entry");
+ assert.equal(calls[0].body.p_name,"Ночное зрение");
+ assert.equal(calls[0].body.p_base_cost,15);
+ assert.deepEqual(calls[0].body.p_tags,["зрение","ночное"]);
+ assert.equal(calls[0].body.p_entry_id,null);
+});
+
+test("global library rejects invalid type, cost and oversized data",async()=>{
+ const {api,calls}=harness();
+ await assert.rejects(api.list({type:"campaign"}),TypeError);
+ await assert.rejects(api.save({name:"",type:"other"}),TypeError);
+ await assert.rejects(api.save({name:"x",type:"other",costMode:"fixed",baseCost:-1}),TypeError);
+ await assert.rejects(api.save({name:"x",type:"other",costMode:"fixed",baseCost:1,maxLevel:2}),TypeError);
+ assert.equal(calls.length,0);
+});

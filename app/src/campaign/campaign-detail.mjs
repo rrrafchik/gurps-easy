@@ -253,7 +253,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                       ? `${eventData.skill_name || "Навык"}: ${eventData.previous_level ?? "—"} → ${eventData.new_level ?? "не изучен"} · стоимость уровня ${eventData.new_points} CP${eventData.cost ? ` · −${eventData.cost} CP` : " · без возврата CP"}`
                       : "";
                     const traitDetail = event.event_type === "trait_adjusted"
-                      ? `${eventData.trait_name || "Черта"}: уровень ${eventData.previous_level} → ${eventData.new_level}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.trait_type === "disadvantage" && eventData.direction === 1 ? " · без начисления CP" : " · без возврата CP"}`
+                      ? `${eventData.trait_name || "Черта"}: уровень ${eventData.previous_level} → ${eventData.new_level}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.trait_type === "disadvantage" && eventData.direction === 1 ? " · без начисления CP" : " · без возврата CP"}${eventData.modifiers?.length ? ` · модификаторы: ${eventData.modifiers.map(item => `${item.name} (${item.percent > 0 ? "+" : ""}${item.percent}%)`).join(", ")}` : ""}`
                       : "";
                     const detail = traitDetail || skillDetail || (statLabel && eventData.previous_value !== undefined
                       ? `${statLabel}: ${eventData.previous_value} → ${eventData.new_value}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.direction === -1 || event.event_type === "attribute_decreased" ? " · без возврата CP" : ""}`
@@ -343,9 +343,12 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                   : isTrait && payload.trait_type === "disadvantage" && payload.direction === 1
                     ? "без начисления CP"
                     : "без возврата CP";
+                const modifierDetail = isTrait && Array.isArray(payload.modifiers) && payload.modifiers.length
+                  ? ` · модификаторы: ${payload.modifiers.map(item => `${item.name} (${item.percent > 0 ? "+" : ""}${item.percent}%)`).join(", ")}`
+                  : "";
                 row.append(
                   el("strong", "", `${payload.character_name || "Персонаж"} · ${statLabel}`),
-                  el("span", "campaign-status", `${actionLabel}: ${change} · ${costLabel}`),
+                  el("span", "campaign-status", `${actionLabel}: ${change} · ${costLabel}${modifierDetail}`),
                   el("time", "", notification.created_at ? new Date(notification.created_at).toLocaleString("ru-RU") : "")
                 );
                 if (!notification.read_at) {

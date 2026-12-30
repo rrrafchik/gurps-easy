@@ -63,6 +63,11 @@ select tests.assert((public.get_character_point_account(:'trait_character_id')->
   'disadvantage buy-off spends CP instead of refunding it');
 select tests.assert((public.get_character_point_account(:'trait_character_id')->>'spent')::integer=7,
   'advantage purchase and disadvantage buy-off remain in the immutable ledger');
+select public.adjust_character_trait(:'trait_character_id',:'disadvantage_id',-1,'12121212-1212-4121-8121-121212121212');
+select tests.assert(
+  (public.get_character_sheet(:'trait_character_id')->'data'#>>'{disadvantages,0,level}')::integer=0,
+  'buy-off can remove the final disadvantage level'
+);
 select tests.assert_raises(
   format('select public.adjust_character_trait(%L,%L,-1,%L)',
     :'trait_character_id',:'disadvantage_id','11111111-1111-4111-8111-111111111111'),
@@ -88,11 +93,11 @@ select tests.assert_raises(
   '42501','GM cannot directly patch a catalog-backed trait and bypass CP accounting'
 );
 select tests.assert(
-  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=4,
+  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=5,
   'GM receives notifications for purchases, decreases, additions and buy-offs'
 );
 select tests.assert(
-  jsonb_array_length(public.list_session_events(:'session_id'))=4,
+  jsonb_array_length(public.list_session_events(:'session_id'))=5,
   'trait changes are recorded in the active session journal'
 );
 select public.transition_game_session(:'session_id','end');

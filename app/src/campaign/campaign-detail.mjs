@@ -59,6 +59,45 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         maxLevel.min = "1"; maxLevel.max = "100"; maxLevel.step = "1";
         const source = field(form, "traitSource", "Источник", { value: "campaign custom", maxLength: 300 });
         const description = field(form, "traitDescription", "Описание / заметки", { required: false, maxLength: 2000, rows: 3 });
+        const modifierBuilder = el("section", "campaign-trait-modifier-builder");
+        modifierBuilder.append(el("strong", "", "Допустимые модификаторы преимущества"));
+        modifierBuilder.append(el("p", "campaign-status", "Мастер задаёт проценты один раз. Игрок сможет выбрать только эти варианты; сумма limitations не может быть ниже −80%."));
+        const modifierRows = el("div", "campaign-trait-modifier-rows");
+        const modifierDefinitions = [];
+        const addModifier = button("Добавить модификатор", "button button-secondary");
+        addModifier.type = "button";
+        addModifier.addEventListener("click", () => {
+          const row = el("div", "campaign-trait-modifier-row");
+          const modifierName = field(row, "modifierName", "Название", { maxLength: 100 });
+          const modifierKind = selectField(row, "modifierKind", "Тип", [
+            ["enhancement", "Усиление (+%)"], ["limitation", "Ограничение (−%)"]
+          ]);
+          const modifierPercent = field(row, "modifierPercent", "Процент", { type: "number", value: "10" });
+          modifierPercent.min = "1"; modifierPercent.max = "1000"; modifierPercent.step = "1";
+          const modifierSource = field(row, "modifierSource", "Источник", { required: false, maxLength: 300 });
+          const remove = button("Убрать", "button button-secondary");
+          remove.type = "button";
+          const item = { row, modifierName, modifierKind, modifierPercent, modifierSource };
+          remove.addEventListener("click", () => {
+            const index = modifierDefinitions.indexOf(item);
+            if (index >= 0) modifierDefinitions.splice(index, 1);
+            row.remove();
+          });
+          modifierKind.addEventListener("change", () => {
+            const limitation = modifierKind.value === "limitation";
+            modifierPercent.min = limitation ? "1" : "1";
+            modifierPercent.max = limitation ? "80" : "1000";
+            modifierPercent.value = String(Math.abs(Number(modifierPercent.value) || 10));
+          });
+          row.append(remove);
+          modifierRows.append(row);
+          modifierDefinitions.push(item);
+        });
+        modifierBuilder.append(modifierRows, addModifier);
+        traitType.addEventListener("change", () => {
+          modifierBuilder.hidden = traitType.value !== "advantage";
+        });
+        modifierBuilder.hidden = traitType.value !== "advantage";
         const save = button("Добавить в каталог", "button button-primary");
         save.type = "submit";
         form.append(save);
@@ -128,7 +167,20 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               traitType: traitType.value, name: traitName.value,
               description: description.value, costMode: costMode.value,
               baseCost: price, maxLevel: costMode.value === "fixed" ? 1 : levels,
-              source: source.value
+              source: source.value,
+              allowedModifiers: traitType.value === "advantage" ? modifierDefinitions.map(item => {
+                const percent = Number(item.modifierPercent.value);
+                const kind = item.modifierKind.value;
+                if (!item.modifierName.value.trim() || !Number.isInteger(percent) || percent < 1
+                  || percent > (kind === "limitation" ? 80 : 1000)) {
+                  throw new Error("Заполните название и корректный процент каждого модификатора.");
+                }
+                const id = globalThis.crypto?.randomUUID?.();
+                if (!id) throw new Error("Браузер не поддерживает безопасные идентификаторы модификаторов.");
+                return { id, name: item.modifierName.value.trim(), kind,
+                  percent: kind === "limitation" ? -percent : percent,
+                  source: item.modifierSource.value.trim() };
+              }) : []
             });
             form.reset();
             maxLevel.value = "1";
@@ -142,6 +194,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
             save.disabled = false;
           }
         });
+        form.append(modifierBuilder);
         catalogPanel.append(form, catalogStatus, catalogList);
         panel.append(catalogPanel);
         await refreshCatalog();

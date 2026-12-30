@@ -1044,3 +1044,6 @@ GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migration
 
 
 GE-014 дополнен allowlist для нового RPC `adjust_character_global_trait` и запретом прямого доступа к таблице операций глобальных черт. В migration 0043 EXECUTE явно отозван у PUBLIC/anon/authenticated перед выдачей разрешения authenticated и service_role. Аудит добавлен в набор проверок, но локально ещё не запускался.
+
+
+GE-027.11 — причуды: добавлена отдельная категория `quirk` общей библиотеки (migration 0044), API/UI-фильтр, вкладка «Причуды» в редакторе и picker с добавлением записей по global library ID. Причуды хранятся отдельно от недостатков и не запускают trait CP RPC. Добавлен API regression test; тесты не запускались. Готовые записи не импортировались: для наполнения необходим подтверждённый разрешённый набор переводов/источников.

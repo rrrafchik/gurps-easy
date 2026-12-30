@@ -940,3 +940,18 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - сохраняет всё в уникальную папку backups/, исключённую из Git.
 
 Обновлена GE-026 эксплуатационная документация. Скрипт не копирует внешние Storage files, Docker/Supabase secrets или deployment config. Он не выполняет restore и не является подтверждением полного backup/restore readiness. Выполнение на машине пользователя и restore drill ещё pending. Скрипт добавлен, но не запускался в CI или локальном окружении пользователя.
+
+
+## GE-027.6 — первый срез преимуществ и недостатков (2026-12-30)
+
+В ветке `ge-027-6-traits-design` реализован первый runtime-срез:
+- migration `0037_campaign_trait_advancement.sql`: campaign trait catalog, GM-only catalog RPC, protected character trait adjustment RPC, transaction-scoped write permit и idempotency;
+- campaign overview: GM может добавлять и архивировать catalog entries (fixed/per-level, базовая стоимость, max level, описание, источник);
+- character editor: игрок покупает/снимает преимущества и добавляет/выкупает недостатки; legacy free-text entries сохраняются;
+- GM notifications и session journal отображают изменения traits;
+- SQL regression test 19 проверяет стоимость, no-refund, no-credit за добавленный недостаток, buy-off, idempotency, прямой PATCH и события;
+- GE-008/GE-014 allowlists обновлены.
+
+Пока не поддерживаются variable-cost traits, enhancements/limitations, prerequisites, автоматические эффекты и Disadvantage Limit. Источники GURPS Basic Set pp. 11, 32, 101, 119–121 предварительно сверены по англоязычной копии; пользовательский русский экземпляр требует сверки.
+
+Локальные тесты и GitHub Actions ещё не подтверждены на момент этой записи. Runtime changes находятся в stacked feature branch; `development` не менялась.

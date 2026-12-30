@@ -978,4 +978,4 @@ GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migration
 
 Изменения не затрагивают начисление/списание CP, существующие записи ledger или правила GURPS. CI на полном head ветки и локальная/browser acceptance ещё не подтверждены. `development` не менялась.
 
-- GitHub Actions run 52790927572 на полном head GE-027.7: JavaScript syntax PASS, unit tests 191/191 PASS, миграции PASS, полный SQL regression suite включая test 20 PASS, GE-014 PASS. Это CI на PostgreSQL 17 с Supabase compatibility shim; локальная PostgREST/browser acceptance по-прежнему pending.
+- GitHub Actions run 52791348877 на полном head GE-027.7: JavaScript syntax PASS, unit tests 191/191 PASS, миграции PASS, полный SQL regression suite включая test 20 PASS, GE-014 PASS. Это CI на PostgreSQL 17 с Supabase compatibility shim; локальная PostgREST/browser acceptance по-прежнему pending.

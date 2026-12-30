@@ -995,3 +995,16 @@ GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migration
 - GE-014 и SQL security allowlists расширены.
 
 **Проверки:** по прямой просьбе пользователя общий тестовый цикл отложен. Тесты добавлены, но не запускались; миграция 0039 не применялась к локальной Supabase; браузерная проверка не выполнялась. Не заявлять PASS. Источник GURPS: *Basic Set: Characters*, p. 101 — предварительная сверка по англоязычной копии, русский экземпляр страницы ещё требует сверки. `development` не менялась.
+
+
+## GE-027.9 — постоянная история черт (2026-12-30)
+
+Создан stacked branch `ge-027-9-trait-history` поверх GE-027.8:
+- migration 0040 добавляет append-only `character_trait_history` с FK на character/campaign/catalog/operation;
+- trigger пишет ровно одну историю при первом завершении idempotent operation, включая операции без списания CP;
+- snapshot содержит trait name/type, levels, base/final cost, net modifier, selected modifiers, CP cost and timestamp;
+- read-only RPC `list_character_trait_history` ограничена 1–100 записями, доступна владельцу и GM/Owner с `character.manage`, не раскрывает actor_id/idempotency key;
+- character sheet показывает историю в разделах преимуществ/недостатков и обновляет её после self-service изменений;
+- добавлен API test, SQL regression checks в test 21 и GE-014/GE-008 allowlists.
+
+**Проверки:** по просьбе пользователя тесты не запускались. Migration 0040 не применялась к локальной Supabase; browser acceptance не выполнялась. `development` не менялась.

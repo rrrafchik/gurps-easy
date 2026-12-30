@@ -28,7 +28,10 @@ declare
     'public.character_secondary_write_permits',
     'public.character_secondary_adjustment_operations',
     'public.character_skill_write_permits',
-    'public.character_skill_adjustment_operations'
+    'public.character_skill_adjustment_operations',
+    'public.campaign_trait_catalog',
+    'public.character_trait_write_permits',
+    'public.character_trait_adjustment_operations'
   ];
   v_expected_public_rpc text[] := array[
     'create_campaign',
@@ -68,6 +71,10 @@ declare
     'adjust_character_attribute',
     'adjust_secondary_characteristic',
     'adjust_character_skill',
+    'list_campaign_trait_catalog',
+    'save_campaign_trait_catalog_entry',
+    'archive_campaign_trait_catalog_entry',
+    'adjust_character_trait',
     'list_campaign_notifications',
     'mark_campaign_notification_read'
   ];

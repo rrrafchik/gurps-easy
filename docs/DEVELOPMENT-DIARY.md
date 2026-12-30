@@ -1008,3 +1008,5 @@ GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migration
 - добавлен API test, SQL regression checks в test 21 и GE-014/GE-008 allowlists.
 
 **Проверки:** по просьбе пользователя тесты не запускались. Migration 0040 не применялась к локальной Supabase; browser acceptance не выполнялась. `development` не менялась.
+
+- Migration 0040 также выполняет backfill уже завершённых операций GE-027.6 из immutable operation results, поэтому история не начинается с пустого листа после обновления.

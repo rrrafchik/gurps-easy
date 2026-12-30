@@ -102,3 +102,27 @@ test("rejects invalid material types, unknown fields, oversized content and inva
  await assert.rejects(api.saveMaterial("c1",{type:"note",title:"X",payload:{body:"x".repeat(40000)}}),TypeError);
  await assert.rejects(api.setMaterialVisibility("c1","m1","yes",[]),TypeError);
 });
+
+
+test("manages a trusted campaign trait catalog through dedicated RPCs", async () => {
+  const { api, calls } = harness();
+  await api.listTraitCatalog("c1");
+  assert.equal(calls[0][1], "/rest/v1/rpc/list_campaign_trait_catalog");
+  await api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "Ночное зрение", costMode: "fixed", baseCost: 5, maxLevel: 1
+  });
+  assert.equal(calls[1][1], "/rest/v1/rpc/save_campaign_trait_catalog_entry");
+  assert.deepEqual(calls[1][2], {
+    p_campaign_id: "c1", p_trait_id: null, p_trait_type: "advantage",
+    p_name: "Ночное зрение", p_description: "", p_cost_mode: "fixed",
+    p_base_cost: 5, p_max_level: 1, p_source: "campaign custom"
+  });
+  await api.archiveTraitCatalogEntry("c1", "trait-1");
+  assert.equal(calls[2][1], "/rest/v1/rpc/archive_campaign_trait_catalog_entry");
+  await assert.rejects(api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 2
+  }), TypeError);
+  await assert.rejects(api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "x", costMode: "fixed", baseCost: 0, maxLevel: 1
+  }), TypeError);
+});

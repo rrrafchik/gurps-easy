@@ -27,6 +27,7 @@ function harness() {
       };
       if (path.includes("adjust_secondary_characteristic")) return { key: "hp", previous_value: 10, new_value: 11, cost: 2, refunded: 0, available: 8, notification_count: 1 };
       if (path.includes("adjust_character_skill")) return { skill_id: body.p_skill_id, previous_points: 0, new_points: 1, cost: 1, refunded: 0, previous_level: null, new_level: 9, available: 7, notification_count: 1 };
+      if (path.includes("adjust_character_trait")) return { trait_id: body.p_catalog_trait_id, previous_level: 0, new_level: 1, cost: 5, refunded: 0, available: 3, notification_count: 1 };
       if (path.includes("list_campaign_notifications")) return [{ id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }];
       if (path.includes("mark_campaign_notification_read")) return true;
       return [{ id: "ch1", campaign_id: body.campaign_id, owner_id: body.owner_id, version: 1 }];
@@ -219,4 +220,21 @@ test("adjusts skill points through the protected CP RPC and validates inputs", a
   await assert.rejects(api.adjustSkill("ch1", "skill-1", 1, "easy", "foo", key), TypeError);
   await api.adjustSkill("ch1", "skill-1", 1, "average", "per", "12121212-1212-4121-8121-121212121212");
   await assert.rejects(api.adjustSkill("ch1", "skill-1", 0, "easy", "dx", key), TypeError);
+});
+
+
+test("adjusts catalog-backed advantages and disadvantages through the protected CP RPC", async () => {
+  const { api, calls } = harness();
+  const key = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const result = await api.adjustTrait("ch1", "trait-1", 1, key);
+  assert.equal(result.cost, 5);
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/adjust_character_trait");
+  assert.deepEqual(call[2], {
+    p_character_id: "ch1", p_catalog_trait_id: "trait-1",
+    p_direction: 1, p_idempotency_key: key
+  });
+  await assert.rejects(api.adjustTrait("", "trait-1", 1, key), TypeError);
+  await assert.rejects(api.adjustTrait("ch1", "", 1, key), TypeError);
+  await assert.rejects(api.adjustTrait("ch1", "trait-1", 0, key), TypeError);
+  await assert.rejects(api.adjustTrait("ch1", "trait-1", -1, ""), TypeError);
 });

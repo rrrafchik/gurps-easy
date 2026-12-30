@@ -76,6 +76,44 @@ export function createCampaignApi(http, session) {
       return rpc("archive_campaign", { p_campaign_id: requireId(campaignId, "идентификатор кампании").replaceAll("%2F", "/") });
     },
 
+    async listTraitCatalog(campaignId) {
+      if (!campaignId) throw new TypeError("Не указана кампания.");
+      const result = await rpc("list_campaign_trait_catalog", { p_campaign_id: campaignId });
+      return Array.isArray(result) ? result : [];
+    },
+
+    async saveTraitCatalogEntry(campaignId, {
+      id = null, traitType, name, description = "", costMode = "fixed",
+      baseCost, maxLevel = 1, source = "campaign custom"
+    } = {}) {
+      if (!campaignId || !["advantage", "disadvantage"].includes(traitType)
+        || !["fixed", "per_level"].includes(costMode)
+        || !Number.isInteger(baseCost) || baseCost < 1 || baseCost > 1000
+        || !Number.isInteger(maxLevel) || maxLevel < 1 || maxLevel > 100
+        || (costMode === "fixed" && maxLevel !== 1)) {
+        throw new TypeError("Некорректная стоимость или тип черты.");
+      }
+      const cleanName = String(name ?? "").trim();
+      if (!cleanName || cleanName.length > 120) throw new TypeError("Название черты: от 1 до 120 символов.");
+      const cleanDescription = String(description ?? "");
+      const cleanSource = String(source ?? "").trim();
+      if (cleanDescription.length > 2000 || cleanSource.length > 300 || !cleanSource) {
+        throw new TypeError("Описание или источник черты слишком длинный либо пустой.");
+      }
+      return rpc("save_campaign_trait_catalog_entry", {
+        p_campaign_id: campaignId, p_trait_id: id, p_trait_type: traitType,
+        p_name: cleanName, p_description: cleanDescription, p_cost_mode: costMode,
+        p_base_cost: baseCost, p_max_level: maxLevel, p_source: cleanSource
+      });
+    },
+
+    async archiveTraitCatalogEntry(campaignId, traitId) {
+      if (!campaignId || !traitId) throw new TypeError("Не указана черта каталога.");
+      return rpc("archive_campaign_trait_catalog_entry", {
+        p_campaign_id: campaignId, p_trait_id: traitId
+      });
+    },
+
     async listMaterials(campaignId) {
       const id = requireId(campaignId, "идентификатор кампании");
       const rows = await rpc("list_campaign_materials", { p_campaign_id: decodeURIComponent(id) });

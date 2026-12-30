@@ -910,3 +910,56 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - JavaScript syntax/unit tests: PASS в GitHub Actions run `52597344265` (head до последующего уточнения SQL RPC direction type).
 - Migration 0035 и SQL regression для актуального head проходят отдельный run; результат будет зафиксирован после завершения.
 - Локальная Supabase/PostgREST и browser acceptance Owner/GM/Player ещё не выполнены. Не выполнять `db reset`.
+
+
+## GE-027.6 — проектирование преимуществ и недостатков (2026-12-30)
+
+Создана отдельная рабочая ветка `ge-027-6-traits-design` поверх GE-027.5. Добавлен документ `docs/architecture/GE-027.6-traits-design.md`.
+
+Зафиксировано предварительное проектирование:
+- преимущества покупаются за CP, стоимость должна вычисляться сервером;
+- недостатки, добавленные во время кампании, не дают CP-кредит;
+- снятие недостатка предлагается проводить как buy-off со списанием CP;
+- мастер получает уведомления, approval workflow не вводится;
+- рассмотрены варианты доверенного источника цены: campaign catalog (предпочтительно), встроенный каталог или небезопасная ручная цена от клиента;
+- отмечено, что автоматические эффекты преимуществ/недостатков и полная проверка prerequisites — отдельный объём.
+
+Источники предварительно изучены по Basic Set: Characters, Fourth Edition, pp. 11, 32, 101, 119–121. Англоязычные доступные страницы подтверждают типы стоимости преимуществ, процентные modifiers и округление вверх, ограничение limitations −80%, а также правило, что недостатки, приобретённые во время игры, не дают дополнительных CP. Русскоязычный экземпляр пользователя для этих страниц ещё не сверялся.
+
+**Runtime-код и SQL не менялись.** Это проектный документ, не утверждение окончательной модели. Открытые решения перечислены в разделе 10 спецификации; до их согласования GE-027.6 runtime implementation не начинать. Локальная приёмка GE-027.4–027.5 остаётся отдельной задачей.
+
+
+## GE-026 — локальный PostgreSQL backup helper (2026-12-30)
+
+В ветке `ge-027-6-traits-design` добавлены `scripts/backup-local-supabase.ps1` и `scripts/verify-local-supabase-backup.ps1`:
+- проверяет Docker и локальный PostgreSQL container;
+- создаёт custom-format pg_dump базы postgres (включая Supabase Auth DB records);
+- отдельно сохраняет global role definitions без password hashes;
+- валидирует archive через pg_restore --list;
+- пишет manifest с commit SHA, размерами и SHA-256;
+- verifier проверяет manifest, размеры, SHA-256 и читаемость архива через pg_restore --list;
+- сохраняет всё в уникальную папку backups/, исключённую из Git.
+
+Обновлена GE-026 эксплуатационная документация. Скрипт не копирует внешние Storage files, Docker/Supabase secrets или deployment config. Он не выполняет restore и не является подтверждением полного backup/restore readiness. Выполнение на машине пользователя и restore drill ещё pending. Скрипт добавлен, но не запускался в CI или локальном окружении пользователя.
+
+
+## GE-027.6 — первый срез преимуществ и недостатков (2026-12-30)
+
+В ветке `ge-027-6-traits-design` реализован первый runtime-срез:
+- migration `0037_campaign_trait_advancement.sql`: campaign trait catalog, GM-only catalog RPC, protected character trait adjustment RPC, transaction-scoped write permit и idempotency;
+- campaign overview: GM может добавлять и архивировать catalog entries (fixed/per-level, базовая стоимость, max level, описание, источник);
+- character editor: игрок покупает/снимает преимущества и добавляет/выкупает недостатки; legacy free-text entries сохраняются;
+- GM notifications и session journal отображают изменения traits;
+- SQL regression test 19 проверяет стоимость, no-refund, no-credit за добавленный недостаток, buy-off, idempotency, прямой PATCH и события;
+- GE-008/GE-014 allowlists обновлены.
+
+Пока не поддерживаются variable-cost traits, enhancements/limitations, prerequisites, автоматические эффекты и Disadvantage Limit. Источники GURPS Basic Set pp. 11, 32, 101, 119–121 предварительно сверены по англоязычной копии; пользовательский русский экземпляр требует сверки.
+
+GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migrations, full SQL regression suite including test 19, and GE-014. Локальная Supabase/PostgREST и браузерная Owner/GM/Player приёмка pending. Runtime changes находятся в stacked feature branch; `development` не менялась.
+
+
+### Дополнительный аудит GE-027.5/GE-027.6 — исправление отображения навыков (2026-12-30)
+
+При повторном просмотре UI обнаружено расхождение: форма настройки навыка разрешала controlling attributes Will и Per, а SQL RPC и rules engine также поддерживали их, но условие отображения карточки/кнопок развития в character editor пропускало только ST/DX/IQ/HT. Из-за этого корректно настроенные навыки на Will или Per выглядели как ненастроенные и не показывали уровень/кнопки CP-развития.
+
+Исправлено условие отображения в `app/src/character/character-editor.mjs`: теперь поддерживаются все шесть вариантов ST/DX/IQ/HT/Will/Per. Существующие unit tests rules engine уже содержат проверки Will и Per; отдельная браузерная проверка остаётся pending. Изменение находится в feature branch, не в development.

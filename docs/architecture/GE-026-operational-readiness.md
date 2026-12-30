@@ -93,6 +93,39 @@
 
 Нельзя считать обычный pg_dump полной резервной копией self-hosted Supabase: он не копирует внешние файлы Storage и сам по себе не описывает секреты/конфигурацию deployment. Не выполнять restore поверх действующей базы без отдельного подтверждённого плана.
 
+## 7.1 Локальный backup PostgreSQL
+
+Добавлен вспомогательный скрипт `scripts/backup-local-supabase.ps1`. Он предназначен для локального Supabase CLI stack на Windows/PowerShell и не требует остановки приложения:
+
+```powershell
+.\scripts\backup-local-supabase.ps1
+```
+
+По умолчанию скрипт ожидает контейнер `supabase_db_gurps-easy`. Если имя контейнера отличается:
+
+```powershell
+.\scripts\backup-local-supabase.ps1 -ContainerName "ИМЯ_POSTGRES_CONTAINER"
+```
+
+Скрипт:
+- проверяет доступность Docker и состояние PostgreSQL container;
+- создаёт custom-format `pg_dump` базы `postgres` (включая таблицы Supabase Auth);
+- отдельно сохраняет определения глобальных ролей без password hashes;
+- проверяет архив через `pg_restore --list`;
+- записывает `manifest.json` с commit SHA, размерами и SHA-256 файлов;
+- кладёт результат в уникальную папку `backups/gurps-easy-<UTC timestamp>`;
+- удаляет временные файлы внутри контейнера.
+
+Проверка уже созданного архива:
+```powershell
+.\scripts\verify-local-supabase-backup.ps1 -BackupDirectory ".\backups\gurps-easy-YYYYMMDD-HHMMSS-XXXXXXXX"
+```
+Verifier проверяет manifest, размеры, SHA-256 и читаемость custom archive через `pg_restore --list`. Он не выполняет restore и не подтверждает, что полный restore пройдёт успешно.
+
+Папка `backups/` исключена из Git. Backup содержит персональные данные учётных записей и кампаний: хранить его приватно, желательно дополнительно шифровать и копировать на отдельный носитель/сервер. Скрипт не копирует deployment secrets, конфигурацию Docker/Supabase и внешние Storage files. Storage в текущем локальном config выключен; при его включении потребуется отдельное резервирование файлов.
+
+**Ограничение:** это создание и проверка архива, а не проверенная процедура восстановления. Не запускать restore поверх рабочей БД. Restore drill должен выполняться отдельно в чистом совместимом окружении по отдельному сценарию.
+
 ## 8. Сценарии проверки GE-026
 
 ### A. Локальный preflight
@@ -112,7 +145,8 @@
 - [ ] Проверить HTTPS, reverse proxy, restart after reboot и логи.
 
 ### C. Backup/restore drill (пока не выполнен)
-- [ ] Создать backup на тестовом окружении.
+- [x] Добавлен скрипт локального PostgreSQL backup с manifest и SHA-256; выполнение скрипта в окружении пользователя ещё не подтверждено.
+- [ ] Создать backup на отдельном тестовом окружении и проверить restore.
 - [ ] Проверить checksum/размер/успешное завершение.
 - [ ] Восстановить в отдельное чистое окружение, не поверх источника.
 - [ ] Сверить Auth users, кампании, участников, персонажей, состояния, сессии, броски, материалы, инвентарь и ACL.

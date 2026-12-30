@@ -109,6 +109,16 @@ export function createCharacterApi(http, session) {
       }));
     },
 
+    async adjustTrait(characterId, catalogTraitId, direction, idempotencyKey) {
+      if (!characterId || !catalogTraitId || ![-1, 1].includes(direction) || !idempotencyKey) {
+        throw new TypeError("Некорректная операция изменения преимущества или недостатка.");
+      }
+      return run(() => http.post("/rest/v1/rpc/adjust_character_trait", {
+        p_character_id: characterId, p_catalog_trait_id: catalogTraitId,
+        p_direction: direction, p_idempotency_key: idempotencyKey
+      }));
+    },
+
     async listCampaignNotifications(campaignId) {
       if (!campaignId) throw new TypeError("Не указана кампания.");
       const result = await run(() => http.post("/rest/v1/rpc/list_campaign_notifications", {

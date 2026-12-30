@@ -27,6 +27,14 @@ set local role authenticated;
 select public.award_character_points(:'ledger_character_id',5,'Бонус мастера');
 reset role;
 
+-- Give the test rows distinct timestamps because now() is transaction-stable.
+update public.character_point_ledger set created_at='2026-12-30 10:00:00+00'
+where character_id=:'ledger_character_id' and description='Награда за сессию';
+update public.character_point_ledger set created_at='2026-12-30 11:00:00+00'
+where character_id=:'ledger_character_id' and category='attributes';
+update public.character_point_ledger set created_at='2026-12-30 12:00:00+00'
+where character_id=:'ledger_character_id' and description='Бонус мастера';
+
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', true);
 set local role authenticated;
 select tests.assert(

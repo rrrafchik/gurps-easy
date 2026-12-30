@@ -627,7 +627,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               return;
             }
             catalogAddButton.disabled = true;
-            const storageKey = `gurps-easy:trait-adjustment:${character.id}:${catalogSelect.value}:1`;
+            const storageKey = `gurps-easy:trait-adjustment:${character.id}:${catalogSelect.value}:initial`;
             try {
               const modifierIds = selectedModifierIds().sort();
               let key = null;

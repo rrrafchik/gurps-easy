@@ -249,10 +249,49 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       accountCard.append(el("h2", "", "Очки развития персонажа"));
       const accountStatus = el("p", "campaign-status", "Загружаем баланс CP…");
       accountCard.append(accountStatus);
+      const ledgerSection = el("section", "character-point-ledger");
+      ledgerSection.append(el("h3", "", "История операций"));
+      const ledgerStatus = el("p", "campaign-status", "Загружаем историю CP…");
+      const ledgerList = el("div", "character-point-ledger-list");
+      ledgerSection.append(ledgerStatus, ledgerList);
+      const ledgerCategoryLabels = {
+        session: "Награда за сессию",
+        attributes: "Базовые характеристики",
+        secondary: "Вторичные характеристики",
+        skills: "Навыки",
+        advantages: "Преимущества",
+        disadvantages: "Недостатки",
+        abilities: "Способности",
+        correction: "Корректировка"
+      };
       refreshAccount = async (message = "") => {
         const account = await characterApi.getPointAccount(character.id);
         accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP${message ? " · " + message : ""}`;
         if (typeof compactCpValue !== "undefined" && compactCpValue) compactCpValue.textContent = `CP · ${account.available}`;
+        try {
+          const entries = await characterApi.listPointLedger(character.id, 50);
+          ledgerList.replaceChildren();
+          ledgerStatus.textContent = entries.length ? `Последние ${entries.length} операций` : "Операций пока нет.";
+          for (const entry of entries) {
+            const row = el("article", "character-point-ledger-row");
+            const heading = el("div", "character-point-ledger-heading");
+            heading.append(
+              el("strong", "", ledgerCategoryLabels[entry.category] || "Операция с CP"),
+              el("span", Number(entry.delta) > 0 ? "character-point-ledger-credit" : "character-point-ledger-debit",
+                `${Number(entry.delta) > 0 ? "+" : "−"}${Math.abs(Number(entry.delta))} CP`)
+            );
+            row.append(heading);
+            if (entry.description) row.append(el("p", "", entry.description));
+            if (entry.created_at) {
+              const createdAt = new Date(entry.created_at);
+              row.append(el("time", "", Number.isNaN(createdAt.getTime()) ? "" : createdAt.toLocaleString("ru-RU")));
+            }
+            ledgerList.append(row);
+          }
+        } catch (error) {
+          ledgerList.replaceChildren();
+          ledgerStatus.textContent = `История CP временно недоступна: ${errorText(error)}`;
+        }
         return account;
       };
       if (canManage) {
@@ -276,13 +315,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         accountCard.append(awardButton);
       }
       accountCard.append(el("p", "lead", "Игрок самостоятельно меняет характеристики за доступные CP. Повышение списывает очки сразу; понижение не возвращает потраченные очки. Мастер может отдельно начислить CP, если считает это необходимым."));
-      characterApi.getPointAccount(character.id).then(account => {
-        accountStatus.textContent = `Получено: ${account.earned} CP · Потрачено: ${account.spent} CP · Доступно: ${account.available} CP`;
-        if (compactCpValue) compactCpValue.textContent = `CP · ${account.available}`;
-      }).catch(error => {
+      refreshAccount().catch(error => {
         accountStatus.textContent = errorText(error);
         if (compactCpValue) compactCpValue.textContent = "CP · ошибка";
       });
+      accountCard.append(ledgerSection);
       accountDetails = el("details", "character-point-details");
       const summary = el("summary", "", "Баланс CP");
       accountDetails.append(summary, accountCard);

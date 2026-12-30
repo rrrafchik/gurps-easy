@@ -101,6 +101,62 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           modifierBuilder.hidden = traitType.value !== "advantage";
         });
         modifierBuilder.hidden = traitType.value !== "advantage";
+
+        const restrictionBuilder = el("section", "campaign-trait-restriction-builder");
+        restrictionBuilder.append(
+          el("strong", "", "Требования и несовместимости"),
+          el("p", "campaign-status", "Это ограничения кампании, заданные мастером. Они не считаются универсальными правилами GURPS.")
+        );
+        const prerequisiteRows = [];
+        const incompatibleRows = [];
+        const renderTraitRestrictions = (initial = {}) => {
+          restrictionBuilder.replaceChildren(
+            el("strong", "", "Требования и несовместимости"),
+            el("p", "campaign-status", "Это ограничения кампании, заданные мастером. Они не считаются универсальными правилами GURPS.")
+          );
+          prerequisiteRows.splice(0);
+          incompatibleRows.splice(0);
+          const initialPrerequisites = new Map((initial.prerequisites || []).map(item => [item.trait_id, item.min_level]));
+          const initialIncompatible = new Set(initial.incompatible_trait_ids || []);
+          const available = traitCatalog.filter(item => item.id !== editingTraitId);
+          const prerequisiteGroup = el("div", "campaign-trait-restriction-group");
+          prerequisiteGroup.append(el("strong", "", "Требуемые черты"));
+          if (!available.length) prerequisiteGroup.append(el("p", "campaign-status", "Добавьте другие черты в каталог, чтобы задавать требования."));
+          for (const entry of available) {
+            const row = el("div", "campaign-trait-restriction-row");
+            const label = el("label", "campaign-trait-restriction-choice");
+            const checkbox = el("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = initialPrerequisites.has(entry.id);
+            const name = el("span", "", entry.name);
+            if (entry.archived_at) name.append(el("small", "campaign-status", " · архивирована"));
+            label.append(checkbox, name);
+            const minLevel = field(row, "requiredTraitLevel", "Минимальный уровень", {
+              type: "number", value: String(initialPrerequisites.get(entry.id) || 1)
+            });
+            minLevel.min = "1"; minLevel.max = "100"; minLevel.step = "1";
+            minLevel.disabled = !checkbox.checked;
+            checkbox.addEventListener("change", () => { minLevel.disabled = !checkbox.checked; });
+            row.prepend(label);
+            prerequisiteGroup.append(row);
+            prerequisiteRows.push({ id: entry.id, checkbox, minLevel });
+          }
+          const incompatibleGroup = el("div", "campaign-trait-restriction-group");
+          incompatibleGroup.append(el("strong", "", "Несовместимые черты"));
+          for (const entry of available) {
+            const label = el("label", "campaign-trait-restriction-choice");
+            const checkbox = el("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = initialIncompatible.has(entry.id);
+            const name = el("span", "", entry.name);
+            if (entry.archived_at) name.append(el("small", "campaign-status", " · архивирована"));
+            label.append(checkbox, name);
+            incompatibleGroup.append(label);
+            incompatibleRows.push({ id: entry.id, checkbox });
+          }
+          restrictionBuilder.append(prerequisiteGroup, incompatibleGroup);
+        };
+        renderTraitRestrictions();
         const save = button("Добавить в каталог", "button button-primary");
         save.type = "submit";
         const refreshCatalog = async () => {
@@ -143,6 +199,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                   modifierRows.replaceChildren();
                   for (const modifier of (entry.allowed_modifiers || [])) addModifierRow(modifier);
                   modifierBuilder.hidden = entry.trait_type !== "advantage";
+                  renderTraitRestrictions(entry);
                   save.textContent = "Сохранить изменения";
                   form.scrollIntoView?.({ behavior: "smooth", block: "start" });
                 });
@@ -208,7 +265,11 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                 return { id: modifierId, name: item.modifierName.value.trim(), kind,
                   percent: kind === "limitation" ? -percent : percent,
                   source: item.modifierSource.value.trim() };
-              }) : []
+              }) : [],
+              prerequisites: prerequisiteRows.filter(item => item.checkbox.checked).map(item => ({
+                traitId: item.id, minLevel: Number(item.minLevel.value)
+              })),
+              incompatibleTraitIds: incompatibleRows.filter(item => item.checkbox.checked).map(item => item.id)
             });
             form.reset();
             editingTraitId = null;
@@ -216,6 +277,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
             modifierDefinitions.splice(0);
             modifierRows.replaceChildren();
             modifierBuilder.hidden = traitType.value !== "advantage";
+            renderTraitRestrictions();
             maxLevel.value = "1";
             baseCost.value = "1";
             source.value = "campaign custom";
@@ -227,7 +289,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
             save.disabled = false;
           }
         });
-        form.append(modifierBuilder, save);
+        form.append(modifierBuilder, restrictionBuilder, save);
         catalogPanel.append(form, catalogStatus, catalogList);
         panel.append(catalogPanel);
         await refreshCatalog();

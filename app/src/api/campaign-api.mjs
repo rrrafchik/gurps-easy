@@ -99,6 +99,7 @@ export function createCampaignApi(http, session) {
       }
       const modifierIds = new Set();
       let limitationTotal = 0;
+      let enhancementTotal = 0;
       const cleanModifiers = allowedModifiers.map(item => {
         if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError("Некорректный модификатор.");
         const modifierId = String(item.id ?? "");
@@ -116,9 +117,11 @@ export function createCampaignApi(http, session) {
         }
         modifierIds.add(modifierId);
         if (kind === "limitation") limitationTotal += percent;
+        else enhancementTotal += percent;
         return { id: modifierId, name: modifierName, kind, percent, source: modifierSource };
       });
       if (limitationTotal < -80) throw new TypeError("Сумма limitations не может быть ниже −80%.");
+      if (enhancementTotal > 1000) throw new TypeError("Сумма enhancements не может превышать +1000%.");
       const cleanName = String(name ?? "").trim();
       if (!cleanName || cleanName.length > 120) throw new TypeError("Название черты: от 1 до 120 символов.");
       const cleanDescription = String(description ?? "");

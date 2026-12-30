@@ -334,8 +334,20 @@ begin
 end
 $adjust$;
 
+create or replace function public.adjust_character_trait(
+  p_character_id uuid,p_catalog_trait_id uuid,p_direction integer,p_idempotency_key uuid
+) returns jsonb language plpgsql security definer set search_path = ''
+as $compat$
+begin
+  -- Legacy callers mean "no modifiers". The v2 function rejects this for a
+  -- trait whose modifier selection was already fixed on an earlier purchase.
+  return public.adjust_character_trait_v2(
+    p_character_id,p_catalog_trait_id,p_direction,'{}'::uuid[],p_idempotency_key
+  );
+end
+$compat$;
 revoke all on function public.adjust_character_trait(uuid,uuid,integer,uuid) from public,anon,authenticated;
-grant execute on function public.adjust_character_trait(uuid,uuid,integer,uuid) to service_role;
+grant execute on function public.adjust_character_trait(uuid,uuid,integer,uuid) to authenticated,service_role;
 revoke all on function public.adjust_character_trait_v2(uuid,uuid,integer,uuid[],uuid) from public,anon,authenticated;
 grant execute on function public.adjust_character_trait_v2(uuid,uuid,integer,uuid[],uuid) to authenticated,service_role;
 revoke all on function public.save_campaign_trait_catalog_entry_v2(uuid,uuid,text,text,text,text,integer,integer,text,jsonb) from public,anon,authenticated;

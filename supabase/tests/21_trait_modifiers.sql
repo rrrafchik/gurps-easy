@@ -98,6 +98,10 @@ select public.adjust_character_trait_v2(
 );
 select tests.assert((public.get_character_point_account(:'modifier_character_id')->>'available')::integer=17,
   'decreasing a modified advantage level does not refund CP');
+select tests.assert(
+  jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=3,
+  'persistent history records purchase, level increase and no-refund decrease exactly once'
+);
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
@@ -109,6 +113,18 @@ select tests.assert_raises(
 );
 select tests.assert(has_function_privilege('authenticated','public.adjust_character_trait(uuid,uuid,integer,uuid)','EXECUTE'),
   'legacy no-modifier RPC remains available through safe compatibility wrapper');
+select tests.assert(
+  jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=3,
+  'GM can read the same persistent character trait history'
+);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333"}', true);
+set local role authenticated;
+select tests.assert(
+  public.list_character_trait_history(:'modifier_character_id',100) is null,
+  'non-member cannot read character trait history'
+);
 reset role;
 
 rollback;

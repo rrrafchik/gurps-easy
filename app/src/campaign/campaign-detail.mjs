@@ -193,7 +193,10 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                     const skillDetail = event.event_type === "skill_adjusted"
                       ? `${eventData.skill_name || "Навык"}: ${eventData.previous_level ?? "—"} → ${eventData.new_level ?? "не изучен"} · стоимость уровня ${eventData.new_points} CP${eventData.cost ? ` · −${eventData.cost} CP` : " · без возврата CP"}`
                       : "";
-                    const detail = skillDetail || (statLabel && eventData.previous_value !== undefined
+                    const traitDetail = event.event_type === "trait_adjusted"
+                      ? `${eventData.trait_name || "Черта"}: уровень ${eventData.previous_level} → ${eventData.new_level}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.trait_type === "disadvantage" && eventData.direction === 1 ? " · без начисления CP" : " · без возврата CP"}`
+                      : "";
+                    const detail = traitDetail || skillDetail || (statLabel && eventData.previous_value !== undefined
                       ? `${statLabel}: ${eventData.previous_value} → ${eventData.new_value}${eventData.cost ? ` · −${eventData.cost} CP` : eventData.direction === -1 || event.event_type === "attribute_decreased" ? " · без возврата CP" : ""}`
                       : "");
                     entry.append(el("strong", "", eventLabels[event.event_type] || event.event_type), el("time", "", date));
@@ -259,20 +262,21 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               for (const notification of notifications) {
                 const payload = notification.payload || {};
                 const isSkill = payload.kind === "skill";
-                const statLabel = isSkill ? payload.skill_name || "Навык" : ({
+                const isTrait = payload.kind === "trait";
+                const statLabel = isTrait ? payload.trait_name || "Черта" : isSkill ? payload.skill_name || "Навык" : ({
                   st: "СИЛ (ST)", dx: "ЛОВ (DX)", iq: "ИНТ (IQ)", ht: "ЗДР (HT)",
                   hp: "HP", fp: "FP", will: "Воля", per: "Восприятие",
                   basicSpeed: "Базовая скорость", basicMove: "Перемещение"
                 })[payload.attribute || payload.key] || payload.attribute || payload.key || "Характеристика";
                 const isDecrease = payload.direction === -1 || notification.type === "character_progression_changed" && payload.cost === 0;
-                const change = isSkill
+                const change = isSkill || isTrait
                   ? `${payload.previous_level ?? "—"} → ${payload.new_level ?? "не изучен"}`
                   : `${payload.previous_value ?? "?"} → ${payload.new_value ?? "?"}`;
                 const cost = Number(payload.cost || 0);
                 const row = el("article", "campaign-notification-row");
                 row.append(
                   el("strong", "", `${payload.character_name || "Персонаж"} · ${statLabel}`),
-                  el("span", "campaign-status", `${isDecrease ? "Понижение" : "Повышение"}: ${change} · ${cost ? `списано ${cost} CP` : "CP не возвращаются"}`),
+                  el("span", "campaign-status", `${isDecrease ? "Понижение / снятие" : "Повышение / добавление"}: ${change} · ${cost ? `списано ${cost} CP` : isTrait && payload.trait_type === "disadvantage" && payload.direction === 1 ? "без начисления CP" : "CP не возвращаются"}`),
                   el("time", "", notification.created_at ? new Date(notification.created_at).toLocaleString("ru-RU") : "")
                 );
                 if (!notification.read_at) {

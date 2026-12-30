@@ -188,6 +188,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
             form.reset();
             modifierDefinitions.splice(0);
             modifierRows.replaceChildren();
+            modifierBuilder.hidden = traitType.value !== "advantage";
             maxLevel.value = "1";
             baseCost.value = "1";
             source.value = "campaign custom";

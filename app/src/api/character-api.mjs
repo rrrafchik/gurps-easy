@@ -129,6 +129,16 @@ export function createCharacterApi(http, session) {
       }));
     },
 
+    async adjustGlobalTrait(characterId, libraryEntryId, direction, idempotencyKey) {
+      if (!characterId || !libraryEntryId || ![-1, 1].includes(direction) || !idempotencyKey) {
+        throw new TypeError("Некорректная операция изменения черты из общей библиотеки.");
+      }
+      return run(() => http.post("/rest/v1/rpc/adjust_character_global_trait", {
+        p_character_id: characterId, p_library_entry_id: libraryEntryId,
+        p_direction: direction, p_idempotency_key: idempotencyKey
+      }));
+    },
+
     async adjustTrait(characterId, catalogTraitId, direction, idempotencyKey, modifierIds = []) {
       if (!characterId || !catalogTraitId || ![-1, 1].includes(direction) || !idempotencyKey
         || !Array.isArray(modifierIds) || modifierIds.length > 30

@@ -166,6 +166,6 @@ begin
  return v_result;
 end $$;
 
-revoke all on function public.adjust_character_global_trait(uuid,uuid,integer,uuid) from public,anon;
+revoke all on function public.adjust_character_global_trait(uuid,uuid,integer,uuid) from public,anon,authenticated;
 grant execute on function public.adjust_character_global_trait(uuid,uuid,integer,uuid) to authenticated,service_role;
 commit;

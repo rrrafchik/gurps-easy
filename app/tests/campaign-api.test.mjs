@@ -165,5 +165,10 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
     traitType: "advantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 1,
     incompatibleTraitIds: [incompatibleId, incompatibleId]
   }), TypeError);
+  await assert.rejects(api.saveTraitCatalogEntry("c1", {
+    id: prerequisiteId, traitType: "advantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 1,
+    prerequisites: [{ traitId: incompatibleId, minLevel: 1 }],
+    incompatibleTraitIds: [incompatibleId]
+  }), TypeError);
 
 });

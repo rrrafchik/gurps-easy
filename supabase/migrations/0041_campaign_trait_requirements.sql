@@ -119,79 +119,10 @@ begin
 end
 $save$;
 
-create or replace function public.guard_character_trait_requirements()
-returns trigger language plpgsql security definer set search_path = ''
-as $guard$
-declare
-  v_entry jsonb;
-  v_catalog public.campaign_trait_catalog%rowtype;
-  v_requirement jsonb;
-  v_required_id text;
-  v_min_level integer;
-  v_incompatible_id uuid;
-begin
-  if tg_op='UPDATE'
-    and coalesce(old.data->'advantages','[]'::jsonb)=coalesce(new.data->'advantages','[]'::jsonb)
-    and coalesce(old.data->'disadvantages','[]'::jsonb)=coalesce(new.data->'disadvantages','[]'::jsonb) then
-    return new;
-  end if;
-
-  for v_entry in
-    select value from jsonb_array_elements(
-      coalesce(new.data->'advantages','[]'::jsonb) ||
-      coalesce(new.data->'disadvantages','[]'::jsonb)
-    )
-  loop
-    if coalesce((v_entry->>'level')::integer,0)<=0 or v_entry->>'catalog_id' is null then
-      continue;
-    end if;
-
-    select * into v_catalog from public.campaign_trait_catalog c
-    where c.id::text=v_entry->>'catalog_id' and c.campaign_id=new.campaign_id;
-    if not found then
-      raise exception 'Черта каталога больше не существует в этой кампании' using errcode='22023';
-    end if;
-
-    for v_requirement in select value from jsonb_array_elements(v_catalog.prerequisites)
-    loop
-      v_required_id:=v_requirement->>'trait_id';
-      v_min_level:=(v_requirement->>'min_level')::integer;
-      if not exists (
-        select 1 from jsonb_array_elements(
-          coalesce(new.data->'advantages','[]'::jsonb) ||
-          coalesce(new.data->'disadvantages','[]'::jsonb)
-        ) active(value)
-        where active.value->>'catalog_id'=v_required_id
-          and coalesce((active.value->>'level')::integer,0)>=v_min_level
-      ) then
-        raise exception 'Для черты «%» требуется другая черта на уровне не ниже %',
-          v_catalog.name,v_min_level using errcode='23514';
-      end if;
-    end loop;
-
-    foreach v_incompatible_id in array v_catalog.incompatible_trait_ids
-    loop
-      if exists (
-        select 1 from jsonb_array_elements(
-          coalesce(new.data->'advantages','[]'::jsonb) ||
-          coalesce(new.data->'disadvantages','[]'::jsonb)
-        ) active(value)
-        where active.value->>'catalog_id'=v_incompatible_id::text
-          and coalesce((active.value->>'level')::integer,0)>0
-      ) then
-        raise exception 'Черта «%» несовместима с другой активной чертой персонажа',v_catalog.name
-          using errcode='23514';
-      end if;
-    end loop;
-  end loop;
-  return new;
-end
-$guard$;
-
+-- Requirements and incompatibilities are advisory metadata only.
+-- They are shown in the character editor but never block player operations.
 drop trigger if exists guard_character_trait_requirements on public.characters;
-create trigger guard_character_trait_requirements
-before update of data on public.characters
-for each row execute function public.guard_character_trait_requirements();
+drop function if exists public.guard_character_trait_requirements();
 
 revoke all on function public.save_campaign_trait_catalog_entry_v3(uuid,uuid,text,text,text,text,integer,integer,text,jsonb,jsonb,uuid[]) from public,anon,authenticated;
 grant execute on function public.save_campaign_trait_catalog_entry_v3(uuid,uuid,text,text,text,text,integer,integer,text,jsonb,jsonb,uuid[]) to authenticated,service_role;

@@ -62,3 +62,8 @@ test("rejects unknown controlling attribute for a skill",()=>{
  const data=structuredClone(valid);data.entries[0].rules_data.attribute="sm";
  assert.ok(validateLibrarySeed(data).some(error=>error.includes("difficulty и attribute")));
 });
+
+test("requires a page reference for Basic Set skill entries",()=>{
+ const data=structuredClone(valid);data.entries[0].source_page="";
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes(".source_page")));
+});

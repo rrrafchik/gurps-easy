@@ -333,3 +333,32 @@ export function calculateNextSkillPoints(points, direction) {
   }
   throw new RangeError("Skill points must follow the GURPS skill cost progression.");
 }
+
+
+/**
+ * GURPS 4e advantage cost with enhancements and limitations.
+ * Basic Set: Characters, p. 101. The combined limitation total may not
+ * exceed -80%; the GM-defined catalog supplies the individual modifiers.
+ */
+export function calculateModifiedTraitCost(baseCost, level, netModifierPercent) {
+  assertInteger(baseCost, "baseCost");
+  assertInteger(level, "level");
+  assertInteger(netModifierPercent, "netModifierPercent");
+  if (baseCost < 1 || baseCost > 1000) throw new RangeError("baseCost must be between 1 and 1000 CP.");
+  if (level < 0 || level > 100) throw new RangeError("level must be between 0 and 100.");
+  if (netModifierPercent < -80 || netModifierPercent > 1000) {
+    throw new RangeError("Net trait modifier must be between -80% and +1000%.");
+  }
+  return Math.ceil(baseCost * level * (100 + netModifierPercent) / 100);
+}
+
+/** Incremental CP required to move a leveled advantage from one level to the next. */
+export function calculateModifiedTraitLevelCost(baseCost, currentLevel, nextLevel, netModifierPercent) {
+  assertInteger(currentLevel, "currentLevel");
+  assertInteger(nextLevel, "nextLevel");
+  if (nextLevel !== currentLevel + 1) {
+    throw new RangeError("Trait level purchases must increase exactly one level.");
+  }
+  return calculateModifiedTraitCost(baseCost, nextLevel, netModifierPercent)
+    - calculateModifiedTraitCost(baseCost, currentLevel, netModifierPercent);
+}

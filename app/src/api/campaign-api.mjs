@@ -147,6 +147,10 @@ export function createCampaignApi(http, session) {
         }
         incompatibleIds.add(traitId);
       }
+      if (cleanPrerequisites.some(item => incompatibleIds.has(item.trait_id) || (id && item.trait_id === id))
+        || (id && incompatibleIds.has(id))) {
+        throw new TypeError("Одна черта не может быть одновременно требованием и несовместимостью, а также не может ссылаться на себя.");
+      }
       const cleanName = String(name ?? "").trim();
       if (!cleanName || cleanName.length > 120) throw new TypeError("Название черты: от 1 до 120 символов.");
       const cleanDescription = String(description ?? "");

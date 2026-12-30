@@ -8,6 +8,7 @@ export function emptyCharacterData() {
     skills: [],
     advantages: [],
     disadvantages: [],
+    quirks: [],
     equipment: [],
     combat: { quick_access: { attributes: [], skills: [], weapons: [] } },
     notes: ""
@@ -101,7 +102,7 @@ export function validateCharacterData(data) {
       throw new TypeError(`Характеристика ${key.toUpperCase()} должна быть числом.`);
     }
   }
-  for (const section of ["skills", "advantages", "disadvantages", "equipment"]) {
+  for (const section of ["skills", "advantages", "disadvantages", "quirks", "equipment"]) {
     if (!Array.isArray(data[section])) throw new TypeError(`Раздел ${section} должен быть списком.`);
     const ids = new Set();
     data[section].forEach((item, index) => {

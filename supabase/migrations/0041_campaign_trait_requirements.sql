@@ -126,7 +126,6 @@ drop function if exists public.guard_character_trait_requirements();
 
 revoke all on function public.save_campaign_trait_catalog_entry_v3(uuid,uuid,text,text,text,text,integer,integer,text,jsonb,jsonb,uuid[]) from public,anon,authenticated;
 grant execute on function public.save_campaign_trait_catalog_entry_v3(uuid,uuid,text,text,text,text,integer,integer,text,jsonb,jsonb,uuid[]) to authenticated,service_role;
-revoke all on function public.guard_character_trait_requirements() from public,anon,authenticated;
-grant execute on function public.guard_character_trait_requirements() to service_role;
+-- The obsolete guard function was dropped above; no grants remain to adjust.
 
 commit;

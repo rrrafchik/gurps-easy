@@ -1,6 +1,6 @@
 # GE-027 — развитие персонажа и очки персонажа (CP)
 
-**Статус:** модель self-service утверждена; ST/DX/IQ/HT, вторичные характеристики, структурированные навыки и первый срез преимуществ/недостатков реализованы в stacked feature branches. GE-027.7 добавляет read-only историю CP ledger для владельца и GM. GE-027.5–027.7 ещё требуют локальной/browser acceptance; не считать весь GE-027 закрытым.
+**Статус:** модель self-service утверждена; ST/DX/IQ/HT, вторичные характеристики, структурированные навыки и первый срез преимуществ/недостатков реализованы в stacked feature branches. GE-027.7 добавляет read-only историю CP ledger для владельца и GM (GitHub Actions run 52790927572 PASS: 191/191 JS tests, migrations, SQL regression, GE-014). GE-027.5–027.7 ещё требуют локальной/browser acceptance; не считать весь GE-027 закрытым.
 **Дата:** 2026-12-24
 **Зависимости:** GE-017 rules engine, GE-019 character schema v2, GE-021 character state, campaign permissions.
 **Основная ветка:** development.

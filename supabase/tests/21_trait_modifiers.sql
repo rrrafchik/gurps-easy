@@ -32,6 +32,18 @@ select (public.save_campaign_trait_catalog_entry_v3(
   :'campaign_id',null,'advantage','Несовместимая черта','Не может сочетаться с предпосылкой.','fixed',5,1,'Campaign custom',
   '[]'::jsonb,'[]'::jsonb,array[:'prerequisite_trait_id'::uuid]
 )).id as incompatible_trait_id \gset
+select tests.assert_raises(
+  format('select public.save_campaign_trait_catalog_entry_v3(%L,%L,%L,%L,%L,%L,%s,%s,%L,%L::jsonb,%L::jsonb,%L::uuid[])',
+    :'campaign_id',:'dependent_trait_id','advantage','Зависимая черта','Требует предпосылку.','fixed',5,1,'Campaign custom',
+    '[]','[{"trait_id":"' || :'prerequisite_trait_id' || '","min_level":2}]','{}'),
+  '22023','prerequisite level cannot exceed the referenced trait maximum'
+);
+select tests.assert_raises(
+  format('select public.save_campaign_trait_catalog_entry_v3(%L,%L,%L,%L,%L,%L,%s,%s,%L,%L::jsonb,%L::jsonb,%L::uuid[])',
+    :'campaign_id',:'prerequisite_trait_id','advantage','Предпосылка','Базовая черта.','fixed',5,1,'Campaign custom',
+    '[]','[{"trait_id":"' || :'dependent_trait_id' || '","min_level":1}]','{}'),
+  '22023','cyclic trait prerequisites are rejected'
+);
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);

@@ -82,6 +82,11 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
+select tests.assert_raises(
+  format('update public.characters set data=jsonb_set(data,%L,%L::jsonb,true) where id=%L',
+    '{advantages,0,level}','"77"',:'trait_character_id'),
+  '42501','GM cannot directly patch a catalog-backed trait and bypass CP accounting'
+);
 select tests.assert(
   jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=4,
   'GM receives notifications for purchases, decreases, additions and buy-offs'

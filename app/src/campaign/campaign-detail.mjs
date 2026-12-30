@@ -188,6 +188,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           }
           maxLevel.setCustomValidity("");
           save.disabled = true;
+          const wasEditing = Boolean(editingTraitId);
           try {
             await campaignApi.saveTraitCatalogEntry(id, {
               id: editingTraitId,
@@ -218,7 +219,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
             maxLevel.value = "1";
             baseCost.value = "1";
             source.value = "campaign custom";
-            catalogStatus.textContent = "Черта добавлена. Игроки уже могут её использовать.";
+            catalogStatus.textContent = wasEditing ? "Изменения каталога сохранены." : "Черта добавлена. Игроки уже могут её использовать.";
             await refreshCatalog();
           } catch (error) {
             catalogStatus.textContent = errorText(error);

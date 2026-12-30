@@ -10,7 +10,7 @@ export function getCharacterEditorReturnPath(campaignId) {
   return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
 }
 
-export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi }) {
+export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi, libraryApi }) {
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики и статы"], ["skills", "Навыки"],
     ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
@@ -49,11 +49,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     }
     panel.querySelector(".loading-state")?.remove();
     let traitCatalog = [];
-    try {
-      traitCatalog = await campaignApi.listTraitCatalog(campaignId);
-    } catch (error) {
-      panel.append(el("p", "notice-error", `Не удалось загрузить каталог преимуществ и недостатков: ${errorText(error)}`));
-    }
+    // Legacy campaign catalog remains loaded only for existing character entries until global trait progression is migrated.
     let migrationRequired = false;
     let initialData;
     try {
@@ -562,6 +558,79 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         const section = activeTab;
         content.append(el("p", "lead", config.description));
         const list = el("div", "character-entry-list");
+        if (section === "skills" && libraryApi) {
+          const libraryBox = el("section", "feature-card character-global-library-picker");
+          libraryBox.append(el("strong", "", "Навыки из общей библиотеки"));
+          const librarySearch = field(libraryBox, "globalSkillSearch", "Найти навык", { required: false, maxLength: 120 });
+          const librarySelect = selectField(libraryBox, "globalSkillSelect", "Выберите навык", [["", "Введите запрос для поиска"]]);
+          const libraryDescription = el("p", "campaign-status", "Выберите навык, чтобы увидеть его описание и параметры.");
+          const addGlobalSkill = button("Добавить навык в лист", "button button-secondary");
+          addGlobalSkill.type = "button";
+          addGlobalSkill.disabled = true;
+          let globalSkills = [];
+          let selectedGlobalSkill = null;
+          const refreshGlobalSkills = async () => {
+            try {
+              globalSkills = await libraryApi.list({ type: "skill", search: librarySearch.value });
+              librarySelect.replaceChildren();
+              librarySelect.append(new Option(globalSkills.length ? "Выберите навык…" : "Ничего не найдено", ""));
+              for (const skill of globalSkills) librarySelect.append(new Option(skill.name, skill.id));
+              selectedGlobalSkill = null;
+              libraryDescription.textContent = globalSkills.length
+                ? `Найдено: ${globalSkills.length}. Выберите запись для просмотра.`
+                : "По запросу ничего не найдено.";
+              addGlobalSkill.disabled = true;
+            } catch (error) {
+              libraryDescription.textContent = `Не удалось загрузить общую библиотеку: ${errorText(error)}`;
+              addGlobalSkill.disabled = true;
+            }
+          };
+          librarySearch.addEventListener("change", refreshGlobalSkills);
+          librarySelect.addEventListener("change", () => {
+            selectedGlobalSkill = globalSkills.find(item => item.id === librarySelect.value) || null;
+            if (!selectedGlobalSkill) {
+              libraryDescription.textContent = "Выберите навык.";
+              addGlobalSkill.disabled = true;
+              return;
+            }
+            const rules = selectedGlobalSkill.rules_data || {};
+            const difficultyLabels = { easy: "Лёгкий", average: "Средний", hard: "Трудный", very_hard: "Очень трудный" };
+            const attributeLabels = { st: "ST", dx: "DX", iq: "IQ", ht: "HT", will: "Will", per: "Per" };
+            libraryDescription.textContent = [
+              selectedGlobalSkill.summary, selectedGlobalSkill.description,
+              rules.difficulty ? `Сложность: ${difficultyLabels[rules.difficulty] || rules.difficulty}` : "Сложность не задана",
+              rules.attribute ? `База: ${attributeLabels[rules.attribute] || rules.attribute}` : "Базовая характеристика не задана",
+              selectedGlobalSkill.source, selectedGlobalSkill.source_page
+            ].filter(Boolean).join(" · ");
+            addGlobalSkill.disabled = !["easy", "average", "hard", "very_hard"].includes(rules.difficulty)
+              || !["st", "dx", "iq", "ht", "will", "per"].includes(rules.attribute);
+          });
+          addGlobalSkill.addEventListener("click", () => {
+            if (!selectedGlobalSkill) return;
+            if (draft.skills.some(item => item.library_entry_id === selectedGlobalSkill.id)) {
+              libraryDescription.textContent = "Этот навык уже добавлен в лист.";
+              return;
+            }
+            const rules = selectedGlobalSkill.rules_data || {};
+            draft.skills.push({
+              id: globalThis.crypto?.randomUUID?.() || `skill-${Date.now()}`,
+              library_entry_id: selectedGlobalSkill.id,
+              name: selectedGlobalSkill.name,
+              notes: selectedGlobalSkill.summary || "",
+              difficulty: rules.difficulty,
+              attribute: rules.attribute,
+              points: 0,
+              progression_locked: true,
+              source: selectedGlobalSkill.source || "Общая библиотека"
+            });
+            dirty = true;
+            status.textContent = "Навык добавлен в черновик. Сохраните лист, чтобы начать развитие за CP.";
+            renderEntries();
+          });
+          libraryBox.append(librarySearch, librarySelect, libraryDescription, addGlobalSkill);
+          content.append(libraryBox);
+          refreshGlobalSkills();
+        }
         const catalogOptions = traitCatalog
           .filter(item => item.trait_type === section.slice(0, -1) && !item.archived_at)
           .map(item => [item.id, `${item.name} · ${item.cost_mode === "fixed" ? item.base_cost + " CP" : item.base_cost + " CP/уровень"}`]);

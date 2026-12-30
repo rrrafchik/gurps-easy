@@ -1082,7 +1082,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           historyDetails.append(historySummary, historyList);
           let historyLoading = false;
           refreshTraitHistory = async () => {
-            if (historyLoading || (!historyDetails.open && historyDetails.dataset.loaded !== "true")) return;
+            if (historyLoading) return;
             historyLoading = true;
             historyList.replaceChildren(el("p", "loading-state", "Загружаем историю…"));
             try {

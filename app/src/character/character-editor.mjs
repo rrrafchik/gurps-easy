@@ -653,6 +653,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           catalogAddButton.type = "button";
           refreshModifierPicker();
           catalogAddButton.disabled = creating || !catalogOptions.length || !characterApi.adjustTrait;
+          refreshModifierPicker();
           if (creating) catalogBox.append(el("p", "campaign-status", "Сначала создайте персонажа, затем добавляйте оплачиваемые черты."));
           catalogAddButton.addEventListener("click", async () => {
             if (!catalogSelect.value || !character || dirty) {

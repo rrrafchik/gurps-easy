@@ -258,3 +258,6 @@ Implemented in feature branch ge-027-5-skill-advancement, stacked on GE-027.4:
 ## GE-027.10 — требования и несовместимости черт (2026-12-30)
 
 Каталог кампании поддерживает GM-defined prerequisites и incompatibilities. Проверка выполняется серверным trigger-ом при каждом изменении catalog-backed черт, включая снятие prerequisite; циклы и ретроактивное изменение ограничений после покупки запрещены. Это campaign-specific policy, не универсальная механика Basic Set. Подробности: [GE-027.10-trait-prerequisites.md](GE-027.10-trait-prerequisites.md).
+
+
+**GE-027.10 уточнение:** мастер может свободно менять campaign-defined prerequisites и incompatibilities в любое время. Платформа не вводит блокировку каталога после покупки или отдельную процедуру согласования между мастером и игроком; договорённости по уже созданным персонажам остаются за игровым столом.

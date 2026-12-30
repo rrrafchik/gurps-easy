@@ -31,7 +31,7 @@ export function createImportPlan(seed,existing=[]) {
   const key=`${entry.entry_type}:${entry.name.trim().toLocaleLowerCase("ru")}`;
   const matches=index.get(key)||[];
   if(!matches.length)return {action:"insert",key,entry};
-  if(matches.some(row=>signature(row)===signature(entry)))return {action:"unchanged",key,entry};
+  if(matches.length===1&&signature(matches[0])===signature(entry))return {action:"unchanged",key,entry};
   return {action:"conflict",key,entry,existing:matches.map(row=>({id:row.id,name:row.name,source:row.source,source_page:row.source_page}))};
  });
  return {valid:true,errors:[],summary:{

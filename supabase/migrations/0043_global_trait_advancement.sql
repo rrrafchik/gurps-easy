@@ -110,7 +110,7 @@ begin
  if v_trait is null then
   v_trait:=jsonb_build_object('id',gen_random_uuid()::text,'library_entry_id',p_library_entry_id::text,
    'name',v_entry.name,'notes',v_entry.summary,'cost_mode',v_entry.cost_mode,'base_cost',v_entry.base_cost,
-   'level',v_new_level,'points',(case when v_type='advantage' then 1 else -1 end)*v_entry.base_cost*v_new_level,
+   'level',v_new_level,'max_level',v_entry.max_level,'points',(case when v_type='advantage' then 1 else -1 end)*v_entry.base_cost*v_new_level,
    'progression_locked',true,'source',v_entry.source);
   v_new_entries:=v_old_entries||jsonb_build_array(v_trait);
  else

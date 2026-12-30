@@ -588,7 +588,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const net = modifiers.filter(item => selectedModifierInputs.some(input => input.value === item.id && input.checked))
               .reduce((sum, item) => sum + Number(item.percent || 0), 0);
             const price = calculateModifiedTraitLevelCost(Number(selectedTrait.base_cost), 0, 1, net);
-            catalogAddButton.textContent = `Добавить · ${price} CP (${net >= 0 ? "+" : ""}${net}%)`;
+            if (catalogAddButton) catalogAddButton.textContent = `Добавить · ${price} CP (${net >= 0 ? "+" : ""}${net}%)`;
           };
           for (const modifier of modifiers) {
             const label = el("label", "character-trait-modifier-choice");
@@ -616,6 +616,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           refreshModifierPicker();
           catalogAddButton = button(section === "advantages" ? "Добавить и оплатить" : "Добавить недостаток", "button button-secondary");
           catalogAddButton.type = "button";
+          refreshModifierPicker();
           catalogAddButton.disabled = creating || !catalogOptions.length || !characterApi.adjustTrait;
           if (creating) catalogBox.append(el("p", "campaign-status", "Сначала создайте персонажа, затем добавляйте оплачиваемые черты."));
           catalogAddButton.addEventListener("click", async () => {
@@ -844,7 +845,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                     "button button-secondary character-attribute-decrease"
                   );
                   increase.type = "button"; decrease.type = "button";
-                  increase.disabled = entry.cost_mode === "fixed" && level > 0;
+                  const catalogDefinition = traitCatalog.find(item => item.id === entry.catalog_id);
+                  increase.disabled = (entry.cost_mode === "fixed" && level > 0)
+                    || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
                   decrease.disabled = level === 0;
                   const adjustTrait = async (direction, control) => {
                     if (dirty) {

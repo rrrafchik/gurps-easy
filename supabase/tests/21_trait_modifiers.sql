@@ -102,6 +102,14 @@ select tests.assert(
   jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=3,
   'persistent history records purchase, level increase and no-refund decrease exactly once'
 );
+select tests.assert(
+  jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',1))=1,
+  'trait history RPC respects the requested page limit'
+);
+select tests.assert_raises(
+  format('select public.list_character_trait_history(%L,0)', :'modifier_character_id'),
+  '22023','trait history rejects an invalid limit'
+);
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);

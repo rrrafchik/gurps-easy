@@ -1,6 +1,6 @@
 import { button, card, el, field, notice, selectField } from "../core/dom.mjs";
 
-const TYPES=[["","Все категории"],["skill","Навыки"],["advantage","Преимущества"],["disadvantage","Недостатки"],["technique","Техники"],["spell","Заклинания"],["equipment","Снаряжение"],["template","Шаблоны"],["other","Прочее"]];
+const TYPES=[["","Все категории"],["skill","Навыки"],["advantage","Преимущества"],["disadvantage","Недостатки"],["quirk","Причуды"],["technique","Техники"],["spell","Заклинания"],["equipment","Снаряжение"],["template","Шаблоны"],["other","Прочее"]];
 const LABELS=Object.fromEntries(TYPES);
 export function createLibraryRenderer({root,libraryApi}) {
  return async function renderLibrary() {

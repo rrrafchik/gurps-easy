@@ -154,8 +154,8 @@ begin
     or not app.has_permission(p_campaign_id,'character.manage') then
     raise exception 'Управлять каталогом черт может только мастер' using errcode = '42501';
   end if;
-  if p_trait_type not in ('advantage','disadvantage')
-    or p_cost_mode not in ('fixed','per_level')
+  if p_trait_type is null or p_trait_type not in ('advantage','disadvantage')
+    or p_cost_mode is null or p_cost_mode not in ('fixed','per_level')
     or p_name is null or length(btrim(p_name)) not between 1 and 120
     or p_description is null or length(p_description)>2000
     or p_base_cost not between 1 and 1000
@@ -239,7 +239,7 @@ declare
   v_result jsonb;
 begin
   if auth.uid() is null or p_character_id is null or p_catalog_trait_id is null
-    or p_direction not in (-1,1) or p_idempotency_key is null then
+    or p_direction is null or p_direction not in (-1,1) or p_idempotency_key is null then
     raise exception 'Некорректная операция развития черты' using errcode='22023';
   end if;
 

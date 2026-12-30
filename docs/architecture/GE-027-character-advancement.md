@@ -212,3 +212,15 @@ Implemented in feature branch ge-027-5-skill-advancement, stacked on GE-027.4:
 - A transaction-scoped skill write permit protects progression metadata from direct REST PATCH. Skill name and notes remain editable.
 - Default-based skill calculations, techniques, Talents/Advantages modifiers, wildcard skills and familiarity remain out of scope. The current level is a base level only; UI warns about these limits.
 - Migration 0036 and SQL regression test 18 added. GitHub Actions run 52604126110 PASS (JS, migrations, SQL regression suite, GE-014). Local migration and browser acceptance are pending. The user's Russian Basic Set pp.168–170 still needs page-level verification.
+
+
+### GE-027.6 — преимущества и недостатки
+
+В stacked branch `ge-027-6-traits-design` реализован первый срез:
+- GM управляет campaign trait catalog через отдельные RPC; цена задаётся на серверной стороне (fixed/per-level).
+- Игрок сразу покупает преимущества за CP, понижает их без возврата, добавляет недостатки без CP-кредита и оплачивает buy-off недостатков из общего CP-баланса.
+- Catalog-backed progression защищён transaction-scoped permits и idempotency.
+- GM notifications и active-session journal получают события изменения черт.
+- Variable cost, enhancements/limitations, prerequisites, автоматические эффекты и Disadvantage Limit пока не реализованы.
+- Migration `0037_campaign_trait_advancement.sql`, SQL regression test 19.
+- CI, локальная Supabase/PostgREST и браузерная Owner/GM/Player приёмка pending.

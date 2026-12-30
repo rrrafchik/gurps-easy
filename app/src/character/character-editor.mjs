@@ -892,7 +892,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               }
             }
             if (section === "advantages" || section === "disadvantages") {
-              if (entry.catalog_id) {
+              if (entry.catalog_id || entry.library_entry_id) {
                 const level = Number.isInteger(entry.level) ? entry.level : 0;
                 const pointValue = Number.isInteger(entry.points) ? entry.points : 0;
                 const typeLabel = section === "advantages" ? "Преимущество" : "Недостаток";
@@ -902,7 +902,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   row.append(el("p", "campaign-status",
                     `Модификаторы: ${entry.modifiers.map(item => `${item.name} (${item.percent > 0 ? "+" : ""}${item.percent}%)`).join(", ")} · итого ${entry.net_modifier_percent >= 0 ? "+" : ""}${entry.net_modifier_percent || 0}%`));
                 }
-                if (character?.owner_id === user.id && characterApi.adjustTrait) {
+                if (character?.owner_id === user.id && (characterApi.adjustGlobalTrait || characterApi.adjustTrait)) {
                   const controls = el("div", "character-advancement-controls");
                   const increasingCost = section === "advantages"
                     ? calculateModifiedTraitLevelCost(Number(entry.base_cost || 0), level,
@@ -917,10 +917,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                     "button button-secondary character-attribute-decrease"
                   );
                   increase.type = "button"; decrease.type = "button";
-                  const catalogDefinition = traitCatalog.find(item => item.id === entry.catalog_id);
-                  increase.disabled = !catalogDefinition || Boolean(catalogDefinition.archived_at)
-                    || (entry.cost_mode === "fixed" && level > 0)
-                    || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
+                  const catalogDefinition = entry.library_entry_id
+                    ? globalTraitCatalog.find(item => item.id === entry.library_entry_id)
+                    : traitCatalog.find(item => item.id === entry.catalog_id);
+                  increase.disabled = entry.library_entry_id
+                    ? !catalogDefinition || (entry.cost_mode === "fixed" && level > 0)
+                      || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level)
+                    : !catalogDefinition || Boolean(catalogDefinition.archived_at)
+                      || (entry.cost_mode === "fixed" && level > 0)
+                      || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
                   decrease.disabled = level === 0;
                   const adjustTrait = async (direction, control) => {
                     if (dirty) {
@@ -928,15 +933,18 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                       return;
                     }
                     control.disabled = true;
-                    const storageKey = `gurps-easy:trait-adjustment:${character.id}:${entry.catalog_id}:${direction}`;
+                    const traitId = entry.library_entry_id || entry.catalog_id;
+                    const storageKey = `gurps-easy:trait-adjustment:${character.id}:${traitId}:${direction}`;
                     try {
                       let operationKey = null;
                       try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
                       operationKey ||= globalThis.crypto?.randomUUID?.();
                       if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции.");
                       try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
-                      const result = await characterApi.adjustTrait(character.id, entry.catalog_id, direction, operationKey,
-                        Array.isArray(entry.modifier_ids) ? entry.modifier_ids : []);
+                      const result = entry.library_entry_id
+                        ? await characterApi.adjustGlobalTrait(character.id, entry.library_entry_id, direction, operationKey)
+                        : await characterApi.adjustTrait(character.id, entry.catalog_id, direction, operationKey,
+                          Array.isArray(entry.modifier_ids) ? entry.modifier_ids : []);
                       const refreshed = await characterApi.get(character.id);
                       try { globalThis.localStorage?.removeItem(storageKey); } catch {}
                       character = refreshed;
@@ -972,7 +980,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 ? "На хранении · не влияет на нагрузку"
                 : "Персонаж несёт · учитывается в нагрузке"));
             }
-            if (canEdit && !entry.catalog_id) {
+            if (canEdit && !entry.catalog_id && !entry.library_entry_id) {
               const actions = el("div", "home-actions");
               const quickSection = section === "skills" ? "skills" : section === "equipment" && entry.kind === "weapon" ? "weapons" : null;
               if (quickSection) {

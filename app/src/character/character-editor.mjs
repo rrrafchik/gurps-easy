@@ -752,6 +752,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         cancelEntry.type = "button";
         editor.append(submitEntry, cancelEntry);
         let editingId = null;
+        let refreshTraitHistory = async () => {};
         const newId = () => globalThis.crypto?.randomUUID?.()
           || `entry-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
         const renderEntries = () => {
@@ -823,6 +824,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                       status.textContent = `${entry.name}: ${result.previous_level ?? "—"} → ${result.new_level ?? "не изучен"}.${direction > 0 ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
                       await refreshAccount();
                       renderEntries();
+                      await refreshTraitHistory();
                     } catch (error) {
                       status.textContent = errorText(error);
                       control.disabled = false;
@@ -1072,6 +1074,58 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         if (canEdit) content.append(addEntry, editor);
         if (inventorySummary) content.append(inventorySummary);
         content.append(filters, list);
+        if ((section === "advantages" || section === "disadvantages")
+          && character && (character.owner_id === user.id || canManage) && characterApi.listTraitHistory) {
+          const historyDetails = el("details", "character-trait-history");
+          const historySummary = el("summary", "", "История изменений преимуществ и недостатков");
+          const historyList = el("div", "character-trait-history-list");
+          historyDetails.append(historySummary, historyList);
+          let historyLoading = false;
+          refreshTraitHistory = async () => {
+            if (historyLoading || (!historyDetails.open && historyDetails.dataset.loaded !== "true")) return;
+            historyLoading = true;
+            historyList.replaceChildren(el("p", "loading-state", "Загружаем историю…"));
+            try {
+              const entries = await characterApi.listTraitHistory(character.id, 100);
+              historyList.replaceChildren();
+              if (!entries.length) historyList.append(el("p", "empty-state", "Изменений пока нет."));
+              for (const item of entries) {
+                const row = el("article", "character-trait-history-row");
+                const advantage = item.trait_type === "advantage";
+                const action = advantage
+                  ? (item.direction > 0 ? "Покупка / повышение преимущества" : "Понижение преимущества")
+                  : (item.direction > 0 ? "Добавление недостатка" : "Снятие недостатка");
+                const costLabel = item.cp_cost
+                  ? `−${item.cp_cost} CP`
+                  : !advantage && item.direction > 0 ? "без начисления CP" : "без возврата CP";
+                const date = item.created_at ? new Date(item.created_at).toLocaleString("ru-RU") : "Время неизвестно";
+                row.append(
+                  el("strong", "", item.trait_name || "Черта"),
+                  el("span", "campaign-status", `${action} · уровень ${item.previous_level} → ${item.new_level} · ${costLabel}`),
+                  el("time", "", date)
+                );
+                if (Array.isArray(item.modifiers) && item.modifiers.length) {
+                  row.append(el("p", "campaign-status",
+                    `Модификаторы: ${item.modifiers.map(modifier => `${modifier.name} (${modifier.percent > 0 ? "+" : ""}${modifier.percent}%)`).join(", ")} · итого ${item.net_modifier_percent >= 0 ? "+" : ""}${item.net_modifier_percent}%`));
+                }
+                historyList.append(row);
+              }
+              historyDetails.dataset.loaded = "true";
+            } catch (error) {
+              historyDetails.dataset.loaded = "false";
+              historyList.replaceChildren(el("p", "notice-error", errorText(error)));
+            } finally {
+              historyLoading = false;
+            }
+          };
+          historySummary.addEventListener("click", () => {
+            if (historyDetails.dataset.loaded !== "true" && historyDetails.dataset.loading !== "true") {
+              historyDetails.dataset.loading = "true";
+              void refreshTraitHistory().finally(() => { historyDetails.dataset.loading = "false"; });
+            }
+          });
+          content.append(historyDetails);
+        }
         renderEntries();
       } else if (activeTab === "combat") {
         content.append(el("p", "lead", "Базовые боевые показатели рассчитываются по GURPS 4e. Здесь отображаются значения до учёта оружия, брони, преимуществ и ситуационных модификаторов."));

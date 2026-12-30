@@ -29,6 +29,7 @@ declare
   v_seen uuid[] := '{}'::uuid[];
   v_required_id uuid;
   v_min_level integer;
+  v_required_max_level integer;
   v_incompatible uuid[] := coalesce(p_incompatible_trait_ids,'{}'::uuid[]);
   v_used boolean;
 begin
@@ -53,13 +54,30 @@ begin
     end if;
     v_required_id:=(v_item->>'trait_id')::uuid;
     v_min_level:=(v_item->>'min_level')::integer;
-    if v_required_id=p_trait_id or v_required_id=any(v_seen) or v_min_level>100
-      or not exists(select 1 from public.campaign_trait_catalog c
-        where c.id=v_required_id and c.campaign_id=p_campaign_id) then
-      raise exception 'Требование должно ссылаться на другую уникальную черту этой кампании' using errcode='22023';
+    select c.max_level into v_required_max_level
+    from public.campaign_trait_catalog c
+    where c.id=v_required_id and c.campaign_id=p_campaign_id;
+    if v_required_id=p_trait_id or v_required_id=any(v_seen)
+      or v_required_max_level is null or v_min_level>v_required_max_level then
+      raise exception 'Требование должно ссылаться на другую уникальную черту этой кампании и допустимый уровень' using errcode='22023';
     end if;
     v_seen:=array_append(v_seen,v_required_id);
   end loop;
+
+  if p_trait_id is not null and exists (
+    with recursive dependency_path(trait_id) as (
+      select (value->>'trait_id')::uuid
+      from jsonb_array_elements(p_prerequisites)
+      union
+      select (requirement.value->>'trait_id')::uuid
+      from dependency_path path
+      join public.campaign_trait_catalog required_trait on required_trait.id=path.trait_id
+      cross join jsonb_array_elements(required_trait.prerequisites) requirement(value)
+    )
+    select 1 from dependency_path where trait_id=p_trait_id
+  ) then
+    raise exception 'Циклическая зависимость между чертами запрещена' using errcode='22023';
+  end if;
 
   if p_trait_id is not null and p_trait_id=any(v_incompatible) then
     raise exception 'Черта не может быть несовместима сама с собой' using errcode='22023';

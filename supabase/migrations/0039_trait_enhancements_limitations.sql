@@ -326,7 +326,7 @@ begin
   v_result:=jsonb_build_object('character_id',p_character_id,'trait_id',p_catalog_trait_id,
     'trait_type',v_type,'trait_name',v_catalog.name,'previous_level',v_level,
     'new_level',v_new_level,'cost',v_cost,'final_cost',v_final_new,
-    'net_modifier_percent',v_net_modifier,'refunded',0,'available',v_balance-v_cost,
+    'net_modifier_percent',v_net_modifier,'modifiers',v_selected_modifiers,'refunded',0,'available',v_balance-v_cost,
     'notification_count',v_notification_count,'session_event_created',v_session_id is not null);
   update public.character_trait_adjustment_operations set result=v_result
   where actor_id=auth.uid() and idempotency_key=p_idempotency_key;

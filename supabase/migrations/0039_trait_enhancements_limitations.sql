@@ -28,6 +28,7 @@ declare
   v_modifier jsonb;
   v_seen text[] := '{}'::text[];
   v_limitations integer := 0;
+  v_enhancements integer := 0;
   v_id text;
   v_percent integer;
   v_kind text;
@@ -51,7 +52,7 @@ begin
     if v_id is null or v_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
       or v_id=any(v_seen)
       or length(btrim(coalesce(v_modifier->>'name',''))) not between 1 and 100
-      or v_kind not in ('enhancement','limitation')
+      or v_kind is null or v_kind not in ('enhancement','limitation')
       or coalesce(v_modifier->>'percent','') !~ '^-?[0-9]+$' then
       raise exception 'Некорректное или повторяющееся описание модификатора' using errcode='22023';
     end if;
@@ -63,11 +64,15 @@ begin
     if length(coalesce(v_modifier->>'source',''))>300 then
       raise exception 'Источник модификатора слишком длинный' using errcode='22023';
     end if;
-    if v_kind='limitation' then v_limitations:=v_limitations+v_percent; end if;
+    if v_kind='limitation' then v_limitations:=v_limitations+v_percent;
+    else v_enhancements:=v_enhancements+v_percent; end if;
     v_seen:=array_append(v_seen,v_id);
   end loop;
   if v_limitations < -80 then
     raise exception 'Сумма limitations не может быть ниже −80%%' using errcode='22023';
+  end if;
+  if v_enhancements > 1000 then
+    raise exception 'Сумма enhancements не может превышать +1000%%' using errcode='22023';
   end if;
 
   v_trait:=public.save_campaign_trait_catalog_entry(
@@ -80,9 +85,9 @@ begin
     where ch.campaign_id=p_campaign_id
       and (
         exists (select 1 from jsonb_array_elements(coalesce(ch.data->'advantages','[]'::jsonb)) e(value)
-          where e.value->>'catalog_id'=v_trait.id::text and coalesce((e.value->>'level')::integer,0)>0)
+          where e.value->>'catalog_id'=v_trait.id::text)
         or exists (select 1 from jsonb_array_elements(coalesce(ch.data->'disadvantages','[]'::jsonb)) e(value)
-          where e.value->>'catalog_id'=v_trait.id::text and coalesce((e.value->>'level')::integer,0)>0)
+          where e.value->>'catalog_id'=v_trait.id::text)
       )
   ) then
     raise exception 'Нельзя менять набор модификаторов после покупки черты персонажем' using errcode='22023';
@@ -132,6 +137,7 @@ declare
   v_final_old integer := 0;
   v_final_new integer := 0;
   v_limitations integer := 0;
+  v_enhancements integer := 0;
 begin
   if auth.uid() is null or p_character_id is null or p_catalog_trait_id is null
     or p_direction is null or p_direction not in (-1,1) or p_idempotency_key is null then
@@ -189,8 +195,14 @@ begin
          coalesce(sum(case when m.value->>'kind'='limitation' then (m.value->>'percent')::integer else 0 end),0)
   into v_net_modifier,v_limitations
   from jsonb_array_elements(v_selected_modifiers) m(value);
+  select coalesce(sum((m.value->>'percent')::integer),0) into v_enhancements
+  from jsonb_array_elements(v_selected_modifiers) m(value)
+  where m.value->>'kind'='enhancement';
   if v_limitations < -80 then
     raise exception 'Сумма limitations не может быть ниже −80%%' using errcode='22023';
+  end if;
+  if v_enhancements > 1000 then
+    raise exception 'Сумма enhancements не может превышать +1000%%' using errcode='22023';
   end if;
 
   v_old_advantages:=coalesce(v_character.data->'advantages','[]'::jsonb);

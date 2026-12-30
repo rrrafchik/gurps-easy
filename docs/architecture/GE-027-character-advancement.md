@@ -253,3 +253,8 @@ Implemented in feature branch ge-027-5-skill-advancement, stacked on GE-027.4:
 Добавлена append-only таблица `character_trait_history` и read-only RPC `list_character_trait_history`. История фиксирует все catalog-backed изменения преимуществ/недостатков, включая операции без CP movement, и не дублирует записи при idempotent retry. Владелец и GM видят историю на листе персонажа; другие участники не имеют доступа. Trigger создаёт запись в той же транзакции, что и завершение progression operation. Tests added, not run by user request.
 
 Подробности: [GE-027.9-trait-history.md](GE-027.9-trait-history.md).
+
+
+## GE-027.10 — требования и несовместимости черт (2026-12-30)
+
+Каталог кампании поддерживает GM-defined prerequisites и incompatibilities. Проверка выполняется серверным trigger-ом при каждом изменении catalog-backed черт, включая снятие prerequisite; циклы и ретроактивное изменение ограничений после покупки запрещены. Это campaign-specific policy, не универсальная механика Basic Set. Подробности: [GE-027.10-trait-prerequisites.md](GE-027.10-trait-prerequisites.md).

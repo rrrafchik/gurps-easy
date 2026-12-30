@@ -147,5 +147,5 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
     traitType: "advantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 1,
     allowedModifiers: [{ id: modifierId, name: "Усиление A", kind: "enhancement", percent: 600 },
       { id: "22222222-2222-4222-8222-222222222222", name: "Усиление B", kind: "enhancement", percent: 500 }]
-  }), /+1000%/);
+  }), /\\+1000%/);
 });

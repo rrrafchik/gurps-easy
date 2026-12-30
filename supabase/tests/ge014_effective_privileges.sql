@@ -66,6 +66,7 @@ declare
     'archive_campaign_material',
     -- Character advancement RPCs.
     'get_character_point_account',
+    'list_character_point_ledger',
     'award_character_points',
     'purchase_character_attribute',
     'adjust_character_attribute',

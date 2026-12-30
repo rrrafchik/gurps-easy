@@ -64,7 +64,7 @@ declare
   v_old_disadvantages jsonb;
   v_new_disadvantages jsonb;
 begin
-  if auth.uid() is null or auth.uid() is distinct from new.owner_id then
+  if auth.uid() is null then
     return new;
   end if;
 
@@ -260,7 +260,8 @@ begin
     raise exception 'Только владелец персонажа может развивать черты' using errcode='42501';
   end if;
   select * into v_catalog from public.campaign_trait_catalog
-  where id=p_catalog_trait_id and campaign_id=v_character.campaign_id;
+  where id=p_catalog_trait_id and campaign_id=v_character.campaign_id
+  for share;
   if not found or (p_direction=1 and v_catalog.archived_at is not null) then
     raise exception 'Черта недоступна в каталоге кампании' using errcode='22023';
   end if;

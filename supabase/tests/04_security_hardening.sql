@@ -56,7 +56,7 @@ select tests.assert(
          'purchase_character_attribute', 'adjust_character_attribute', 'adjust_secondary_characteristic',
          'list_campaign_notifications', 'mark_campaign_notification_read', 'adjust_character_skill',
           'list_campaign_trait_catalog', 'save_campaign_trait_catalog_entry', 'save_campaign_trait_catalog_entry_v2',
-          'archive_campaign_trait_catalog_entry', 'adjust_character_trait', 'adjust_character_trait_v2'
+          'save_campaign_trait_catalog_entry_v3', 'archive_campaign_trait_catalog_entry', 'adjust_character_trait', 'adjust_character_trait_v2'
        )
   ),
   'authenticated имеет EXECUTE только на allowlist бизнес-RPC'

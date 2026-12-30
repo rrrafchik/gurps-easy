@@ -631,22 +631,18 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             try {
               const modifierIds = selectedModifierIds().sort();
               let key = null;
-              try {
-                const stored = globalThis.localStorage?.getItem(storageKey);
-                if (stored) {
-                  const parsed = JSON.parse(stored);
-                  if (parsed?.key && Array.isArray(parsed.modifierIds)
-                    && JSON.stringify([...parsed.modifierIds].sort()) === JSON.stringify(modifierIds)) {
-                    key = parsed.key;
-                  } else {
-                    throw new Error("Предыдущая покупка могла завершиться. Обновите лист, прежде чем менять набор модификаторов.");
-                  }
+              let stored = null;
+              try { stored = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
+              if (stored) {
+                let parsed;
+                try { parsed = JSON.parse(stored); }
+                catch { throw new Error("Не удалось проверить ключ предыдущей покупки. Обновите лист персонажа."); }
+                if (parsed?.key && Array.isArray(parsed.modifierIds)
+                  && JSON.stringify([...parsed.modifierIds].sort()) === JSON.stringify(modifierIds)) {
+                  key = parsed.key;
+                } else {
+                  throw new Error("Предыдущая покупка могла завершиться. Обновите лист, прежде чем менять набор модификаторов.");
                 }
-              } catch (error) {
-                if (error instanceof SyntaxError) {
-                  throw new Error("Не удалось проверить ключ предыдущей покупки. Обновите лист персонажа.");
-                }
-                throw error;
               }
               key ||= globalThis.crypto?.randomUUID?.();
               if (!key) throw new Error("Браузер не поддерживает безопасный ключ операции.");

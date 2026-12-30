@@ -15,10 +15,11 @@ const signature=row=>JSON.stringify({
  name_original:row.name_original||"",summary:row.summary||"",description:row.description||"",
  cost_mode:row.cost_mode,base_cost:row.base_cost??null,max_level:row.max_level,
  rules_data:row.rules_data||{},tags:[...(row.tags||[])].sort(),
- source:row.source||"",source_page:row.source_page||"",translation_credit:row.translation_credit||""
+ source:row.source||"",source_page:row.source_page||"",translation_credit:row.translation_credit||"",license_note:row.license_note||""
 });
 export function createImportPlan(seed,existing=[]) {
  const errors=validateLibrarySeed(seed);
+ if(!Array.isArray(existing)) return {valid:false,errors:["existing: ожидается массив"],summary:{insert:0,unchanged:0,conflict:0},items:[]};
  if(errors.length) return {valid:false,errors,summary:{insert:0,unchanged:0,conflict:0},items:[]};
  const index=new Map();
  for(const row of existing){

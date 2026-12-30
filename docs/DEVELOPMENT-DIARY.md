@@ -979,3 +979,19 @@ GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migration
 Изменения не затрагивают начисление/списание CP, существующие записи ledger или правила GURPS. CI на полном head ветки и локальная/browser acceptance ещё не подтверждены. `development` не менялась.
 
 - GitHub Actions run 52791348877 на полном head GE-027.7: JavaScript syntax PASS, unit tests 191/191 PASS, миграции PASS, полный SQL regression suite включая test 20 PASS, GE-014 PASS. Это CI на PostgreSQL 17 с Supabase compatibility shim; локальная PostgREST/browser acceptance по-прежнему pending.
+
+
+## GE-027.8 — модификаторы преимуществ (2026-12-30)
+
+Создан stacked branch `ge-027-8-trait-modifiers` поверх GE-027.7. Продолжено развитие полного блока преимуществ/недостатков:
+- migration 0039 добавляет GM-owned `allowed_modifiers` в campaign trait catalog и modifier-aware idempotency metadata;
+- GM может задавать enhancement/limitation варианты для преимуществ; игрок выбирает только разрешённые ID;
+- сервер вычисляет net modifier и стоимость по Basic Set p. 101 с округлением вверх, ограничением limitations −80% и дополнительным техническим cap enhancements +1000%;
+- стоимость следующего уровня — разница между общей modified cost нового и текущего уровня;
+- выбор модификаторов сохраняется snapshot-ом и блокируется от подмены; список каталога нельзя менять после появления записи у персонажа, включая level 0;
+- списание CP, обновление персонажа, ledger, уведомление мастеру и session journal выполняются в одной RPC-транзакции;
+- старый trait RPC сохранён как совместимая обёртка с пустым modifier set, но не может менять уже зафиксированный набор;
+- добавлены GM catalog UI, player modifier picker и cost preview, pure rules helpers, API tests и SQL regression test 21;
+- GE-014 и SQL security allowlists расширены.
+
+**Проверки:** по прямой просьбе пользователя общий тестовый цикл отложен. Тесты добавлены, но не запускались; миграция 0039 не применялась к локальной Supabase; браузерная проверка не выполнялась. Не заявлять PASS. Источник GURPS: *Basic Set: Characters*, p. 101 — предварительная сверка по англоязычной копии, русский экземпляр страницы ещё требует сверки. `development` не менялась.

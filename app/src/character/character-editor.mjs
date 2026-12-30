@@ -627,11 +627,33 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               return;
             }
             catalogAddButton.disabled = true;
+            const storageKey = `gurps-easy:trait-adjustment:${character.id}:${catalogSelect.value}:1`;
             try {
-              const key = globalThis.crypto?.randomUUID?.();
+              const modifierIds = selectedModifierIds().sort();
+              let key = null;
+              try {
+                const stored = globalThis.localStorage?.getItem(storageKey);
+                if (stored) {
+                  const parsed = JSON.parse(stored);
+                  if (parsed?.key && Array.isArray(parsed.modifierIds)
+                    && JSON.stringify([...parsed.modifierIds].sort()) === JSON.stringify(modifierIds)) {
+                    key = parsed.key;
+                  } else {
+                    throw new Error("Предыдущая покупка могла завершиться. Обновите лист, прежде чем менять набор модификаторов.");
+                  }
+                }
+              } catch (error) {
+                if (error instanceof SyntaxError) {
+                  throw new Error("Не удалось проверить ключ предыдущей покупки. Обновите лист персонажа.");
+                }
+                throw error;
+              }
+              key ||= globalThis.crypto?.randomUUID?.();
               if (!key) throw new Error("Браузер не поддерживает безопасный ключ операции.");
-              const result = await characterApi.adjustTrait(character.id, catalogSelect.value, 1, key, selectedModifierIds());
+              try { globalThis.localStorage?.setItem(storageKey, JSON.stringify({ key, modifierIds })); } catch {}
+              const result = await characterApi.adjustTrait(character.id, catalogSelect.value, 1, key, modifierIds);
               const refreshed = await characterApi.get(character.id);
+              try { globalThis.localStorage?.removeItem(storageKey); } catch {}
               character = refreshed;
               Object.assign(draft, structuredClone(refreshed.data));
               status.textContent = `${result.trait_name}: добавлено. ${result.cost ? `Списано ${result.cost} CP.` : "CP не начисляются и не списываются."}${result.notification_count ? " Мастер уведомлён." : ""}`;

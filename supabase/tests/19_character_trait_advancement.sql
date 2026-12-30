@@ -93,11 +93,11 @@ select tests.assert_raises(
   '42501','GM cannot directly patch a catalog-backed trait and bypass CP accounting'
 );
 select tests.assert(
-  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=5,
+  jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=6,
   'GM receives notifications for purchases, decreases, additions and buy-offs'
 );
 select tests.assert(
-  jsonb_array_length(public.list_session_events(:'session_id'))=5,
+  jsonb_array_length(public.list_session_events(:'session_id'))=6,
   'trait changes are recorded in the active session journal'
 );
 select public.transition_game_session(:'session_id','end');

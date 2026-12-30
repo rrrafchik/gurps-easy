@@ -376,6 +376,8 @@ begin
 end
 $adjust$;
 
+revoke all on function public.guard_owner_character_traits() from public,anon,authenticated;
+grant execute on function public.guard_owner_character_traits() to service_role;
 revoke all on function public.list_campaign_trait_catalog(uuid) from public,anon,authenticated;
 grant execute on function public.list_campaign_trait_catalog(uuid) to authenticated,service_role;
 revoke all on function public.save_campaign_trait_catalog_entry(uuid,uuid,text,text,text,text,integer,integer,text) from public,anon,authenticated;

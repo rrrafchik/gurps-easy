@@ -695,7 +695,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             } catch (error) {
               status.textContent = errorText(error);
             } finally {
-              catalogAddButton.disabled = false;
+              refreshModifierPicker();
             }
           });
           catalogBox.append(catalogAddButton);

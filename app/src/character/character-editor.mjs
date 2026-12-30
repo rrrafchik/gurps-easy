@@ -607,8 +607,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             modifierPicker.append(el("p", "notice-error",
               `Несовместимо с уже активной чертой «${conflict?.name || activeConflict.name}».`));
           }
+          if (activeConflict) {
+            modifierPicker.append(el("p", "campaign-status", "Это предупреждение для обсуждения за игровым столом; платформа не блокирует покупку."));
+          }
           if (catalogAddButton) {
-            catalogAddButton.disabled = creating || !characterApi.adjustTrait || unmet.length > 0 || Boolean(activeConflict);
+            catalogAddButton.disabled = creating || !characterApi.adjustTrait;
           }
 
           const modifiers = section === "advantages" && Array.isArray(selectedTrait.allowed_modifiers)
@@ -902,25 +905,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   );
                   increase.type = "button"; decrease.type = "button";
                   const catalogDefinition = traitCatalog.find(item => item.id === entry.catalog_id);
-                  const activeCatalogTraits = [...(draft.advantages || []), ...(draft.disadvantages || [])]
-                    .filter(item => item.catalog_id && Number(item.level || 0) > 0);
-                  const unmetPrerequisite = (catalogDefinition?.prerequisites || []).some(requirement => {
-                    const active = activeCatalogTraits.find(item => item.catalog_id === requirement.trait_id);
-                    return Number(active?.level || 0) < requirement.min_level;
-                  });
-                  const activeConflict = activeCatalogTraits.some(item => item.catalog_id !== entry.catalog_id
-                    && ((catalogDefinition?.incompatible_trait_ids || []).includes(item.catalog_id)
-                      || (traitCatalog.find(definition => definition.id === item.catalog_id)?.incompatible_trait_ids || [])
-                        .includes(entry.catalog_id)));
-                  const dependentWouldBreak = activeCatalogTraits.some(item => item.catalog_id !== entry.catalog_id
-                    && (traitCatalog.find(definition => definition.id === item.catalog_id)?.prerequisites || [])
-                      .some(requirement => requirement.trait_id === entry.catalog_id
-                        && level - 1 < requirement.min_level));
                   increase.disabled = !catalogDefinition || Boolean(catalogDefinition.archived_at)
-                    || unmetPrerequisite || activeConflict
                     || (entry.cost_mode === "fixed" && level > 0)
                     || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
-                  decrease.disabled = level === 0 || dependentWouldBreak;
+                  decrease.disabled = level === 0;
                   const adjustTrait = async (direction, control) => {
                     if (dirty) {
                       status.textContent = "Сначала сохраните изменения листа, затем меняйте черту.";

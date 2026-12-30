@@ -119,13 +119,17 @@ export function createCharacterApi(http, session) {
       }));
     },
 
-    async adjustTrait(characterId, catalogTraitId, direction, idempotencyKey) {
-      if (!characterId || !catalogTraitId || ![-1, 1].includes(direction) || !idempotencyKey) {
+    async adjustTrait(characterId, catalogTraitId, direction, idempotencyKey, modifierIds = []) {
+      if (!characterId || !catalogTraitId || ![-1, 1].includes(direction) || !idempotencyKey
+        || !Array.isArray(modifierIds) || modifierIds.length > 30
+        || modifierIds.some(id => typeof id !== "string" || !id.trim())
+        || new Set(modifierIds).size !== modifierIds.length) {
         throw new TypeError("Некорректная операция изменения преимущества или недостатка.");
       }
-      return run(() => http.post("/rest/v1/rpc/adjust_character_trait", {
+      return run(() => http.post("/rest/v1/rpc/adjust_character_trait_v2", {
         p_character_id: characterId, p_catalog_trait_id: catalogTraitId,
-        p_direction: direction, p_idempotency_key: idempotencyKey
+        p_direction: direction, p_modifier_ids: modifierIds,
+        p_idempotency_key: idempotencyKey
       }));
     },
 

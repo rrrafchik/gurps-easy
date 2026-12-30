@@ -35,3 +35,13 @@ test("global library rejects invalid type, cost and oversized data",async()=>{
  await assert.rejects(api.save({name:"x",type:"other",costMode:"fixed",baseCost:1,maxLevel:2}),TypeError);
  assert.equal(calls.length,0);
 });
+
+
+test("global library accepts quirks as a distinct category",async()=>{
+ const {api,calls}=harness([{id:"q1",entry_type:"quirk"}]);
+ const rows=await api.list({type:"quirk",search:"упрямство"});
+ assert.equal(rows[0].entry_type,"quirk");
+ assert.equal(calls[0].body.p_entry_type,"quirk");
+ await api.save({name:"Упрямство",type:"quirk",costMode:"none"});
+ assert.equal(calls[1].body.p_entry_type,"quirk");
+});

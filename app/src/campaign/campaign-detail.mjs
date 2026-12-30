@@ -41,7 +41,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         const catalogPanel = el("section", "feature-card campaign-trait-catalog");
         catalogPanel.append(
           el("h2", "", "Каталог преимуществ и недостатков"),
-          el("p", "lead", "Мастер задаёт стоимость черты один раз. Игроки покупают преимущества и снимают недостатки самостоятельно; одобрение не требуется. Пока поддерживаются фиксированная и уровневaя стоимость без enhancements/limitations.")
+          el("p", "lead", "Мастер задаёт стоимость черты один раз. Игроки покупают преимущества и снимают недостатки самостоятельно; одобрение не требуется. Поддерживаются фиксированная и уровневaя стоимость; мастер может задать допустимые enhancements/limitations для преимуществ.")
         );
         const catalogStatus = el("p", "campaign-status", "");
         const catalogList = el("div", "campaign-list");
@@ -100,7 +100,6 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         modifierBuilder.hidden = traitType.value !== "advantage";
         const save = button("Добавить в каталог", "button button-primary");
         save.type = "submit";
-        form.append(save);
         const refreshCatalog = async () => {
           catalogList.replaceChildren(el("p", "loading-state", "Загружаем каталог…"));
           try {
@@ -187,6 +186,8 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
               }) : []
             });
             form.reset();
+            modifierDefinitions.splice(0);
+            modifierRows.replaceChildren();
             maxLevel.value = "1";
             baseCost.value = "1";
             source.value = "campaign custom";
@@ -198,7 +199,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
             save.disabled = false;
           }
         });
-        form.append(modifierBuilder);
+        form.append(modifierBuilder, save);
         catalogPanel.append(form, catalogStatus, catalogList);
         panel.append(catalogPanel);
         await refreshCatalog();

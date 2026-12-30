@@ -96,14 +96,8 @@ begin
   );
 
   select exists (
-    select 1 from public.characters ch
-    where ch.campaign_id=p_campaign_id
-      and (
-        exists(select 1 from jsonb_array_elements(coalesce(ch.data->'advantages','[]'::jsonb)) e(value)
-          where e.value->>'catalog_id'=v_trait.id::text and coalesce((e.value->>'level')::integer,0)>0)
-        or exists(select 1 from jsonb_array_elements(coalesce(ch.data->'disadvantages','[]'::jsonb)) e(value)
-          where e.value->>'catalog_id'=v_trait.id::text and coalesce((e.value->>'level')::integer,0)>0)
-      )
+    select 1 from public.character_trait_adjustment_operations op
+    where op.catalog_trait_id=v_trait.id and op.result is not null
   ) into v_used;
 
   if v_used and (v_trait.prerequisites is distinct from p_prerequisites

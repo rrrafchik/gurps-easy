@@ -79,6 +79,16 @@ export function createCharacterApi(http, session) {
       return Array.isArray(result) ? result : [];
     },
 
+    async listTraitHistory(characterId, limit = 50) {
+      if (!characterId || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new TypeError("Некорректный запрос истории преимуществ и недостатков.");
+      }
+      const result = await run(() => http.post("/rest/v1/rpc/list_character_trait_history", {
+        p_character_id: characterId, p_limit: limit
+      }));
+      return Array.isArray(result) ? result : [];
+    },
+
     async awardPoints(characterId, amount, description) {
       if (!characterId || !Number.isInteger(amount) || amount < 1 || amount > 1000) throw new TypeError("Некорректное начисление очков.");
       const clean = requiredText(description, "Причина начисления", 500);

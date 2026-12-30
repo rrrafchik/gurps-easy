@@ -116,6 +116,12 @@ try {
     Write-Host "Manifest: manifest.json"
     Write-Host "Keep this directory private: the database dump contains account and campaign data."
 }
+catch {
+    if (Test-Path $backupDirectory) {
+        Remove-Item -Recurse -Force $backupDirectory
+    }
+    throw
+}
 finally {
     & docker exec $ContainerName rm -rf $containerTemp 2>$null | Out-Null
 }

@@ -77,6 +77,7 @@ declare
     'list_campaign_trait_catalog',
     'save_campaign_trait_catalog_entry',
     'save_campaign_trait_catalog_entry_v2',
+    'save_campaign_trait_catalog_entry_v3',
     'archive_campaign_trait_catalog_entry',
     'adjust_character_trait',
     'adjust_character_trait_v2',

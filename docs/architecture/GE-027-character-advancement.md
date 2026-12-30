@@ -1,6 +1,6 @@
 # GE-027 — развитие персонажа и очки персонажа (CP)
 
-**Статус:** модель self-service утверждена; ST/DX/IQ/HT и вторичные характеристики переведены на непосредственные CP-операции в feature branch. Навыки/преимущества требуют следующих структурированных этапов.
+**Статус:** модель self-service утверждена; ST/DX/IQ/HT, вторичные характеристики, структурированные навыки и первый срез преимуществ/недостатков реализованы в stacked feature branches. GE-027.7 добавляет read-only историю CP ledger для владельца и GM (GitHub Actions run 52791348877 PASS: 191/191 JS tests, migrations, SQL regression, GE-014). GE-027.5–027.7 ещё требуют локальной/browser acceptance; не считать весь GE-027 закрытым.
 **Дата:** 2026-12-24
 **Зависимости:** GE-017 rules engine, GE-019 character schema v2, GE-021 character state, campaign permissions.
 **Основная ветка:** development.
@@ -224,3 +224,12 @@ Implemented in feature branch ge-027-5-skill-advancement, stacked on GE-027.4:
 - Variable cost, enhancements/limitations, prerequisites, автоматические эффекты и Disadvantage Limit пока не реализованы.
 - Migration `0037_campaign_trait_advancement.sql`, SQL regression test 19.
 - CI, локальная Supabase/PostgREST и браузерная Owner/GM/Player приёмка pending.
+
+
+## Последующие вертикальные срезы GE-027.5–GE-027.7 (2026-12-30)
+
+- **GE-027.5:** структурированные навыки и серверная цена по Skill Cost Table, CP ledger, idempotency, GM notifications и session journal. Подробности: [GE-027.5-skill-advancement.md](GE-027.5-skill-advancement.md).
+- **GE-027.6:** campaign trait catalog, fixed/per-level преимущества и недостатки, no-refund decreases, disadvantage buy-off за CP, уведомления и session journal. Variable cost, enhancements/limitations, prerequisites и автоматические эффекты пока не реализованы. Подробности: [GE-027.6-traits-design.md](GE-027.6-traits-design.md).
+- **GE-027.7:** последние 50 CP ledger операций показываются владельцу персонажа и GM; другая роль не получает историю. Подробности: [GE-027.7-cp-ledger-history.md](GE-027.7-cp-ledger-history.md).
+
+Все новые SQL изменения append-only. До локальной и браузерной приёмки текущие feature branches не считать production-ready; не выполнять destructive migration или merge в development без отдельного согласования.

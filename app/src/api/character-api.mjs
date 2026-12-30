@@ -69,6 +69,16 @@ export function createCharacterApi(http, session) {
       return run(() => http.post("/rest/v1/rpc/get_character_point_account", { p_character_id: characterId }));
     },
 
+    async listPointLedger(characterId, limit = 50) {
+      if (!characterId || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new TypeError("Некорректный запрос истории CP.");
+      }
+      const result = await run(() => http.post("/rest/v1/rpc/list_character_point_ledger", {
+        p_character_id: characterId, p_limit: limit
+      }));
+      return Array.isArray(result) ? result : [];
+    },
+
     async awardPoints(characterId, amount, description) {
       if (!characterId || !Number.isInteger(amount) || amount < 1 || amount > 1000) throw new TypeError("Некорректное начисление очков.");
       const clean = requiredText(description, "Причина начисления", 500);

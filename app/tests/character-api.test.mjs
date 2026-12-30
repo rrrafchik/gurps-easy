@@ -20,6 +20,7 @@ function harness() {
       if (path.includes("list_campaign_characters")) return [sheet];
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
+      if (path.includes("list_character_point_ledger")) return [{ id: "l1", entry_type: "spend", category: "skills", delta: -2, description: "Навык", created_at: "2026-12-30T12:00:00Z" }];
       if (path.includes("adjust_character_attribute")) return {
         attribute: body.p_attribute, previous_value: 10, new_value: 10 + body.p_direction,
         cost: body.p_direction > 0 ? 10 : 0, refunded: 0, available: body.p_direction > 0 ? 0 : 10,
@@ -237,4 +238,17 @@ test("adjusts catalog-backed advantages and disadvantages through the protected 
   await assert.rejects(api.adjustTrait("ch1", "", 1, key), TypeError);
   await assert.rejects(api.adjustTrait("ch1", "trait-1", 0, key), TypeError);
   await assert.rejects(api.adjustTrait("ch1", "trait-1", -1, ""), TypeError);
+});
+
+test("lists the character CP ledger with a bounded server-side limit", async () => {
+  const { api, calls } = harness();
+  const result = await api.listPointLedger("ch1", 25);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].delta, -2);
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/list_character_point_ledger");
+  assert.deepEqual(call[2], { p_character_id: "ch1", p_limit: 25 });
+  await assert.rejects(api.listPointLedger(""), TypeError);
+  await assert.rejects(api.listPointLedger("ch1", 0), TypeError);
+  await assert.rejects(api.listPointLedger("ch1", 101), TypeError);
+  await assert.rejects(api.listPointLedger("ch1", 1.5), TypeError);
 });

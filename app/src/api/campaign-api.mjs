@@ -84,7 +84,7 @@ export function createCampaignApi(http, session) {
 
     async saveTraitCatalogEntry(campaignId, {
       id = null, traitType, name, description = "", costMode = "fixed",
-      baseCost, maxLevel = 1, source = "campaign custom"
+      baseCost, maxLevel = 1, source = "campaign custom", allowedModifiers = []
     } = {}) {
       if (!campaignId || !["advantage", "disadvantage"].includes(traitType)
         || !["fixed", "per_level"].includes(costMode)
@@ -93,6 +93,32 @@ export function createCampaignApi(http, session) {
         || (costMode === "fixed" && maxLevel !== 1)) {
         throw new TypeError("Некорректная стоимость или тип черты.");
       }
+      if (!Array.isArray(allowedModifiers) || allowedModifiers.length > 30
+        || (traitType === "disadvantage" && allowedModifiers.length)) {
+        throw new TypeError("Некорректный список модификаторов.");
+      }
+      const modifierIds = new Set();
+      let limitationTotal = 0;
+      const cleanModifiers = allowedModifiers.map(item => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError("Некорректный модификатор.");
+        const modifierId = String(item.id ?? "");
+        const modifierName = String(item.name ?? "").trim();
+        const kind = item.kind;
+        const percent = item.percent;
+        const modifierSource = String(item.source ?? "").trim();
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(modifierId)
+          || modifierIds.has(modifierId) || !modifierName || modifierName.length > 100
+          || !["enhancement", "limitation"].includes(kind) || !Number.isInteger(percent)
+          || (kind === "enhancement" && (percent < 1 || percent > 1000))
+          || (kind === "limitation" && (percent > -1 || percent < -80))
+          || modifierSource.length > 300) {
+          throw new TypeError("Проверьте название, тип, процент и источник каждого модификатора.");
+        }
+        modifierIds.add(modifierId);
+        if (kind === "limitation") limitationTotal += percent;
+        return { id: modifierId, name: modifierName, kind, percent, source: modifierSource };
+      });
+      if (limitationTotal < -80) throw new TypeError("Сумма limitations не может быть ниже −80%.");
       const cleanName = String(name ?? "").trim();
       if (!cleanName || cleanName.length > 120) throw new TypeError("Название черты: от 1 до 120 символов.");
       const cleanDescription = String(description ?? "");
@@ -100,10 +126,11 @@ export function createCampaignApi(http, session) {
       if (cleanDescription.length > 2000 || cleanSource.length > 300 || !cleanSource) {
         throw new TypeError("Описание или источник черты слишком длинный либо пустой.");
       }
-      return rpc("save_campaign_trait_catalog_entry", {
+      return rpc("save_campaign_trait_catalog_entry_v2", {
         p_campaign_id: campaignId, p_trait_id: id, p_trait_type: traitType,
         p_name: cleanName, p_description: cleanDescription, p_cost_mode: costMode,
-        p_base_cost: baseCost, p_max_level: maxLevel, p_source: cleanSource
+        p_base_cost: baseCost, p_max_level: maxLevel, p_source: cleanSource,
+        p_allowed_modifiers: cleanModifiers
       });
     },
 

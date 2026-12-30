@@ -13,7 +13,7 @@ export function getCharacterEditorReturnPath(campaignId) {
 export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi, libraryApi }) {
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики и статы"], ["skills", "Навыки"],
-    ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
+    ["advantages", "Преимущества"], ["disadvantages", "Недостатки"], ["quirks", "Причуды"],
     ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
   ];
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
@@ -553,11 +553,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         refreshDerived();
         content.append(derivedCard);
         if (manualAdjustments) content.append(manualAdjustments);
-      } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
+      } else if (["skills", "advantages", "disadvantages", "quirks", "equipment"].includes(activeTab)) {
         const config = {
           skills: { title: "Навыки", singular: "навык", description: "Укажите сложность и базовую характеристику. Автоматические default-ы, бонусы от талантов и ситуационные модификаторы пока не учитываются: покупайте здесь только навыки без применимого default. Повышение сразу списывает CP; понижение не возвращает очки." },
           advantages: { title: "Преимущества", singular: "преимущество", description: "Преимущества из каталога кампании покупаются сразу за CP. Понижение не возвращает очки. Свободные записи сохраняются как заметки без автоматической стоимости." },
           disadvantages: { title: "Недостатки", singular: "недостаток", description: "Добавление недостатка во время кампании не начисляет CP. Снятие (buy-off) оплачивается из общего баланса. Свободные записи сохраняются как заметки без автоматической стоимости." },
+          quirks: { title: "Причуды", singular: "причуду", description: "Небольшие особенности характера и поведения. В GURPS 4e причуда обычно даёт −1 CP при создании персонажа; во время кампании добавление или удаление здесь фиксируется без автоматического изменения баланса CP." },
           equipment: { title: "Снаряжение", singular: "предмет", description: "Укажите общую массу каждого предмета в фунтах. Если масса хотя бы одного предмета неизвестна, итоговая нагрузка не рассчитывается." }
         }[activeTab];
         const section = activeTab;

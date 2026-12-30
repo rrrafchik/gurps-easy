@@ -45,6 +45,7 @@ export function validateLibrarySeed(data,{maxEntries=10000}={}) {
   }
   if(type==="quirk"&&entry.rules_data?.cp_value!==-1) errors.push(`${at}: причуда GURPS 4e должна сохранять cp_value=-1`);
   if(type==="skill"&&(!["easy","average","hard","very_hard"].includes(entry.rules_data?.difficulty)||!["st","dx","iq","ht","per","will"].includes(entry.rules_data?.attribute))) errors.push(`${at}: навык требует difficulty и attribute`);
+  if(type==="skill"&&!entry.source_page.trim()) errors.push(`${at}.source_page: для навыка обязательна страница источника`);
  });
  return errors;
 }

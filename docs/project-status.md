@@ -59,3 +59,8 @@ GE-022–GE-024 реализованы в зафиксированном объ�
 - Автоматизированные браузерные проверки GE-015.4/015.5/016/017 ещё не выполнены.
 - Полная PostgREST/RPC поверхность, rate limiting, production HTTPS/redirects, нагрузка и независимый аудит не проверены.
 - Исходное ТЗ v2.0 — историческая база требований; актуальные решения фиксируются в ADR и текущих рабочих документах.
+
+
+## Дополнение по активной feature-ветке (2026-12-30)
+
+В stacked branch `ge-027-7-cp-ledger-history` поверх GE-027.6 добавлена GE-027.7: read-only история последних CP ledger операций для владельца персонажа и GM. Migration 0038, API, character sheet UI, SQL test 20, API test и GE-014/GE-008 allowlists добавлены. Ветка также содержит UI correction GE-027.5 для навыков на Will/Per. CI для последнего полного head, локальная Supabase/PostgREST и браузерная Owner/GM/Player приёмка пока pending. Ветка `development` не менялась.

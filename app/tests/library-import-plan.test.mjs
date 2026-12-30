@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createImportPlan } from "../scripts/plan-library-import.mjs";
+import { createImportPlan } from "../../scripts/plan-library-import.mjs";
 
 const entry={
  name:"Дальтонизм",name_original:"Colorblindness",entry_type:"disadvantage",

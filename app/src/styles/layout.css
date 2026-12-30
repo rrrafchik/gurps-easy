@@ -623,3 +623,36 @@ a.campaign-room-nav-link:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* GE-027.9: persistent advantage/disadvantage operation history */
+.character-trait-history {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.character-trait-history > summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.character-trait-history-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.character-trait-history-row {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+}
+.character-trait-history-row p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.character-trait-history-row time {
+  color: var(--color-muted);
+  font-size: 12px;
+}

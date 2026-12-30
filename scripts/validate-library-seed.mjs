@@ -39,7 +39,8 @@ export function validateLibrarySeed(data,{maxEntries=10000}={}) {
   if(type==="advantage"&&["fixed","per_level"].includes(entry.cost_mode)&&entry.base_cost<0) errors.push(`${at}.base_cost: преимущество не может иметь отрицательную стоимость CP`);
   if(["advantage","disadvantage"].includes(type)&&entry.cost_mode==="variable"&&Array.isArray(entry.rules_data?.variants)){
    entry.rules_data.variants.forEach((variant,i)=>{
-    const value=type==="disadvantage"?variant?.cp_value:(variant?.cp_value??variant?.cost);\n    if(!Number.isInteger(value)||(type==="disadvantage"?value>=0:value<0)) errors.push(`${at}.rules_data.variants[${i}]: некорректная стоимость CP`);
+    const value=type==="disadvantage"?variant?.cp_value:(variant?.cp_value??variant?.cost);
+    if(!Number.isInteger(value)||(type==="disadvantage"?value>=0:value<0)) errors.push(`${at}.rules_data.variants[${i}]: некорректная стоимость CP`);
    });
   }
   if(type==="quirk"&&entry.rules_data?.cp_value!==-1) errors.push(`${at}: причуда GURPS 4e должна сохранять cp_value=-1`);

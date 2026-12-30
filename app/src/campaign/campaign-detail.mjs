@@ -119,6 +119,10 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                 el("p", "", entry.description || "Без описания"),
                 el("small", "campaign-status", entry.source || "Источник не указан")
               );
+              if (Array.isArray(entry.allowed_modifiers) && entry.allowed_modifiers.length) {
+                row.append(el("p", "campaign-status",
+                  `Модификаторы: ${entry.allowed_modifiers.map(item => `${item.name} (${item.percent > 0 ? "+" : ""}${item.percent}%)`).join(", ")}`));
+              }
               if (entry.archived_at) row.append(el("span", "campaign-status", "Архивирована"));
               else {
                 const archive = button("Убрать из каталога", "button button-secondary");

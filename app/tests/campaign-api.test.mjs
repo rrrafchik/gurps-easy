@@ -143,4 +143,9 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
     allowedModifiers: [{ id: modifierId, name: "Ограничение", kind: "limitation", percent: -50 },
       { id: "22222222-2222-4222-8222-222222222222", name: "Ограничение 2", kind: "limitation", percent: -40 }]
   }), /−80%/);
+  await assert.rejects(api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 1,
+    allowedModifiers: [{ id: modifierId, name: "Усиление A", kind: "enhancement", percent: 600 },
+      { id: "22222222-2222-4222-8222-222222222222", name: "Усиление B", kind: "enhancement", percent: 500 }]
+  }), /+1000%/);
 });

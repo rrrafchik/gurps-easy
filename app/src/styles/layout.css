@@ -582,3 +582,44 @@ a.campaign-room-nav-link:focus-visible {
   color: var(--color-muted);
   font-size: 12px;
 }
+
+
+/* GE-027.8: campaign-configured advantage modifiers */
+.campaign-trait-modifier-builder,
+.character-trait-modifier-picker {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.campaign-trait-modifier-rows {
+  display: grid;
+  gap: 10px;
+}
+.campaign-trait-modifier-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+}
+.campaign-trait-modifier-row > button {
+  justify-self: start;
+}
+.character-trait-modifier-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.character-trait-modifier-choice small {
+  grid-column: 2;
+}
+@media (max-width: 600px) {
+  .campaign-trait-modifier-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

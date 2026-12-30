@@ -1010,3 +1010,10 @@ GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migration
 **Проверки:** по просьбе пользователя тесты не запускались. Migration 0040 не применялась к локальной Supabase; browser acceptance не выполнялась. `development` не менялась.
 
 - Migration 0040 также выполняет backfill уже завершённых операций GE-027.6 из immutable operation results, поэтому история не начинается с пустого листа после обновления.
+
+
+## GE-027.10 — требования и несовместимость черт (2026-12-30)
+
+В feature branch `ge-027-10-trait-prerequisites` добавлены migration 0041, server-side trigger, RPC v3 и интерфейс мастера для campaign-defined prerequisites/incompatibilities. Условия проверяются атомарно при покупке, повышении и снятии черт; активный prerequisite нельзя убрать, циклы запрещены, ограничения замораживаются после первой завершённой операции. Добавлены API и SQL regression tests/security allowlist. Это настраиваемые правила кампании, не универсальные правила GURPS.
+
+**Проверки:** тесты по просьбе пользователя не запускались; локальная база не менялась; браузерная приёмка не проводилась. `development` не менялась.

@@ -11,7 +11,9 @@ import {
   calculateSkillPointCost,
   calculateSkillRelativeLevel,
   calculateSkillLevel,
-  calculateNextSkillPoints
+  calculateNextSkillPoints,
+  calculateModifiedTraitCost,
+  calculateModifiedTraitLevelCost
 } from "../src/rules/gurps4e-character.mjs";
 
 const average = { st: 10, dx: 10, iq: 10, ht: 10 };
@@ -247,4 +249,27 @@ test("skill rules reject unknown difficulties, attributes and invalid point tota
   assert.equal(calculateSkillLevel(average, "per", "average", 4, { per: 2 }).level, 13);
   assert.throws(() => calculateNextSkillPoints(3, 1), /progression/);
   assert.throws(() => calculateNextSkillPoints(1.5, 1), /integer/);
+});
+
+
+test("GURPS 4e advantage modifiers calculate total cost with upward rounding", () => {
+  assert.equal(calculateModifiedTraitCost(5, 1, 50), 8);
+  assert.equal(calculateModifiedTraitCost(5, 2, 50), 15);
+  assert.equal(calculateModifiedTraitCost(10, 1, -25), 8);
+  assert.equal(calculateModifiedTraitCost(10, 1, -80), 2);
+  assert.equal(calculateModifiedTraitCost(10, 0, 100), 0);
+});
+
+test("modified leveled advantage charges only the increase in total modified cost", () => {
+  assert.equal(calculateModifiedTraitLevelCost(5, 0, 1, 50), 8);
+  assert.equal(calculateModifiedTraitLevelCost(5, 1, 2, 50), 7);
+  assert.equal(calculateModifiedTraitLevelCost(10, 1, 2, -25), 8);
+});
+
+test("modified trait cost rejects invalid bounds and non-integer inputs", () => {
+  assert.throws(() => calculateModifiedTraitCost(0, 1, 0), /baseCost/);
+  assert.throws(() => calculateModifiedTraitCost(1, -1, 0), /level/);
+  assert.throws(() => calculateModifiedTraitCost(1, 1, -81), /modifier/);
+  assert.throws(() => calculateModifiedTraitCost(1, 1, 10.5), /integer/);
+  assert.throws(() => calculateModifiedTraitLevelCost(5, 1, 3, 0), /exactly one/);
 });

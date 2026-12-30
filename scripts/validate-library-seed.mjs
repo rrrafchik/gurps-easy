@@ -35,6 +35,13 @@ export function validateLibrarySeed(data,{maxEntries=10000}={}) {
   if(typeof entry.source_page!=="string"||entry.source_page.length>100) errors.push(`${at}.source_page: требуется строка до 100 символов`);
   if(typeof entry.translation_credit!=="string"||entry.translation_credit.length>300) errors.push(`${at}.translation_credit: требуется строка до 300 символов`);
   if(entry.license_note!==undefined&&(typeof entry.license_note!=="string"||entry.license_note.length>1000)) errors.push(`${at}.license_note: строка до 1000 символов`);
+  if(type==="disadvantage"&&["fixed","per_level"].includes(entry.cost_mode)&&entry.base_cost>=0) errors.push(`${at}.base_cost: недостаток должен иметь отрицательную стоимость CP`);
+  if(type==="advantage"&&["fixed","per_level"].includes(entry.cost_mode)&&entry.base_cost<0) errors.push(`${at}.base_cost: преимущество не может иметь отрицательную стоимость CP`);
+  if(["advantage","disadvantage"].includes(type)&&entry.cost_mode==="variable"&&Array.isArray(entry.rules_data?.variants)){
+   entry.rules_data.variants.forEach((variant,i)=>{
+    if(!Number.isInteger(variant?.cp_value)||(type==="disadvantage"?variant.cp_value>=0:variant.cp_value<0)) errors.push(`${at}.rules_data.variants[${i}]: некорректная стоимость CP`);
+   });
+  }
   if(type==="quirk"&&entry.rules_data?.cp_value!==-1) errors.push(`${at}: причуда GURPS 4e должна сохранять cp_value=-1`);
   if(type==="skill"&&(!["easy","average","hard","very_hard"].includes(entry.rules_data?.difficulty)||!["st","dx","iq","ht"].includes(entry.rules_data?.attribute))) errors.push(`${at}: навык требует difficulty и attribute`);
  });

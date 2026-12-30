@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 
 function Invoke-DockerChecked {
     param([string[]]$Arguments, [string]$Action)
-    & docker @Arguments
+    & docker @Arguments | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw "Docker command failed while $Action (exit code $LASTEXITCODE)."
     }
@@ -28,7 +28,7 @@ if ($LASTEXITCODE -ne 0 -or $running -ne "true") {
     throw "PostgreSQL container '$ContainerName' is not running. No backup was created."
 }
 
-$timestamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss")
+$timestamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss") + "-" + [guid]::NewGuid().ToString("N").Substring(0, 8)
 $backupDirectory = Join-Path $BackupRoot "gurps-easy-$timestamp"
 New-Item -ItemType Directory -Force -Path $backupDirectory | Out-Null
 $backupDirectory = (Resolve-Path $backupDirectory).Path

@@ -49,7 +49,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     }
     panel.querySelector(".loading-state")?.remove();
     let traitCatalog = [];
-    // Legacy campaign catalog remains loaded only for existing character entries until global trait progression is migrated.
+    // Read-only compatibility catalog: existing character entries still reference campaign catalog IDs.
+    try {
+      traitCatalog = await campaignApi.listTraitCatalog(campaignId);
+    } catch (error) {
+      panel.append(el("p", "notice-error", `Не удалось загрузить совместимость старых черт: ${errorText(error)}`));
+    }
     let migrationRequired = false;
     let initialData;
     try {

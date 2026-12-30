@@ -655,6 +655,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               status.textContent = `${result.trait_name}: добавлено. ${result.cost ? `Списано ${result.cost} CP.` : "CP не начисляются и не списываются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
               await refreshAccount();
               renderEntries();
+              await refreshTraitHistory();
             } catch (error) {
               status.textContent = errorText(error);
             } finally {

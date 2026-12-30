@@ -723,6 +723,53 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           content.append(catalogBox);
           refreshGlobalTraits();
         }
+        if (section === "quirks" && libraryApi) {
+          const box = el("section", "feature-card character-global-library-picker");
+          box.append(el("strong", "", "Причуды из общей библиотеки"));
+          const search = field(box, "globalQuirkSearch", "Найти причуду", { required: false, maxLength: 120 });
+          const select = selectField(box, "globalQuirkSelect", "Выберите причуду", [["", "Введите запрос для поиска"]]);
+          const description = el("p", "campaign-status", "Причуды — небольшие особенности характера и поведения.");
+          const add = button("Добавить причуду в лист", "button button-secondary");
+          add.type = "button";
+          add.disabled = true;
+          let entries = [];
+          let selected = null;
+          const refresh = async () => {
+            try {
+              entries = await libraryApi.list({ type: "quirk", search: search.value });
+              select.replaceChildren(new Option(entries.length ? "Выберите причуду…" : "Ничего не найдено", ""));
+              for (const entry of entries) select.append(new Option(entry.name, entry.id));
+              selected = null;
+              add.disabled = true;
+              description.textContent = entries.length ? `Найдено: ${entries.length}. Выберите запись.` : "По запросу ничего не найдено.";
+            } catch (error) {
+              description.textContent = `Не удалось загрузить причуды: ${errorText(error)}`;
+              add.disabled = true;
+            }
+          };
+          search.addEventListener("change", refresh);
+          select.addEventListener("change", () => {
+            selected = entries.find(entry => entry.id === select.value) || null;
+            description.textContent = selected
+              ? [selected.summary, selected.description, selected.source, selected.source_page].filter(Boolean).join(" · ")
+              : "Выберите причуду.";
+            add.disabled = !selected;
+          });
+          add.addEventListener("click", () => {
+            if (!selected || draft.quirks.some(item => item.library_entry_id === selected.id)) return;
+            draft.quirks.push({
+              id: globalThis.crypto?.randomUUID?.() || `quirk-${Date.now()}`,
+              library_entry_id: selected.id, name: selected.name,
+              notes: selected.summary || "", source: selected.source || "Общая библиотека"
+            });
+            dirty = true;
+            status.textContent = "Причуда добавлена. Сохраните лист персонажа.";
+            renderEntries();
+          });
+          box.append(search, select, description, add);
+          content.append(box);
+          refresh();
+        }
         const inventorySummary = section === "equipment" ? el("p", "inventory-summary campaign-status") : null;
         const filters = el("div", "character-entry-filters");
         const searchInput = field(filters, "entrySearch", "Поиск по названию и заметкам", { required: false });

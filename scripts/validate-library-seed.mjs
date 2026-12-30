@@ -1,0 +1,54 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const TYPES=new Set(["skill","advantage","disadvantage","quirk","technique","spell","equipment","template","other"]);
+const COST_MODES=new Set(["none","fixed","per_level","variable"]);
+const MAX_FILE_BYTES=10*1024*1024;
+
+export function validateLibrarySeed(data,{maxEntries=10000}={}) {
+ const errors=[];
+ if(!data||typeof data!=="object"||Array.isArray(data)) return ["root: ожидается JSON-объект"];
+ if(data.schema_version!==1) errors.push("schema_version: поддерживается только версия 1");
+ if(!Array.isArray(data.entries)) return [...errors,"entries: ожидается массив"];
+ if(data.entries.length>maxEntries) errors.push(`entries: превышен лимит ${maxEntries}`);
+ const seen=new Set();
+ data.entries.forEach((entry,index)=>{
+  const at=`entries[${index}]`;
+  if(!entry||typeof entry!=="object"||Array.isArray(entry)){errors.push(`${at}: ожидается объект`);return;}
+  const name=typeof entry.name==="string"?entry.name.trim():"";
+  if(!name||name.length>160) errors.push(`${at}.name: требуется 1–160 символов`);
+  const type=entry.entry_type;
+  if(!TYPES.has(type)) errors.push(`${at}.entry_type: неизвестная категория`);
+  const key=`${type}:${name.toLocaleLowerCase("ru")}`;
+  if(name&&seen.has(key)) errors.push(`${at}: дубликат ${name}`); else if(name) seen.add(key);
+  if(typeof entry.name_original!=="string"||entry.name_original.length>160) errors.push(`${at}.name_original: требуется строка до 160 символов`);
+  for(const field of ["summary","description"]) if(typeof entry[field]!=="string"||entry[field].length>(field==="summary"?2000:20000)) errors.push(`${at}.${field}: некорректная строка`);
+  if(!COST_MODES.has(entry.cost_mode)) errors.push(`${at}.cost_mode: неизвестная модель стоимости`);
+  if(["fixed","per_level"].includes(entry.cost_mode)&&(!Number.isInteger(entry.base_cost)||entry.base_cost<0||entry.base_cost>10000)) errors.push(`${at}.base_cost: требуется целое число 0–10000`);
+  if(["none","variable"].includes(entry.cost_mode)&&entry.base_cost!==undefined&&entry.base_cost!==null) errors.push(`${at}.base_cost: должен отсутствовать для этой модели`);
+  if(!Number.isInteger(entry.max_level)||entry.max_level<1||entry.max_level>1000) errors.push(`${at}.max_level: требуется целое число 1–1000`);
+  if(entry.cost_mode==="fixed"&&entry.max_level!==1) errors.push(`${at}.max_level: fixed требует уровень 1`);
+  if(!entry.rules_data||typeof entry.rules_data!=="object"||Array.isArray(entry.rules_data)) errors.push(`${at}.rules_data: требуется объект`);
+  if(!Array.isArray(entry.tags)||entry.tags.length>50||entry.tags.some(t=>typeof t!=="string"||t.length>80)) errors.push(`${at}.tags: требуется массив до 50 строк`);
+  if(typeof entry.source!=="string"||!entry.source.trim()||entry.source.length>300) errors.push(`${at}.source: обязателен источник до 300 символов`);
+  if(typeof entry.source_page!=="string"||entry.source_page.length>100) errors.push(`${at}.source_page: требуется строка до 100 символов`);
+  if(typeof entry.translation_credit!=="string"||entry.translation_credit.length>300) errors.push(`${at}.translation_credit: требуется строка до 300 символов`);
+  if(entry.license_note!==undefined&&(typeof entry.license_note!=="string"||entry.license_note.length>1000)) errors.push(`${at}.license_note: строка до 1000 символов`);
+  if(type==="quirk"&&entry.rules_data?.cp_value!==-1) errors.push(`${at}: причуда GURPS 4e должна сохранять cp_value=-1`);
+  if(type==="skill"&&(!["easy","average","hard","very_hard"].includes(entry.rules_data?.difficulty)||!["st","dx","iq","ht"].includes(entry.rules_data?.attribute))) errors.push(`${at}: навык требует difficulty и attribute`);
+ });
+ return errors;
+}
+
+function main() {
+ const args=process.argv.slice(2),dryRun=args.includes("--dry-run");
+ const file=args.find(arg=>!arg.startsWith("--"));
+ if(!file){process.stderr.write("Использование: node scripts/validate-library-seed.mjs <seed.json> [--dry-run]\\n");process.exitCode=2;return;}
+ const resolved=path.resolve(file),stat=fs.statSync(resolved);
+ if(stat.size>MAX_FILE_BYTES) throw new Error("Файл превышает лимит 10 МБ");
+ const data=JSON.parse(fs.readFileSync(resolved,"utf8"));
+ const errors=validateLibrarySeed(data);
+ if(errors.length){process.stderr.write(errors.join("\\n")+"\\n");process.exitCode=1;return;}
+ process.stdout.write(`Проверка пройдена: ${data.entries.length} записей. ${dryRun?"Dry-run: база не изменялась.":"Это только проверка файла; импорт в БД не выполняется."}\\n`);
+}
+if(import.meta.url===new URL(`file://${process.argv[1]?.replaceAll("\\\\","/")}`).href) main();

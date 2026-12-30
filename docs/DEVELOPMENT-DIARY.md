@@ -927,3 +927,16 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 Источники предварительно изучены по Basic Set: Characters, Fourth Edition, pp. 11, 32, 101, 119–121. Англоязычные доступные страницы подтверждают типы стоимости преимуществ, процентные modifiers и округление вверх, ограничение limitations −80%, а также правило, что недостатки, приобретённые во время игры, не дают дополнительных CP. Русскоязычный экземпляр пользователя для этих страниц ещё не сверялся.
 
 **Runtime-код и SQL не менялись.** Это проектный документ, не утверждение окончательной модели. Открытые решения перечислены в разделе 10 спецификации; до их согласования GE-027.6 runtime implementation не начинать. Локальная приёмка GE-027.4–027.5 остаётся отдельной задачей.
+
+
+## GE-026 — локальный PostgreSQL backup helper (2026-12-30)
+
+В ветке `ge-027-6-traits-design` добавлен `scripts/backup-local-supabase.ps1`:
+- проверяет Docker и локальный PostgreSQL container;
+- создаёт custom-format pg_dump базы postgres (включая Supabase Auth DB records);
+- отдельно сохраняет global role definitions без password hashes;
+- валидирует archive через pg_restore --list;
+- пишет manifest с commit SHA, размерами и SHA-256;
+- сохраняет всё в уникальную папку backups/, исключённую из Git.
+
+Обновлена GE-026 эксплуатационная документация. Скрипт не копирует внешние Storage files, Docker/Supabase secrets или deployment config. Он не выполняет restore и не является подтверждением полного backup/restore readiness. Выполнение на машине пользователя и restore drill ещё pending. Скрипт добавлен, но не запускался в CI или локальном окружении пользователя.

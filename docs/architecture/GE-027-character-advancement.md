@@ -246,3 +246,10 @@ Implemented in feature branch ge-027-5-skill-advancement, stacked on GE-027.4:
 - Источник: *Basic Set: Characters*, p. 101; английская копия предварительно сверена, русский экземпляр страницы ещё требует сверки.
 
 Подробности: [GE-027.8-trait-modifiers.md](GE-027.8-trait-modifiers.md).
+
+
+## GE-027.9 — постоянная история черт (2026-12-30)
+
+Добавлена append-only таблица `character_trait_history` и read-only RPC `list_character_trait_history`. История фиксирует все catalog-backed изменения преимуществ/недостатков, включая операции без CP movement, и не дублирует записи при idempotent retry. Владелец и GM видят историю на листе персонажа; другие участники не имеют доступа. Trigger создаёт запись в той же транзакции, что и завершение progression operation. Tests added, not run by user request.
+
+Подробности: [GE-027.9-trait-history.md](GE-027.9-trait-history.md).

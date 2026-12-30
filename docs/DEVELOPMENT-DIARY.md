@@ -956,3 +956,10 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 Пока не поддерживаются variable-cost traits, enhancements/limitations, prerequisites, автоматические эффекты и Disadvantage Limit. Источники GURPS Basic Set pp. 11, 32, 101, 119–121 предварительно сверены по англоязычной копии; пользовательский русский экземпляр требует сверки.
 
 GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migrations, full SQL regression suite including test 19, and GE-014. Локальная Supabase/PostgREST и браузерная Owner/GM/Player приёмка pending. Runtime changes находятся в stacked feature branch; `development` не менялась.
+
+
+### Дополнительный аудит GE-027.5/GE-027.6 — исправление отображения навыков (2026-12-30)
+
+При повторном просмотре UI обнаружено расхождение: форма настройки навыка разрешала controlling attributes Will и Per, а SQL RPC и rules engine также поддерживали их, но условие отображения карточки/кнопок развития в character editor пропускало только ST/DX/IQ/HT. Из-за этого корректно настроенные навыки на Will или Per выглядели как ненастроенные и не показывали уровень/кнопки CP-развития.
+
+Исправлено условие отображения в `app/src/character/character-editor.mjs`: теперь поддерживаются все шесть вариантов ST/DX/IQ/HT/Will/Per. Существующие unit tests rules engine уже содержат проверки Will и Per; отдельная браузерная проверка остаётся pending. Изменение находится в feature branch, не в development.

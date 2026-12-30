@@ -41,7 +41,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         const catalogPanel = el("section", "feature-card campaign-trait-catalog");
         catalogPanel.append(
           el("h2", "", "Каталог преимуществ и недостатков"),
-          el("p", "lead", "Мастер задаёт стоимость черты один раз. Игроки покупают преимущества и снимают недостатки самостоятельно; одобрение не требуется. Поддерживаются фиксированная и уровневaя стоимость; мастер может задать допустимые enhancements/limitations для преимуществ.")
+          el("p", "lead", "Мастер задаёт стоимость черты один раз. Игроки покупают преимущества и снимают недостатки самостоятельно; одобрение не требуется. Поддерживаются фиксированная и уровневая стоимость, допустимые enhancements/limitations, prerequisites и несовместимости, заданные мастером для кампании.")
         );
         const catalogStatus = el("p", "campaign-status", "");
         const catalogList = el("div", "campaign-list");

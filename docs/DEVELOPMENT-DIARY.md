@@ -963,3 +963,17 @@ GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migration
 При повторном просмотре UI обнаружено расхождение: форма настройки навыка разрешала controlling attributes Will и Per, а SQL RPC и rules engine также поддерживали их, но условие отображения карточки/кнопок развития в character editor пропускало только ST/DX/IQ/HT. Из-за этого корректно настроенные навыки на Will или Per выглядели как ненастроенные и не показывали уровень/кнопки CP-развития.
 
 Исправлено условие отображения в `app/src/character/character-editor.mjs`: теперь поддерживаются все шесть вариантов ST/DX/IQ/HT/Will/Per. Существующие unit tests rules engine уже содержат проверки Will и Per; отдельная браузерная проверка остаётся pending. Изменение находится в feature branch, не в development.
+
+
+## GE-027.7 — история операций CP (2026-12-30)
+
+Создан stacked branch `ge-027-7-cp-ledger-history` поверх GE-027.6. Добавлен read-only просмотр фактического `character_point_ledger` в раскрываемом блоке баланса персонажа:
+- новая append-only migration `0038_character_point_ledger_history.sql` добавляет `list_character_point_ledger`;
+- доступ только владельцу персонажа и GM/Owner с `character.manage`; другой игрок не видит историю;
+- RPC возвращает последние операции с категорией, delta, описанием и временем, без actor_id; limit ограничен 1–100;
+- character editor показывает последние 50 записей и обновляет историю после начисления/покупки/понижения;
+- ошибка истории не блокирует отображение CP balance;
+- добавлен SQL regression test 20, API unit test, обновлены GE-014/GE-008 allowlists;
+- добавлена спецификация `docs/architecture/GE-027.7-cp-ledger-history.md`.
+
+Изменения не затрагивают начисление/списание CP, существующие записи ledger или правила GURPS. CI на полном head ветки и локальная/browser acceptance ещё не подтверждены. `development` не менялась.

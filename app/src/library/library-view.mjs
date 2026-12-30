@@ -2,6 +2,27 @@ import { button, card, el, field, notice, selectField } from "../core/dom.mjs";
 
 const TYPES=[["","Все категории"],["skill","Навыки"],["advantage","Преимущества"],["disadvantage","Недостатки"],["quirk","Причуды"],["technique","Техники"],["spell","Заклинания"],["equipment","Снаряжение"],["template","Шаблоны"],["other","Прочее"]];
 const LABELS=Object.fromEntries(TYPES);
+
+const RULE_LABELS={kind:"Тип",levels:"Есть уровни",level_unit:"Шаг уровня",cp_value:"Стоимость",cp_value_options:"Варианты стоимости",attribute:"Базовая характеристика",difficulty:"Сложность",default:"Значение по умолчанию",effect:"Эффект",notes:"Примечания",variants:"Варианты",requires_build:"Требует настройки",cost_factors:"Факторы стоимости",selectable_senses:"Выбираемые чувства",mutually_exclusive:"Несовместимо с",requires_custom_description:"Требует собственного описания"};
+const ATTRIBUTE_LABELS={st:"Сила (ST)",dx:"Ловкость (DX)",iq:"Интеллект (IQ)",ht:"Здоровье (HT)",per:"Восприятие (Per)",will:"Сила воли (Will)"};
+const DIFFICULTY_LABELS={easy:"Лёгкий",average:"Средний",hard:"Сложный",very_hard:"Очень сложный"};
+function formatRuleValue(key,value){
+ if(typeof value==="boolean")return value?"Да":"Нет";
+ if(Array.isArray(value))return value.map(item=>typeof item==="object"?Object.entries(item).map(([k,v])=>`${RULE_LABELS[k]||k}: ${formatRuleValue(k,v)}`).join(", "):String(item)).join("; ");
+ if(value&&typeof value==="object")return Object.entries(value).map(([k,v])=>`${RULE_LABELS[k]||k}: ${formatRuleValue(k,v)}`).join("; ");
+ if(key==="attribute")return ATTRIBUTE_LABELS[value]||String(value);
+ if(key==="difficulty")return DIFFICULTY_LABELS[value]||String(value);
+ if(key==="kind")return ({physical:"Физическое",mental:"Ментальное",social:"Социальное",supernatural:"Сверхъестественное"})[value]||String(value);
+ return String(value);
+}
+function appendRulesData(parent,data){
+ if(!data||typeof data!=="object"||!Object.keys(data).length)return;
+ const section=el("section","library-rules-data");section.append(el("h4","","Параметры по правилам"));
+ const list=el("dl","library-rules-list");
+ for(const [key,value] of Object.entries(data)){list.append(el("dt","",RULE_LABELS[key]||key.replaceAll("_"," ")),el("dd","",formatRuleValue(key,value)));}
+ section.append(list);parent.append(section);
+}
+
 export function createLibraryRenderer({root,libraryApi}) {
  return async function renderLibrary() {
   const panel=card("Общая библиотека GURPS","Материалы доступны всем кампаниям. Homebrew-записи видны всем пользователям.");
@@ -29,6 +50,7 @@ export function createLibraryRenderer({root,libraryApi}) {
      details.append(el("summary","","Полное описание"));
      details.append(el("p","",entry.description||"Описание пока не добавлено."));
      item.append(details);
+     appendRulesData(item,entry.rules_data);
      if(entry.tags?.length)item.append(el("p","campaign-status",entry.tags.join(" · ")));
      results.append(item);
     }

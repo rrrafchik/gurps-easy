@@ -128,3 +128,14 @@ The current implementation supports difficulty classes Easy/Average/Hard/Very Ha
 Will/Per controlling values use IQ plus the existing secondary adjustments.
 
 **Verification status:** the table was cross-checked against an accessible English Basic Set scan for this implementation. The user's Russian copy has not yet been checked on pp. 168–170. Default-based skill calculations, techniques, Talents/Advantages bonuses, wildcard skills, familiarity and situational modifiers are not part of GE-027.5; the UI warns that current skill levels are base values only.
+
+
+## GE-017.4 — modified advantage cost (GE-027.8)
+
+Added pure functions:
+- `calculateModifiedTraitCost(baseCost, level, netModifierPercent)`;
+- `calculateModifiedTraitLevelCost(baseCost, currentLevel, nextLevel, netModifierPercent)`.
+
+Source: *GURPS Basic Set: Characters*, Fourth Edition, p. 101 — enhancement/limitation percentage arithmetic, upward rounding to whole CP, and the −80% total limitation cap. **Verification status:** preliminary cross-check against the accessible English copy; the corresponding page in the user's Russian copy still requires verification. The application adds a technical +1000% cap on total enhancements as an explicit platform guardrail, not a GURPS rule.
+
+The helpers calculate point cost only. They do not apply trait effects, validate prerequisites, or infer any combat/attribute bonuses. Modifier definitions are campaign-specific and come from the trusted GM catalog; the rules module does not own a catalogue of advantages or modifiers.

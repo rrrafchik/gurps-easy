@@ -48,6 +48,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       return;
     }
     panel.querySelector(".loading-state")?.remove();
+    let traitCatalog = [];
+    try {
+      traitCatalog = await campaignApi.listTraitCatalog(campaignId);
+    } catch (error) {
+      panel.append(el("p", "notice-error", `Не удалось загрузить каталог преимуществ и недостатков: ${errorText(error)}`));
+    }
     let migrationRequired = false;
     let initialData;
     try {
@@ -512,13 +518,56 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
         const config = {
           skills: { title: "Навыки", singular: "навык", description: "Укажите сложность и базовую характеристику. Автоматические default-ы, бонусы от талантов и ситуационные модификаторы пока не учитываются: покупайте здесь только навыки без применимого default. Повышение сразу списывает CP; понижение не возвращает очки." },
-          advantages: { title: "Преимущества", singular: "преимущество", description: "Пока фиксируем название и заметки; очковая стоимость здесь не рассчитывается." },
-          disadvantages: { title: "Недостатки", singular: "недостаток", description: "Пока фиксируем название и заметки; очковая стоимость здесь не рассчитывается." },
+          advantages: { title: "Преимущества", singular: "преимущество", description: "Преимущества из каталога кампании покупаются сразу за CP. Понижение не возвращает очки. Свободные записи сохраняются как заметки без автоматической стоимости." },
+          disadvantages: { title: "Недостатки", singular: "недостаток", description: "Добавление недостатка во время кампании не начисляет CP. Снятие (buy-off) оплачивается из общего баланса. Свободные записи сохраняются как заметки без автоматической стоимости." },
           equipment: { title: "Снаряжение", singular: "предмет", description: "Укажите общую массу каждого предмета в фунтах. Если масса хотя бы одного предмета неизвестна, итоговая нагрузка не рассчитывается." }
         }[activeTab];
         const section = activeTab;
         content.append(el("p", "lead", config.description));
         const list = el("div", "character-entry-list");
+        const catalogOptions = traitCatalog
+          .filter(item => item.trait_type === section.slice(0, -1) && !item.archived_at)
+          .map(item => [item.id, `${item.name} · ${item.cost_mode === "fixed" ? item.base_cost + " CP" : item.base_cost + " CP/уровень"}`]);
+        let catalogSelect = null;
+        let catalogAddButton = null;
+        if (section === "advantages" || section === "disadvantages") {
+          const catalogBox = el("div", "feature-card character-trait-catalog-picker");
+          catalogBox.append(el("strong", "", "Черты из каталога кампании"));
+          catalogSelect = selectField(catalogBox, "catalogTrait", "Выберите черту", [
+            ["", catalogOptions.length ? "Выберите черту…" : "В каталоге пока нет доступных черт"],
+            ...catalogOptions
+          ]);
+          catalogAddButton = button(section === "advantages" ? "Добавить и оплатить" : "Добавить недостаток", "button button-secondary");
+          catalogAddButton.type = "button";
+          catalogAddButton.disabled = creating || !catalogOptions.length || !characterApi.adjustTrait;
+          if (creating) catalogBox.append(el("p", "campaign-status", "Сначала создайте персонажа, затем добавляйте оплачиваемые черты."));
+          catalogAddButton.addEventListener("click", async () => {
+            if (!catalogSelect.value || !character || dirty) {
+              status.textContent = dirty
+                ? "Сначала сохраните изменения листа."
+                : "Сначала выберите черту из каталога.";
+              return;
+            }
+            catalogAddButton.disabled = true;
+            try {
+              const key = globalThis.crypto?.randomUUID?.();
+              if (!key) throw new Error("Браузер не поддерживает безопасный ключ операции.");
+              const result = await characterApi.adjustTrait(character.id, catalogSelect.value, 1, key);
+              const refreshed = await characterApi.get(character.id);
+              character = refreshed;
+              Object.assign(draft, structuredClone(refreshed.data));
+              status.textContent = `${result.trait_name}: добавлено. ${result.cost ? `Списано ${result.cost} CP.` : "CP не начисляются и не списываются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
+              await refreshAccount();
+              renderEntries();
+            } catch (error) {
+              status.textContent = errorText(error);
+            } finally {
+              catalogAddButton.disabled = false;
+            }
+          });
+          catalogBox.append(catalogAddButton);
+          content.append(catalogBox);
+        }
         const inventorySummary = section === "equipment" ? el("p", "inventory-summary campaign-status") : null;
         const filters = el("div", "character-entry-filters");
         const searchInput = field(filters, "entrySearch", "Поиск по названию и заметкам", { required: false });
@@ -692,6 +741,63 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 row.append(el("p", "campaign-status", "Не настроен: выберите сложность и базовую характеристику через «Изменить»."));
               }
             }
+            if (section === "advantages" || section === "disadvantages") {
+              if (entry.catalog_id) {
+                const level = Number.isInteger(entry.level) ? entry.level : 0;
+                const pointValue = Number.isInteger(entry.points) ? entry.points : 0;
+                const typeLabel = section === "advantages" ? "Преимущество" : "Недостаток";
+                row.append(el("p", "campaign-status",
+                  `${typeLabel} · уровень ${level} · ${pointValue > 0 ? "+" : ""}${pointValue} CP в стоимости персонажа`));
+                if (character?.owner_id === user.id && characterApi.adjustTrait) {
+                  const controls = el("div", "character-advancement-controls");
+                  const increasingCost = section === "advantages" ? Number(entry.base_cost || 0) : 0;
+                  const decreasingCost = section === "disadvantages" ? Number(entry.base_cost || 0) : 0;
+                  const increase = button(
+                    section === "advantages" ? `+ уровень · ${increasingCost} CP` : "+ уровень · без начисления CP",
+                    "button button-secondary character-attribute-purchase"
+                  );
+                  const decrease = button(
+                    section === "disadvantages" ? `− уровень · buy-off ${decreasingCost} CP` : "− уровень · без возврата CP",
+                    "button button-secondary character-attribute-decrease"
+                  );
+                  increase.type = "button"; decrease.type = "button";
+                  increase.disabled = entry.cost_mode === "fixed" && level > 0;
+                  decrease.disabled = level === 0;
+                  const adjustTrait = async (direction, control) => {
+                    if (dirty) {
+                      status.textContent = "Сначала сохраните изменения листа, затем меняйте черту.";
+                      return;
+                    }
+                    control.disabled = true;
+                    const storageKey = `gurps-easy:trait-adjustment:${character.id}:${entry.catalog_id}:${direction}`;
+                    try {
+                      let operationKey = null;
+                      try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
+                      operationKey ||= globalThis.crypto?.randomUUID?.();
+                      if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции.");
+                      try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                      const result = await characterApi.adjustTrait(character.id, entry.catalog_id, direction, operationKey);
+                      const refreshed = await characterApi.get(character.id);
+                      try { globalThis.localStorage?.removeItem(storageKey); } catch {}
+                      character = refreshed;
+                      Object.assign(draft, structuredClone(refreshed.data));
+                      status.textContent = `${result.trait_name}: уровень ${result.previous_level} → ${result.new_level}.${result.cost ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
+                      await refreshAccount();
+                      renderEntries();
+                    } catch (error) {
+                      status.textContent = errorText(error);
+                      control.disabled = false;
+                    }
+                  };
+                  increase.addEventListener("click", () => adjustTrait(1, increase));
+                  decrease.addEventListener("click", () => adjustTrait(-1, decrease));
+                  controls.append(increase, decrease);
+                  row.append(controls);
+                }
+              } else {
+                row.append(el("p", "campaign-status", "Свободная запись: не связана с каталогом, стоимость CP не рассчитывается."));
+              }
+            }
             if (section === "equipment") {
               row.append(el("span", "campaign-status", ({ item: "Предмет", weapon: "Оружие", armor: "Броня", tool: "Инструмент", consumable: "Расходуемое" })[entry.kind] || "Предмет"));
               row.append(el("p", "campaign-status", `Количество: ${entry.quantity ?? 1}`));
@@ -705,7 +811,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 ? "На хранении · не влияет на нагрузку"
                 : "Персонаж несёт · учитывается в нагрузке"));
             }
-            if (canEdit) {
+            if (canEdit && !entry.catalog_id) {
               const actions = el("div", "home-actions");
               const quickSection = section === "skills" ? "skills" : section === "equipment" && entry.kind === "weapon" ? "weapons" : null;
               if (quickSection) {

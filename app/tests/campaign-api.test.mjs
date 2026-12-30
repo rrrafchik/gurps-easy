@@ -111,11 +111,11 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
   await api.saveTraitCatalogEntry("c1", {
     traitType: "advantage", name: "Ночное зрение", costMode: "fixed", baseCost: 5, maxLevel: 1
   });
-  assert.equal(calls[1][1], "/rest/v1/rpc/save_campaign_trait_catalog_entry_v2");
+  assert.equal(calls[1][1], "/rest/v1/rpc/save_campaign_trait_catalog_entry_v3");
   assert.deepEqual(calls[1][2], {
     p_campaign_id: "c1", p_trait_id: null, p_trait_type: "advantage",
     p_name: "Ночное зрение", p_description: "", p_cost_mode: "fixed",
-    p_base_cost: 5, p_max_level: 1, p_source: "campaign custom", p_allowed_modifiers: []
+    p_base_cost: 5, p_max_level: 1, p_source: "campaign custom", p_allowed_modifiers: [],\n    p_prerequisites: [], p_incompatible_trait_ids: []
   });
   await api.archiveTraitCatalogEntry("c1", "trait-1");
   assert.equal(calls[2][1], "/rest/v1/rpc/archive_campaign_trait_catalog_entry");
@@ -130,7 +130,7 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
     traitType: "advantage", name: "Усиленное зрение", costMode: "fixed", baseCost: 5, maxLevel: 1,
     allowedModifiers: [{ id: modifierId, name: "Усиление", kind: "enhancement", percent: 50 }]
   });
-  assert.equal(calls[3][1], "/rest/v1/rpc/save_campaign_trait_catalog_entry_v2");
+  assert.equal(calls[3][1], "/rest/v1/rpc/save_campaign_trait_catalog_entry_v3");
   assert.deepEqual(calls[3][2].p_allowed_modifiers, [
     { id: modifierId, name: "Усиление", kind: "enhancement", percent: 50, source: "" }
   ]);
@@ -148,4 +148,22 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
     allowedModifiers: [{ id: modifierId, name: "Усиление A", kind: "enhancement", percent: 600 },
       { id: "22222222-2222-4222-8222-222222222222", name: "Усиление B", kind: "enhancement", percent: 500 }]
   }), /\+1000%/);
+  const prerequisiteId = "33333333-3333-4333-8333-333333333333";
+  const incompatibleId = "44444444-4444-4444-8444-444444444444";
+  await api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "Магическая подготовка", costMode: "fixed", baseCost: 10, maxLevel: 1,
+    prerequisites: [{ traitId: prerequisiteId, minLevel: 2 }],
+    incompatibleTraitIds: [incompatibleId]
+  });
+  assert.deepEqual(calls[4][2].p_prerequisites, [{ trait_id: prerequisiteId, min_level: 2 }]);
+  assert.deepEqual(calls[4][2].p_incompatible_trait_ids, [incompatibleId]);
+  await assert.rejects(api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 1,
+    prerequisites: [{ traitId: prerequisiteId, minLevel: 0 }]
+  }), TypeError);
+  await assert.rejects(api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 1,
+    incompatibleTraitIds: [incompatibleId, incompatibleId]
+  }), TypeError);
+
 });

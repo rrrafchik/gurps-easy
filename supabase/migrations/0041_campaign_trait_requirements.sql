@@ -37,6 +37,8 @@ begin
     or not app.has_permission(p_campaign_id,'character.manage') then
     raise exception 'Управлять каталогом черт может только мастер' using errcode='42501';
   end if;
+  -- Serialize catalog constraint edits within a campaign to prevent concurrent cycles.
+  perform 1 from public.campaigns c where c.id=p_campaign_id for update;
   if p_prerequisites is null or jsonb_typeof(p_prerequisites)<>'array'
     or jsonb_array_length(p_prerequisites)>30
     or cardinality(v_incompatible)>30 then

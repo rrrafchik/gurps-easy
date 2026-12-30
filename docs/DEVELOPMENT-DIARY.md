@@ -955,4 +955,4 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 
 Пока не поддерживаются variable-cost traits, enhancements/limitations, prerequisites, автоматические эффекты и Disadvantage Limit. Источники GURPS Basic Set pp. 11, 32, 101, 119–121 предварительно сверены по англоязычной копии; пользовательский русский экземпляр требует сверки.
 
-GitHub Actions run 52725183648 PASS: JavaScript syntax/unit tests, all migrations, full SQL regression suite including test 19, and GE-014. Локальная Supabase/PostgREST и браузерная Owner/GM/Player приёмка pending. Runtime changes находятся в stacked feature branch; `development` не менялась.
+GitHub Actions run 52725601214 PASS: JavaScript syntax/unit tests, all migrations, full SQL regression suite including test 19, and GE-014. Локальная Supabase/PostgREST и браузерная Owner/GM/Player приёмка pending. Runtime changes находятся в stacked feature branch; `development` не менялась.

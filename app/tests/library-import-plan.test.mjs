@@ -31,3 +31,17 @@ test("invalid seed produces no import actions",()=>{
  assert.equal(plan.valid,false);
  assert.equal(plan.items.length,0);
 });
+
+test("compares nested rules_data independent of JSON object key order",()=>{
+ const reordered={...entry,rules_data:{cp_value:-10,kind:"physical"}};
+ const plan=createImportPlan(seed,[{...reordered,id:"existing-id"}]);
+ assert.equal(plan.items[0].action,"unchanged");
+});
+test("duplicate existing keys are reported as conflicts, never silently accepted",()=>{
+ const plan=createImportPlan(seed,[
+  {...entry,id:"one"},
+  {...entry,id:"two",summary:"different"}
+ ]);
+ assert.equal(plan.items[0].action,"conflict");
+ assert.equal(plan.summary.conflict,1);
+});

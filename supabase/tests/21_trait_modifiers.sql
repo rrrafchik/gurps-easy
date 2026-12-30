@@ -20,6 +20,18 @@ select (public.save_campaign_trait_catalog_entry_v2(
     jsonb_build_object('id','22222222-2222-4222-8222-222222222222','name','Ограничение','kind','limitation','percent',-25,'source','Basic Set p. 101')
   )
 )).id as modified_advantage_id \gset
+select (public.save_campaign_trait_catalog_entry_v3(
+  :'campaign_id',null,'advantage','Предпосылка','Базовая черта.','fixed',5,1,'Campaign custom',
+  '[]'::jsonb,'[]'::jsonb,'{}'::uuid[]
+)).id as prerequisite_trait_id \gset
+select (public.save_campaign_trait_catalog_entry_v3(
+  :'campaign_id',null,'advantage','Зависимая черта','Требует предпосылку.','fixed',5,1,'Campaign custom',
+  '[]'::jsonb,jsonb_build_array(jsonb_build_object('trait_id',:'prerequisite_trait_id','min_level',1)),'{}'::uuid[]
+)).id as dependent_trait_id \gset
+select (public.save_campaign_trait_catalog_entry_v3(
+  :'campaign_id',null,'advantage','Несовместимая черта','Не может сочетаться с предпосылкой.','fixed',5,1,'Campaign custom',
+  '[]'::jsonb,'[]'::jsonb,array[:'prerequisite_trait_id'::uuid]
+)).id as incompatible_trait_id \gset
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
@@ -109,6 +121,33 @@ select tests.assert(
 select tests.assert_raises(
   format('select public.list_character_trait_history(%L,0)', :'modifier_character_id'),
   '22023','trait history rejects an invalid limit'
+);
+select tests.assert_raises(
+  format('select public.adjust_character_trait_v2(%L,%L,1,%L::uuid[],%L)',
+    :'modifier_character_id',:'dependent_trait_id','{}','11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  '23514','a trait cannot be purchased before its prerequisite is active'
+);
+select public.adjust_character_trait_v2(
+  :'modifier_character_id',:'prerequisite_trait_id',1,'{}'::uuid[],'22222222-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+select public.adjust_character_trait_v2(
+  :'modifier_character_id',:'dependent_trait_id',1,'{}'::uuid[],'33333333-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+select tests.assert_raises(
+  format('select public.adjust_character_trait_v2(%L,%L,1,%L::uuid[],%L)',
+    :'modifier_character_id',:'incompatible_trait_id','{}','44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  '23514','incompatible traits cannot be active on the same character'
+);
+select tests.assert_raises(
+  format('select public.adjust_character_trait_v2(%L,%L,-1,%L::uuid[],%L)',
+    :'modifier_character_id',:'prerequisite_trait_id','{}','55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  '23514','a prerequisite cannot be removed while an active trait depends on it'
+);
+select public.adjust_character_trait_v2(
+  :'modifier_character_id',:'dependent_trait_id',-1,'{}'::uuid[],'66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+select public.adjust_character_trait_v2(
+  :'modifier_character_id',:'prerequisite_trait_id',-1,'{}'::uuid[],'77777777-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 reset role;
 

@@ -31,7 +31,6 @@ declare
   v_min_level integer;
   v_required_max_level integer;
   v_incompatible uuid[] := coalesce(p_incompatible_trait_ids,'{}'::uuid[]);
-  v_used boolean;
 begin
   if auth.uid() is null or p_campaign_id is null
     or not app.has_permission(p_campaign_id,'character.manage') then
@@ -111,16 +110,6 @@ begin
     p_campaign_id,p_trait_id,p_trait_type,p_name,p_description,
     p_cost_mode,p_base_cost,p_max_level,p_source,p_allowed_modifiers
   );
-
-  select exists (
-    select 1 from public.character_trait_adjustment_operations op
-    where op.catalog_trait_id=v_trait.id and op.result is not null
-  ) into v_used;
-
-  if v_used and (v_trait.prerequisites is distinct from p_prerequisites
-    or v_trait.incompatible_trait_ids is distinct from v_incompatible) then
-    raise exception 'Нельзя менять требования и несовместимости после приобретения черты персонажем' using errcode='22023';
-  end if;
 
   update public.campaign_trait_catalog
   set prerequisites=p_prerequisites,incompatible_trait_ids=v_incompatible,updated_at=now()

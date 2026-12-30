@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateLibrarySeed } from "../scripts/validate-library-seed.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { validateLibrarySeed } from "../../scripts/validate-library-seed.mjs";
 
 const valid={
  schema_version:1,
@@ -66,4 +69,17 @@ test("rejects unknown controlling attribute for a skill",()=>{
 test("requires a page reference for Basic Set skill entries",()=>{
  const data=structuredClone(valid);data.entries[0].source_page="";
  assert.ok(validateLibrarySeed(data).some(error=>error.includes(".source_page")));
+});
+
+test("all checked-in Basic Set seed files satisfy the current import contract",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const files=[
+  "data/reference/gurps4e-advantages-basic-set-seed.json",
+  "data/reference/gurps4e-disadvantages-basic-set-seed.json",
+  "data/reference/gurps4e-quirks-basic-set-seed.json"
+ ];
+ for(const file of files){
+  const data=JSON.parse(fs.readFileSync(path.join(root,file),"utf8"));
+  assert.deepEqual(validateLibrarySeed(data),[],`Seed не прошёл проверку: ${file}`);
+ }
 });

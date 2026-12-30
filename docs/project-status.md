@@ -64,3 +64,8 @@ GE-022–GE-024 реализованы в зафиксированном объ�
 ## Дополнение по активной feature-ветке (2026-12-30)
 
 В stacked branch `ge-027-7-cp-ledger-history` поверх GE-027.6 добавлена GE-027.7: read-only история последних CP ledger операций для владельца персонажа и GM. Migration 0038, API, character sheet UI, SQL test 20, API test и GE-014/GE-008 allowlists добавлены. Ветка также содержит UI correction GE-027.5 для навыков на Will/Per. GitHub Actions run 52791348877 на полном head: JS syntax, 191/191 unit tests, migrations, SQL regression suite включая test 20 и GE-014 PASS; локальная Supabase/PostgREST и браузерная Owner/GM/Player приёмка пока pending. Ветка `development` не менялась.
+
+
+## GE-027.8 — активная feature-ветка (2026-12-30)
+
+В `ge-027-8-trait-modifiers` добавлена поддержка GM-defined enhancements/limitations для преимуществ, серверный расчёт модифицированной цены и интерфейсы настройки/выбора. Append-only migration 0039; pure rules/API/SQL tests добавлены, но по просьбе пользователя не запускались. Локальная база не обновлялась. Источник GURPS — Basic Set p. 101, пока предварительно сверенный по англоязычной копии. Ветка `development` не менялась.

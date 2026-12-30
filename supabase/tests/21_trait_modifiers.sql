@@ -46,6 +46,10 @@ select tests.assert_raises(
     '[{"id":"33333333-3333-4333-8333-333333333333","name":"A","kind":"limitation","percent":-50},{"id":"44444444-4444-4444-8444-444444444444","name":"B","kind":"limitation","percent":-40}]'),
   '22023','combined limitations below -80 percent are rejected'
 );
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
 select public.adjust_character_trait_v2(
   :'modifier_character_id',:'modified_advantage_id',1,
   array['11111111-1111-4111-8111-111111111111'::uuid,'22222222-2222-4222-8222-222222222222'::uuid],

@@ -25,7 +25,7 @@ export function validateLibrarySeed(data,{maxEntries=10000}={}) {
   if(typeof entry.name_original!=="string"||entry.name_original.length>160) errors.push(`${at}.name_original: требуется строка до 160 символов`);
   for(const field of ["summary","description"]) if(typeof entry[field]!=="string"||entry[field].length>(field==="summary"?2000:20000)) errors.push(`${at}.${field}: некорректная строка`);
   if(!COST_MODES.has(entry.cost_mode)) errors.push(`${at}.cost_mode: неизвестная модель стоимости`);
-  if(["fixed","per_level"].includes(entry.cost_mode)&&(!Number.isInteger(entry.base_cost)||entry.base_cost<0||entry.base_cost>10000)) errors.push(`${at}.base_cost: требуется целое число 0–10000`);
+  if(["fixed","per_level"].includes(entry.cost_mode)&&(!Number.isInteger(entry.base_cost)||entry.base_cost>(type==="disadvantage"?0:10000)||entry.base_cost<(type==="disadvantage"?-10000:0))) errors.push(`${at}.base_cost: некорректная стоимость для категории ${type}`);
   if(["none","variable"].includes(entry.cost_mode)&&entry.base_cost!==undefined&&entry.base_cost!==null) errors.push(`${at}.base_cost: должен отсутствовать для этой модели`);
   if(!Number.isInteger(entry.max_level)||entry.max_level<1||entry.max_level>1000) errors.push(`${at}.max_level: требуется целое число 1–1000`);
   if(entry.cost_mode==="fixed"&&entry.max_level!==1) errors.push(`${at}.max_level: fixed требует уровень 1`);

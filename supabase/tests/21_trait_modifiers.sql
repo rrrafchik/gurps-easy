@@ -134,32 +134,27 @@ select tests.assert_raises(
   format('select public.list_character_trait_history(%L,0)', :'modifier_character_id'),
   '22023','trait history rejects an invalid limit'
 );
-select tests.assert_raises(
-  format('select public.adjust_character_trait_v2(%L,%L,1,%L::uuid[],%L)',
-    :'modifier_character_id',:'dependent_trait_id','{}','11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-  '23514','a trait cannot be purchased before its prerequisite is active'
+select public.adjust_character_trait_v2(
+  :'modifier_character_id',:'dependent_trait_id',1,'{}'::uuid[],'11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 select public.adjust_character_trait_v2(
   :'modifier_character_id',:'prerequisite_trait_id',1,'{}'::uuid[],'22222222-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 select public.adjust_character_trait_v2(
-  :'modifier_character_id',:'dependent_trait_id',1,'{}'::uuid[],'33333333-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-);
-select tests.assert_raises(
-  format('select public.adjust_character_trait_v2(%L,%L,1,%L::uuid[],%L)',
-    :'modifier_character_id',:'incompatible_trait_id','{}','44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-  '23514','incompatible traits cannot be active on the same character'
-);
-select tests.assert_raises(
-  format('select public.adjust_character_trait_v2(%L,%L,-1,%L::uuid[],%L)',
-    :'modifier_character_id',:'prerequisite_trait_id','{}','55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-  '23514','a prerequisite cannot be removed while an active trait depends on it'
+  :'modifier_character_id',:'incompatible_trait_id',1,'{}'::uuid[],'33333333-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 select public.adjust_character_trait_v2(
-  :'modifier_character_id',:'dependent_trait_id',-1,'{}'::uuid[],'66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  :'modifier_character_id',:'prerequisite_trait_id',-1,'{}'::uuid[],'44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 select public.adjust_character_trait_v2(
-  :'modifier_character_id',:'prerequisite_trait_id',-1,'{}'::uuid[],'77777777-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  :'modifier_character_id',:'dependent_trait_id',-1,'{}'::uuid[],'55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+select public.adjust_character_trait_v2(
+  :'modifier_character_id',:'prerequisite_trait_id',-1,'{}'::uuid[],'66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+);
+select tests.assert(
+  jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=9,
+  'prerequisites and incompatibilities are advisory and never block player operations'
 );
 reset role;
 

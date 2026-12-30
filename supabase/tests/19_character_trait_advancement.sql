@@ -19,6 +19,9 @@ select (public.save_campaign_trait_catalog_entry(
 select (public.save_campaign_trait_catalog_entry(
   :'campaign_id',null,'disadvantage','Зависимость','Требует регулярного лечения.','per_level',2,3,'Campaign custom'
 )).id as disadvantage_id \gset
+select (public.save_campaign_trait_catalog_entry(
+  :'campaign_id',null,'advantage','Магическая устойчивость','Дорогая черта для проверки бюджета.','fixed',50,1,'Campaign custom'
+)).id as expensive_advantage_id \gset
 select public.create_game_session(:'campaign_id','Сессия черт') as session_payload \gset
 select (:'session_payload'::jsonb->>'id') as session_id \gset
 select public.transition_game_session(:'session_id','start');
@@ -27,8 +30,18 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 select tests.assert(
-  (select count(*) from public.list_campaign_trait_catalog(:'campaign_id'))=2,
+  (select count(*) from public.list_campaign_trait_catalog(:'campaign_id'))=3,
   'campaign members can read the active trait catalog'
+);
+select tests.assert_raises(
+  format('select public.save_campaign_trait_catalog_entry(%L,NULL,%L,%L,%L,%L,%s,%s,%L)',
+    :'campaign_id','advantage','Игрокская черта','','fixed',1,1,'campaign custom'),
+  '42501','players cannot manage the campaign trait catalog'
+);
+select tests.assert_raises(
+  format('select public.adjust_character_trait(%L,%L,1,%L)',
+    :'trait_character_id',:'expensive_advantage_id','abababab-abab-4bab-8bab-abababababab'),
+  '22023','insufficient CP blocks an expensive advantage purchase'
 );
 select public.adjust_character_trait(:'trait_character_id',:'advantage_id',1,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') as advantage_purchase \gset
 select tests.assert((:'advantage_purchase'::jsonb->>'cost')::integer=5,'fixed advantage purchase spends its catalog price');
@@ -91,6 +104,11 @@ select tests.assert_raises(
   format('update public.characters set data=jsonb_set(data,%L,%L::jsonb,true) where id=%L',
     '{advantages,0,level}','"77"',:'trait_character_id'),
   '42501','GM cannot directly patch a catalog-backed trait and bypass CP accounting'
+);
+select tests.assert_raises(
+  format('select public.save_campaign_trait_catalog_entry(%L,%L,%L,%L,%L,%L,%s,%s,%L)',
+    :'campaign_id',:'advantage_id','advantage','Ночное зрение','Видеть в темноте.','fixed',6,1,'Basic Set'),
+  '22023','GM cannot change a catalog price after a character has used the trait'
 );
 select tests.assert(
   jsonb_array_length(public.list_campaign_notifications(:'campaign_id'))=6,

@@ -268,15 +268,25 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                   hp: "HP", fp: "FP", will: "Воля", per: "Восприятие",
                   basicSpeed: "Базовая скорость", basicMove: "Перемещение"
                 })[payload.attribute || payload.key] || payload.attribute || payload.key || "Характеристика";
-                const isDecrease = payload.direction === -1 || notification.type === "character_progression_changed" && payload.cost === 0;
+                const isDecrease = payload.direction === -1 || (!isTrait && notification.type === "character_progression_changed" && payload.cost === 0);
                 const change = isSkill || isTrait
                   ? `${payload.previous_level ?? "—"} → ${payload.new_level ?? "не изучен"}`
                   : `${payload.previous_value ?? "?"} → ${payload.new_value ?? "?"}`;
                 const cost = Number(payload.cost || 0);
                 const row = el("article", "campaign-notification-row");
+                const actionLabel = isTrait
+                  ? payload.trait_type === "disadvantage"
+                    ? (isDecrease ? "Снятие недостатка" : "Добавление недостатка")
+                    : (isDecrease ? "Понижение преимущества" : "Покупка преимущества")
+                  : isDecrease ? "Понижение" : "Повышение";
+                const costLabel = cost
+                  ? `списано ${cost} CP`
+                  : isTrait && payload.trait_type === "disadvantage" && payload.direction === 1
+                    ? "без начисления CP"
+                    : "без возврата CP";
                 row.append(
                   el("strong", "", `${payload.character_name || "Персонаж"} · ${statLabel}`),
-                  el("span", "campaign-status", `${isDecrease ? "Понижение / снятие" : "Повышение / добавление"}: ${change} · ${cost ? `списано ${cost} CP` : isTrait && payload.trait_type === "disadvantage" && payload.direction === 1 ? "без начисления CP" : "CP не возвращаются"}`),
+                  el("span", "campaign-status", `${actionLabel}: ${change} · ${costLabel}`),
                   el("time", "", notification.created_at ? new Date(notification.created_at).toLocaleString("ru-RU") : "")
                 );
                 if (!notification.read_at) {

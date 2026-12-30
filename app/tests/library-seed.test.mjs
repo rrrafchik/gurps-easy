@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateLibrarySeed } from "../scripts/validate-library-seed.mjs";
+
+const valid={
+ schema_version:1,
+ entries:[{
+  name:"Фехтование",name_original:"Sword",entry_type:"skill",summary:"",description:"",
+  cost_mode:"none",max_level:1,rules_data:{difficulty:"average",attribute:"dx"},tags:["GURPS 4e"],
+  source:"Basic Set: Characters",source_page:"208",translation_credit:"Русское издание"
+ }]
+};
+
+test("accepts a structurally valid skill seed",()=>assert.deepEqual(validateLibrarySeed(valid),[]));
+test("rejects duplicate names within a category",()=>{
+ const data=structuredClone(valid);data.entries.push({...data.entries[0],name:" ФЕХТОВАНИЕ "});
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes("дубликат")));
+});
+test("requires source and typed skill mechanics",()=>{
+ const data=structuredClone(valid);data.entries[0].source="";delete data.entries[0].rules_data.attribute;
+ const errors=validateLibrarySeed(data);
+ assert.ok(errors.some(error=>error.includes(".source")));
+ assert.ok(errors.some(error=>error.includes("difficulty и attribute")));
+});
+test("keeps quirk point value negative without treating it as purchase cost",()=>{
+ const data=structuredClone(valid);data.entries[0]={...data.entries[0],name:"Упрямство",entry_type:"quirk",rules_data:{cp_value:-1}};
+ assert.deepEqual(validateLibrarySeed(data),[]);
+ data.entries[0].rules_data.cp_value=1;
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes("cp_value=-1")));
+});
+test("rejects unsupported schema and malformed cost",()=>{
+ const data=structuredClone(valid);data.schema_version=2;data.entries[0].cost_mode="fixed";data.entries[0].base_cost=-2;
+ const errors=validateLibrarySeed(data);
+ assert.ok(errors.some(error=>error.includes("schema_version")));
+ assert.ok(errors.some(error=>error.includes("base_cost")));
+});

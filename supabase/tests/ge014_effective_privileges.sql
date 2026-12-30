@@ -67,6 +67,7 @@ declare
     -- Character advancement RPCs.
     'get_character_point_account',
     'list_character_point_ledger',
+    'list_character_trait_history',
     'award_character_points',
     'purchase_character_attribute',
     'adjust_character_attribute',

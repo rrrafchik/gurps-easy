@@ -918,7 +918,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   );
                   increase.type = "button"; decrease.type = "button";
                   const catalogDefinition = entry.library_entry_id
-                    ? globalTraitCatalog.find(item => item.id === entry.library_entry_id)
+                    ? (globalTraitCatalog.find(item => item.id === entry.library_entry_id) || {
+                      max_level: entry.max_level, archived_at: null
+                    })
                     : traitCatalog.find(item => item.id === entry.catalog_id);
                   increase.disabled = entry.library_entry_id
                     ? !catalogDefinition || (entry.cost_mode === "fixed" && level > 0)

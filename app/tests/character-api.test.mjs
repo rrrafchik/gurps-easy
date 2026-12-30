@@ -155,6 +155,22 @@ test("changes primary and secondary characteristics directly through protected C
   await assert.rejects(api.markCampaignNotificationRead(""), TypeError);
 });
 
+test("adjusts a trait using a global library entry without campaign catalog ids", async () => {
+  const { api, calls } = harness();
+  const key = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const result = await api.adjustGlobalTrait("ch1", "lib-trait-1", 1, key);
+  assert.equal(result.trait_type, "advantage");
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/adjust_character_global_trait");
+  assert.deepEqual(call[2], {
+    p_character_id: "ch1", p_library_entry_id: "lib-trait-1",
+    p_direction: 1, p_idempotency_key: key
+  });
+  await assert.rejects(api.adjustGlobalTrait("", "lib-trait-1", 1, key), TypeError);
+  await assert.rejects(api.adjustGlobalTrait("ch1", "", 1, key), TypeError);
+  await assert.rejects(api.adjustGlobalTrait("ch1", "lib-trait-1", 0, key), TypeError);
+  await assert.rejects(api.adjustGlobalTrait("ch1", "lib-trait-1", -1, ""), TypeError);
+});
+
 test("reports a version conflict when no row matches the expected version", async () => {
   const { api, http } = harness();
   http.patch = async () => [];

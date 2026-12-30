@@ -33,10 +33,14 @@ export function createLibraryRenderer({root,libraryApi}) {
   const status=el("p","campaign-status","");
   const results=el("div","library-results");
   panel.append(controls,status,results);
+  let renderSequence=0;
+  let searchTimer=null;
   const render=async()=>{
+   const sequence=++renderSequence;
    results.replaceChildren(el("p","campaign-status","Загружаем библиотеку…"));
    try {
     const entries=await libraryApi.list({type:type.value||null,search:search.value});
+    if(sequence!==renderSequence)return;
     results.replaceChildren();
     if(!entries.length){results.append(el("p","campaign-status","Пока нет записей. Можно добавить собственный материал Homebrew."));return;}
     for(const entry of entries){
@@ -54,9 +58,11 @@ export function createLibraryRenderer({root,libraryApi}) {
      if(entry.tags?.length)item.append(el("p","campaign-status",entry.tags.join(" · ")));
      results.append(item);
     }
-   } catch(error){results.replaceChildren();notice(results,error.message||"Не удалось загрузить библиотеку.","error");}
+   } catch(error){if(sequence!==renderSequence)return;results.replaceChildren();notice(results,error.message||"Не удалось загрузить библиотеку.","error");}
   };
-  search.addEventListener("change",render); type.addEventListener("change",render);
+  search.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(render,250);});
+  search.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();clearTimeout(searchTimer);render();}});
+  type.addEventListener("change",render);
   const form=el("details","feature-card library-homebrew-form");
   form.append(el("summary","","Добавить Homebrew материал"));
   const name=field(form,"homebrewName","Название",{maxLength:160});

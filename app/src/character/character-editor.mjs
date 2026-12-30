@@ -576,7 +576,39 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           modifierPicker.replaceChildren();
           selectedModifierInputs = [];
           const selectedTrait = selectedCatalogTrait();
-          const modifiers = section === "advantages" && Array.isArray(selectedTrait?.allowed_modifiers)
+          if (!selectedTrait) {
+            modifierPicker.append(el("p", "campaign-status", "Выберите черту из каталога."));
+            if (catalogAddButton) catalogAddButton.disabled = true;
+            return;
+          }
+
+          const activeTraits = [...(draft.advantages || []), ...(draft.disadvantages || [])]
+            .filter(item => item.catalog_id && Number(item.level || 0) > 0);
+          const levelFor = id => activeTraits.find(item => item.catalog_id === id)?.level || 0;
+          const requirements = Array.isArray(selectedTrait.prerequisites) ? selectedTrait.prerequisites : [];
+          const unmet = requirements.filter(item => levelFor(item.trait_id) < item.min_level);
+          if (requirements.length) {
+            modifierPicker.append(el("strong", "", "Требования"));
+            for (const requirement of requirements) {
+              const requiredTrait = traitCatalog.find(item => item.id === requirement.trait_id);
+              const currentLevel = levelFor(requirement.trait_id);
+              modifierPicker.append(el("p", "campaign-status",
+                `${requiredTrait?.name || "Неизвестная черта"} · требуется уровень ${requirement.min_level}, сейчас ${currentLevel}${currentLevel >= requirement.min_level ? " · выполнено" : " · не выполнено"}`));
+            }
+          }
+          const incompatibleIds = Array.isArray(selectedTrait.incompatible_trait_ids)
+            ? selectedTrait.incompatible_trait_ids : [];
+          const activeConflict = activeTraits.find(item => incompatibleIds.includes(item.catalog_id));
+          if (activeConflict) {
+            const conflict = traitCatalog.find(item => item.id === activeConflict.catalog_id);
+            modifierPicker.append(el("p", "notice-error",
+              `Несовместимо с уже активной чертой «${conflict?.name || activeConflict.name}».`));
+          }
+          if (catalogAddButton) {
+            catalogAddButton.disabled = creating || !characterApi.adjustTrait || unmet.length > 0 || Boolean(activeConflict);
+          }
+
+          const modifiers = section === "advantages" && Array.isArray(selectedTrait.allowed_modifiers)
             ? selectedTrait.allowed_modifiers : [];
           if (!modifiers.length) {
             modifierPicker.append(el("p", "campaign-status", "Для этой черты модификаторы не заданы."));

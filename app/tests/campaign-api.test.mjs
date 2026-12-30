@@ -111,11 +111,11 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
   await api.saveTraitCatalogEntry("c1", {
     traitType: "advantage", name: "Ночное зрение", costMode: "fixed", baseCost: 5, maxLevel: 1
   });
-  assert.equal(calls[1][1], "/rest/v1/rpc/save_campaign_trait_catalog_entry");
+  assert.equal(calls[1][1], "/rest/v1/rpc/save_campaign_trait_catalog_entry_v2");
   assert.deepEqual(calls[1][2], {
     p_campaign_id: "c1", p_trait_id: null, p_trait_type: "advantage",
     p_name: "Ночное зрение", p_description: "", p_cost_mode: "fixed",
-    p_base_cost: 5, p_max_level: 1, p_source: "campaign custom"
+    p_base_cost: 5, p_max_level: 1, p_source: "campaign custom", p_allowed_modifiers: []
   });
   await api.archiveTraitCatalogEntry("c1", "trait-1");
   assert.equal(calls[2][1], "/rest/v1/rpc/archive_campaign_trait_catalog_entry");
@@ -125,4 +125,22 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
   await assert.rejects(api.saveTraitCatalogEntry("c1", {
     traitType: "advantage", name: "x", costMode: "fixed", baseCost: 0, maxLevel: 1
   }), TypeError);
+  const modifierId = "11111111-1111-4111-8111-111111111111";
+  await api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "Усиленное зрение", costMode: "fixed", baseCost: 5, maxLevel: 1,
+    allowedModifiers: [{ id: modifierId, name: "Усиление", kind: "enhancement", percent: 50 }]
+  });
+  assert.equal(calls[3][1], "/rest/v1/rpc/save_campaign_trait_catalog_entry_v2");
+  assert.deepEqual(calls[3][2].p_allowed_modifiers, [
+    { id: modifierId, name: "Усиление", kind: "enhancement", percent: 50, source: "" }
+  ]);
+  await assert.rejects(api.saveTraitCatalogEntry("c1", {
+    traitType: "disadvantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 1,
+    allowedModifiers: [{ id: modifierId, name: "Усиление", kind: "enhancement", percent: 50 }]
+  }), TypeError);
+  await assert.rejects(api.saveTraitCatalogEntry("c1", {
+    traitType: "advantage", name: "x", costMode: "fixed", baseCost: 1, maxLevel: 1,
+    allowedModifiers: [{ id: modifierId, name: "Ограничение", kind: "limitation", percent: -50 },
+      { id: "22222222-2222-4222-8222-222222222222", name: "Ограничение 2", kind: "limitation", percent: -40 }]
+  }), /−80%/);
 });

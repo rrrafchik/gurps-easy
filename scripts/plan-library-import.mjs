@@ -9,12 +9,12 @@ const readJson=file=>{
  if(stat.size>MAX_BYTES) throw new Error(`Файл ${file} превышает 10 МБ`);
  return JSON.parse(fs.readFileSync(resolved,"utf8"));
 };
-const normalize=value=>JSON.stringify(value,Object.keys(value||{}).sort());
+const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
 const signature=row=>JSON.stringify({
  entry_type:row.entry_type,name:String(row.name||"").trim().toLocaleLowerCase("ru"),
  name_original:row.name_original||"",summary:row.summary||"",description:row.description||"",
  cost_mode:row.cost_mode,base_cost:row.base_cost??null,max_level:row.max_level,
- rules_data:row.rules_data||{},tags:[...(row.tags||[])].sort(),
+ rules_data:canonical(row.rules_data||{}),tags:[...(row.tags||[])].sort(),
  source:row.source||"",source_page:row.source_page||"",translation_credit:row.translation_credit||"",license_note:row.license_note||""
 });
 export function createImportPlan(seed,existing=[]) {

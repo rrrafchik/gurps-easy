@@ -181,6 +181,17 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
                 row.append(el("p", "campaign-status",
                   `Модификаторы: ${entry.allowed_modifiers.map(item => `${item.name} (${item.percent > 0 ? "+" : ""}${item.percent}%)`).join(", ")}`));
               }
+              if (Array.isArray(entry.prerequisites) && entry.prerequisites.length) {
+                row.append(el("p", "campaign-status",
+                  `Требования: ${entry.prerequisites.map(item => {
+                    const required = entries.find(candidate => candidate.id === item.trait_id);
+                    return `${required?.name || "Черта"} · уровень ${item.min_level}`;
+                  }).join(", ")}`));
+              }
+              if (Array.isArray(entry.incompatible_trait_ids) && entry.incompatible_trait_ids.length) {
+                row.append(el("p", "campaign-status",
+                  `Несовместима с: ${entry.incompatible_trait_ids.map(id => entries.find(candidate => candidate.id === id)?.name || "Черта").join(", ")}`));
+              }
               if (entry.archived_at) row.append(el("span", "campaign-status", "Архивирована"));
               else {
                 const edit = button("Изменить", "button button-secondary");

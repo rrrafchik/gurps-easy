@@ -146,11 +146,11 @@ begin
   if cardinality(v_modifier_ids)>30 then
     raise exception 'Слишком много модификаторов' using errcode='22023';
   end if;
-  if cardinality(v_modifier_ids)<>(select count(distinct x) from unnest(v_modifier_ids) x) then
+  if cardinality(v_modifier_ids)<>(select count(distinct u.id) from unnest(v_modifier_ids) as u(id)) then
     raise exception 'Модификатор выбран повторно' using errcode='22023';
   end if;
-  select coalesce(array_agg(x order by x),'{}'::uuid[]) into v_modifier_ids
-  from unnest(v_modifier_ids) x;
+  select coalesce(array_agg(u.id order by u.id),'{}'::uuid[]) into v_modifier_ids
+  from unnest(v_modifier_ids) as u(id);
   v_modifier_ids_json:=to_jsonb(v_modifier_ids);
 
   insert into public.character_trait_adjustment_operations(

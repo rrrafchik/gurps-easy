@@ -43,8 +43,8 @@ export function createCharacterApi(http, session) {
       ));
     },
 
-    async create({ campaignId, ownerId, name, concept = "", data = {} } = {}) {
-      if (!campaignId || !ownerId) throw new TypeError("Не указана кампания или владелец персонажа.");
+    async create({ campaignId, ownerId, name, concept = "", data = {}, idempotencyKey } = {}) {
+      if (!campaignId || !ownerId || !idempotencyKey) throw new TypeError("Не указана кампания, владелец или ключ создания.");
       const cleanName = requiredText(name, "Имя персонажа", 120);
       const cleanConcept = String(concept ?? "").trim();
       if (cleanConcept.length > 500) throw new TypeError("Концепция не должна превышать 500 символов.");
@@ -58,13 +58,24 @@ export function createCharacterApi(http, session) {
       if (payload.data.perks.length > 0) {
         throw new TypeError("Начальные перки пока нельзя включить в создание персонажа: не определён и не проверяется стартовый бюджет CP.");
       }
-      const inserted = firstRow(await run(() => http.post(
-        `/rest/v1/characters?select=${SAFE_RETURN}`,
-        payload,
-        { headers: { Prefer: "return=representation" } }
+      const result = firstRow(await run(() => http.post(
+        "/rest/v1/rpc/create_character_idempotent",
+        {
+          p_campaign_id: campaignId, p_owner_id: ownerId, p_name: cleanName,
+          p_concept: cleanConcept, p_data: payload.data, p_idempotency_key: idempotencyKey
+        }
       )));
-      if (!inserted?.id) throw new Error("Сервер не вернул идентификатор созданного персонажа.");
-      return this.get(inserted.id);
+      if (!result?.character_id) throw new Error("Сервер не вернул идентификатор созданного персонажа.");
+      return this.get(result.character_id);
+    },
+
+    async getCreationResult(idempotencyKey) {
+      if (!idempotencyKey) throw new TypeError("Не указан ключ создания персонажа.");
+      const result = firstRow(await run(() => http.post(
+        "/rest/v1/rpc/get_character_creation_result",
+        { p_idempotency_key: idempotencyKey }
+      )));
+      return typeof result === "string" ? result : result?.get_character_creation_result ?? null;
     },
 
     async getPointAccount(characterId) {

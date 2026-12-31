@@ -10,6 +10,35 @@ export function getCharacterEditorReturnPath(campaignId) {
   return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
 }
 
+export function getOrCreatePersistentIdempotencyKey(storageKey, environment = globalThis) {
+  if (typeof storageKey !== "string" || !storageKey) throw new Error("Не указан ключ операции.");
+  let storage;
+  let cryptoApi;
+  try {
+    storage = environment.localStorage;
+    cryptoApi = environment.crypto;
+  } catch {
+    throw new Error("Безопасное начисление недоступно: браузер не разрешает сохранить ключ операции.");
+  }
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+    throw new Error("Безопасное начисление недоступно: хранилище браузера отключено.");
+  }
+  let key;
+  try { key = storage.getItem(storageKey); } catch {
+    throw new Error("Не удалось прочитать ключ операции из хранилища браузера.");
+  }
+  if (key) return key;
+  key = cryptoApi?.randomUUID?.();
+  if (!key) throw new Error("Не удалось создать ключ безопасного начисления. Обновите страницу.");
+  try {
+    storage.setItem(storageKey, key);
+    if (storage.getItem(storageKey) !== key) throw new Error("Ключ не сохранён.");
+  } catch {
+    throw new Error("Не удалось сохранить ключ операции. Начисление не отправлено.");
+  }
+  return key;
+}
+
 export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi, libraryApi }) {
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики и статы"], ["skills", "Навыки"],
@@ -310,11 +339,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           awardButton.disabled = true;
           try {
             const storageKey = `gurps-easy:cp-award:${character.id}:${amount}:${awardReason.value.trim()}`;
-            let idempotencyKey = null;
-            try { idempotencyKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-            idempotencyKey ||= globalThis.crypto?.randomUUID?.();
-            if (!idempotencyKey) throw new Error("Не удалось создать ключ безопасного начисления. Обновите страницу.");
-            try { globalThis.localStorage?.setItem(storageKey, idempotencyKey); } catch {}
+            const idempotencyKey = getOrCreatePersistentIdempotencyKey(storageKey);
             await characterApi.awardPoints(character.id, amount, awardReason.value, idempotencyKey);
             await refreshAccount("Очки начислены.");
             try { globalThis.localStorage?.removeItem(storageKey); } catch {}

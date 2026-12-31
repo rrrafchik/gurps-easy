@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCharacterEditorRenderer, getCharacterEditorReturnPath } from "../src/character/character-editor.mjs";
+import { createCharacterEditorRenderer, getCharacterEditorReturnPath, getOrCreatePersistentIdempotencyKey } from "../src/character/character-editor.mjs";
 
 test("character editor returns to the owning campaign overview", () => {
   assert.equal(getCharacterEditorReturnPath("campaign-123"), "/campaigns/campaign-123/characters");
@@ -61,4 +61,36 @@ test("character editor requires server permission before starting creation", asy
   } finally {
     globalThis.document = previousDocument;
   }
+});
+
+
+test("persistent CP award key is reused after an uncertain request", () => {
+  const values = new Map();
+  let generated = 0;
+  const environment = {
+    localStorage: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value)
+    },
+    crypto: { randomUUID: () => `operation-${++generated}` }
+  };
+  const first = getOrCreatePersistentIdempotencyKey("award-1", environment);
+  const retry = getOrCreatePersistentIdempotencyKey("award-1", environment);
+  assert.equal(first, "operation-1");
+  assert.equal(retry, first);
+  assert.equal(generated, 1);
+});
+
+test("CP award is not sent when persistent idempotency storage is unavailable", () => {
+  const environment = {
+    localStorage: {
+      getItem: () => null,
+      setItem: () => { throw new Error("storage blocked"); }
+    },
+    crypto: { randomUUID: () => "operation-1" }
+  };
+  assert.throws(
+    () => getOrCreatePersistentIdempotencyKey("award-1", environment),
+    /Начисление не отправлено/
+  );
 });

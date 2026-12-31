@@ -43,8 +43,8 @@ begin
   raise exception 'Список перков должен быть массивом' using errcode='22023';
  end if;
  if tg_op='INSERT' then
-  if jsonb_array_length(v_new)>0 and auth.uid()=new.owner_id and not app.has_permission(new.campaign_id,'character.manage') then
-   raise exception 'Начальные перки пока нельзя добавлять напрямую' using errcode='42501';
+  if jsonb_array_length(v_new)>0 then
+   raise exception 'Начальные перки пока нельзя добавлять: проверка стартового бюджета CP не реализована' using errcode='42501';
   end if;
   return new;
  end if;
@@ -112,6 +112,13 @@ begin
  end if;
  if v_entry.cost_mode='variable' then
   if v_entry.rules_data #>> '{cost,type}' is distinct from 'range'
+   or jsonb_typeof(v_entry.rules_data #> '{cost,min}') is distinct from 'number'
+   or jsonb_typeof(v_entry.rules_data #> '{cost,max}') is distinct from 'number'
+   or (v_entry.rules_data #>> '{cost,min}')::numeric<>trunc((v_entry.rules_data #>> '{cost,min}')::numeric)
+   or (v_entry.rules_data #>> '{cost,max}')::numeric<>trunc((v_entry.rules_data #>> '{cost,max}')::numeric)
+   or (v_entry.rules_data #>> '{cost,min}')::numeric<1
+   or (v_entry.rules_data #>> '{cost,max}')::numeric<(v_entry.rules_data #>> '{cost,min}')::numeric
+   or (v_entry.rules_data #>> '{cost,max}')::numeric>1000
    or p_selected_cost<(v_entry.rules_data #>> '{cost,min}')::integer
    or p_selected_cost>(v_entry.rules_data #>> '{cost,max}')::integer then
    raise exception 'Стоимость перка вне допустимого диапазона' using errcode='22023';

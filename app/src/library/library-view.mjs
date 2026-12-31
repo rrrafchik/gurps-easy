@@ -74,7 +74,7 @@ export function createLibraryRenderer({root,libraryApi,session}) {
        maxLevel.value=entry.max_level??"";rulesData.value=JSON.stringify(entry.rules_data||{},null,2);
        tags.value=(entry.tags||[]).join(", ");source.value=entry.source||"";sourcePage.value=entry.source_page||"";
        translation.value=entry.translation_credit||"";license.value=entry.license_note||"";
-       save.textContent="Сохранить изменения";form.open=true;form.scrollIntoView({behavior:"smooth",block:"start"});
+       save.textContent="Сохранить изменения";cancel.hidden=false;form.open=true;form.scrollIntoView({behavior:"smooth",block:"start"});
       });
       const archive=button(entry.archived_at?"Восстановить":"В архив","button button-secondary");archive.type="button";
       archive.addEventListener("click",async()=>{

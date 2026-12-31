@@ -318,3 +318,17 @@ test("Basic Set advantages batch from printed pages 92-97 preserves verified cos
  assert.equal(byOriginal.get("Walk on Air").base_cost,20);
  assert.equal(byOriginal.get("Walk on Liquid").base_cost,15);
 });
+
+
+test("Basic Set advantages from printed pages 90-94 preserve Talent, Teeth, True Faith and Trained by a Master",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byOriginal=new Map(data.entries.map(entry=>[entry.name_original,entry]));
+ for(const [name,page] of [["Talent","90–91"],["Teeth","91"],["True Faith","94"],["Trained by a Master","93"]]){
+  const entry=byOriginal.get(name);assert.ok(entry,"Нет записи "+name);assert.equal(entry.source_page,page);
+ }
+ assert.deepEqual(byOriginal.get("Talent").rules_data.variants.map(x=>x.cp_per_level),[5,10,15]);
+ assert.deepEqual(byOriginal.get("Teeth").rules_data.variants.map(x=>x.cp_value),[0,1,1,2]);
+ assert.equal(byOriginal.get("True Faith").base_cost,15);
+ assert.equal(byOriginal.get("Trained by a Master").base_cost,30);
+});

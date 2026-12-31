@@ -19,6 +19,11 @@ select tests.assert(
   public.get_character_creation_result('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') = (:'first_result'::jsonb->>'character_id')::uuid,
   'actor can recover the committed character id'
 );
+select tests.assert(
+  public.get_character_creation_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')->>'operation_found' = 'true'
+  and public.get_character_creation_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')->>'character_exists' = 'true',
+  'creation status identifies an existing committed character'
+);
 
 select public.create_character_idempotent(
   :'campaign_id',

@@ -460,11 +460,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               control.disabled = true;
               requestStatus.textContent = direction > 0 ? `Повышаем ${label}…` : `Понижаем ${label}…`;
               try {
-                let operationKey = null;
-                try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                operationKey ||= globalThis.crypto?.randomUUID?.();
-                if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
-                try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
                 const result = await characterApi.adjustAttribute(character.id, key, direction, operationKey);
                 const refreshed = await characterApi.get(character.id);
                 try { globalThis.localStorage?.removeItem(storageKey); } catch {}
@@ -544,11 +540,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   const storageKey = `gurps-easy:secondary-adjustment:${character.id}:${statKey}:${direction}`;
                   control.disabled = true;
                   try {
-                    let operationKey = null;
-                    try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                    operationKey ||= globalThis.crypto?.randomUUID?.();
-                    if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
-                    try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                    const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
                     const result = await characterApi.adjustSecondaryCharacteristic(character.id, statKey, direction, operationKey);
                     const refreshed = await characterApi.get(character.id);
                        character = refreshed;
@@ -732,11 +724,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             catalogAddButton.disabled = true;
             const storageKey = `gurps-easy:global-trait-adjustment:${character.id}:${selected.id}:1`;
             try {
-              let operationKey = null;
-              try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-              operationKey ||= globalThis.crypto?.randomUUID?.();
-              if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции.");
-              try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+              const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
               const result = await characterApi.adjustGlobalTrait(character.id, selected.id, 1, operationKey);
               const refreshed = await characterApi.get(character.id);
               try { globalThis.localStorage?.removeItem(storageKey); } catch {}
@@ -948,11 +936,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                     status.textContent = direction > 0 ? `Повышаем навык «${entry.name}»…` : `Понижаем навык «${entry.name}»…`;
                     const storageKey = `gurps-easy:skill-adjustment:${character.id}:${entry.id}:${direction}`;
                     try {
-                      let operationKey = null;
-                      try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                      operationKey ||= globalThis.crypto?.randomUUID?.();
-                      if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
-                      try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                      const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
                       const result = await characterApi.adjustSkill(
                         character.id, entry.id, direction, entry.difficulty, entry.attribute, operationKey
                       );
@@ -1024,11 +1008,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                     const traitId = entry.library_entry_id || entry.catalog_id;
                     const storageKey = `gurps-easy:trait-adjustment:${character.id}:${traitId}:${direction}`;
                     try {
-                      let operationKey = null;
-                      try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                      operationKey ||= globalThis.crypto?.randomUUID?.();
-                      if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции.");
-                      try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                      const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
                       const result = entry.library_entry_id
                         ? await characterApi.adjustGlobalTrait(character.id, entry.library_entry_id, direction, operationKey)
                         : await characterApi.adjustTrait(character.id, entry.catalog_id, direction, operationKey,

@@ -170,7 +170,7 @@ export function createCharacterApi(http, session) {
 
     async updateVisibility(characterId, visibleSections) {
       if (!characterId) throw new TypeError("Не указан персонаж.");
-      const keys = ["general", "attributes", "skills", "advantages", "disadvantages", "combat", "equipment", "notes"];
+      const keys = ["general", "attributes", "skills", "advantages", "disadvantages", "quirks", "perks", "combat", "equipment", "notes"];
       if (!visibleSections || typeof visibleSections !== "object" || Array.isArray(visibleSections)
         || keys.some(key => typeof visibleSections[key] !== "boolean")) {
         throw new TypeError("Укажите видимость всех разделов персонажа.");

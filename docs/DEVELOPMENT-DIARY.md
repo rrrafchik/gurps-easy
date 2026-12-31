@@ -1406,3 +1406,12 @@ GE-027.11 — причуды: добавлена отдельная катего
 Сохранены особенности исходной механики: Hard to Subdue допускает неограниченный уровень (источник не задаёт верхнюю границу); High Manual Dexterity ограничено четырьмя уровнями; Improved G-Tolerance представлено вариантами стоимости и диапазона; Hyperspectral Vision содержит несовместимости и улучшения; Higher Purpose и Illuminated сохраняют решения Мастера как явные условия. Записи Healing, Injury Tolerance и другие составные преимущества не добавлялись в этом пакете: их механика требует более детального моделирования.
 
 Источник: GURPS Basic Set: Characters, Fourth Edition, русское издание, печатные pp. 59–60. Данные страницы проверены по извлечённому тексту PDF; английские названия сохранены для сопоставления с индексом. Добавлен отдельный regression test на все девять записей, цены и ключевые ограничения. Полный Node suite и CI в этом ходе не запускались.
+
+
+## Пакет преимуществ Basic Set: Characters — печатные pp. 61–80 (2026-12-31)
+
+Добавлено 18 записей (seed увеличен с 42 до 60): No Blood, No Brain, No Eyes, No Head, No Neck, No Vitals, Unliving, Intuition, Invisibility, Pressure Support, Protected Sense, Psi Static, Psychometry, Reawakened, Recovery, Reduced Consumption, Regrowth и Radiation Tolerance.
+
+Варианты стоимости сохранены как варианты: Pressure Support (5/10/15 CP) и Radiation Tolerance (делители дозы от 2 до 1000 за 5–45 CP). Protected Sense хранится как 5 CP за чувство с неустановленным в тексте общим пределом уровней. Reduced Consumption ограничено четырьмя уровнями по описанию. Сложные записи Innate Attack, Insubstantiality, Jumper и Regeneration не добавлялись: для них требуется отдельная модель параметров/модификаторов, а не упрощённая карточка.
+
+Источник: русский GURPS Basic Set: Characters, Fourth Edition, печатные pp. 61, 63, 77–80. Для всех записей добавлен regression test по оригинальным названиям, страницам, ценам и ключевым параметрам. Полный Node suite и CI в этом ходе не запускались.

@@ -553,7 +553,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         refreshDerived();
         content.append(derivedCard);
         if (manualAdjustments) content.append(manualAdjustments);
-      } else if (["skills", "advantages", "disadvantages", "quirks", "equipment"].includes(activeTab)) {
+      } else if (["skills", "advantages", "disadvantages", "quirks", "perks", "equipment"].includes(activeTab)) {
         const config = {
           skills: { title: "Навыки", singular: "навык", description: "Укажите сложность и базовую характеристику. Автоматические default-ы, бонусы от талантов и ситуационные модификаторы пока не учитываются: покупайте здесь только навыки без применимого default. Повышение сразу списывает CP; понижение не возвращает очки." },
           advantages: { title: "Преимущества", singular: "преимущество", description: "Преимущества из каталога кампании покупаются сразу за CP. Понижение не возвращает очки. Свободные записи сохраняются как заметки без автоматической стоимости." },

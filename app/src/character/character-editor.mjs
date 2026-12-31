@@ -77,6 +77,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       return;
     }
     let pendingCreation = null;
+    let deletedCreationDraft = null;
     let recoveryNotice = "";
     if (creating) {
       const pendingKey = `gurps-easy:character-create:${user.id}:${campaignId}`;
@@ -104,8 +105,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
           if (creationStatus?.operation_found && creationStatus.character_id && !creationStatus.character_exists) {
             globalThis.localStorage.removeItem(pendingKey);
+            deletedCreationDraft = pendingCreation.payload;
             pendingCreation = null;
-            recoveryNotice = "Предыдущая операция создания завершилась успешно, но персонаж впоследствии был удалён. Старый ключ закрыт; при необходимости создайте нового персонажа вручную.";
+            recoveryNotice = "Предыдущая операция создания завершилась успешно, но персонаж впоследствии был удалён. Черновик восстановлен; сохранение создаст нового персонажа с новым ключом.";
           }
           if (creationStatus?.operation_found && !creationStatus.character_id) {
             throw new Error("Сервер нашёл операцию создания без результата. Данные сохранены; повтор не выполняется автоматически.");
@@ -138,9 +140,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       panel.append(el("p", "campaign-status", "Карточка не изменена. Обновите приложение или обратитесь к мастеру; исходные данные сохранены без изменений."));
       return;
     }
-    const draft = structuredClone(pendingCreation?.payload?.data ?? initialData);
-    let nameValue = pendingCreation?.payload?.name ?? character?.name ?? "";
-    let conceptValue = pendingCreation?.payload?.concept ?? character?.concept ?? "";
+    const draft = structuredClone(pendingCreation?.payload?.data ?? deletedCreationDraft?.data ?? initialData);
+    let nameValue = pendingCreation?.payload?.name ?? deletedCreationDraft?.name ?? character?.name ?? "";
+    let conceptValue = pendingCreation?.payload?.concept ?? deletedCreationDraft?.concept ?? character?.concept ?? "";
     let activeTab = "general";
     const visibilityKeys = CHARACTER_TABS.filter(([key]) => key !== "advancement").map(([key]) => key);
     let visibleSections = Object.fromEntries(visibilityKeys.map(key => [key, character?.visible_sections?.[key] !== false]));

@@ -150,7 +150,7 @@ select public.adjust_character_trait_v2(
   :'modifier_character_id',:'dependent_trait_id',-1,'{}'::uuid[],'55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 select public.adjust_character_trait_v2(
-  :'modifier_character_id',:'prerequisite_trait_id',-1,'{}'::uuid[],'66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  :'modifier_character_id',:'incompatible_trait_id',-1,'{}'::uuid[],'66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 select tests.assert(
   jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=9,

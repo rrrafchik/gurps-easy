@@ -10,7 +10,7 @@ function harness() {
     concept: "Следопыт", data: emptyCharacterData(),
     visible_sections: {
       general: true, attributes: true, skills: true, advantages: true,
-      disadvantages: true, combat: true, equipment: true, notes: true
+      disadvantages: true, quirks: true, perks: true, combat: true, equipment: true, notes: true
     }, version: 1
   };
   const http = {

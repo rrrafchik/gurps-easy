@@ -33,8 +33,24 @@ select tests.assert((public.get_character_point_account(:'global_trait_character
  'global advantage purchase spends CP once');
 select tests.assert((public.get_character_sheet(:'global_trait_character_id')->'data'->'advantages'->0->>'library_entry_id')= :'advantage_id',
  'global library ID is persisted in the character sheet');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select public.save_global_library_entry(
+ :'advantage_id'::uuid,'advantage','Тестовое преимущество','','Тест','','fixed',5,1,'{}','{}','Тестовый источник','','','',true
+);
+reset role;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select tests.assert_raises(
+ format('select public.adjust_character_global_trait(%L,%L,1,%L)',
+  :'global_trait_character_id',:'advantage_id','abababab-abab-4bab-8bab-abababababab'),
+ '22023','archived advantage cannot be newly acquired'
+);
 select public.adjust_character_global_trait(:'global_trait_character_id',:'advantage_id'::uuid,-1,
  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+select tests.assert((public.get_character_point_account(:'global_trait_character_id')->>'spent')::integer=5,
+ 'archived advantage can still be removed without CP refund');
 select tests.assert((public.get_character_point_account(:'global_trait_character_id')->>'spent')::integer=5,
  'removing an advantage does not refund previously spent CP');
 

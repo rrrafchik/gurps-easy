@@ -84,6 +84,8 @@ declare
     'adjust_character_trait',
     'adjust_character_trait_v2',
     'adjust_character_global_trait',
+    'list_global_library_entries',
+    'save_global_library_entry',
     'purchase_character_global_perk',
     'list_campaign_notifications',
     'mark_campaign_notification_read'

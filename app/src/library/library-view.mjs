@@ -23,7 +23,7 @@ function appendRulesData(parent,data){
  section.append(list);parent.append(section);
 }
 
-export function createLibraryRenderer({root,libraryApi}) {
+export function createLibraryRenderer({root,libraryApi,session}) {
  return async function renderLibrary() {
   const panel=card("Общая библиотека GURPS","Материалы доступны всем кампаниям. Homebrew-записи видны всем пользователям.");
   root.replaceChildren(panel);
@@ -33,6 +33,7 @@ export function createLibraryRenderer({root,libraryApi}) {
   const status=el("p","campaign-status","");
   const results=el("div","library-results");
   panel.append(controls,status,results);
+  let editingEntryId=null;
   let renderSequence=0;
   let searchTimer=null;
   const render=async()=>{
@@ -56,6 +57,35 @@ export function createLibraryRenderer({root,libraryApi}) {
      item.append(details);
      appendRulesData(item,entry.rules_data);
      if(entry.tags?.length)item.append(el("p","campaign-status",entry.tags.join(" · ")));
+     const currentUserId=session?.getUser?.()?.id;
+     if(entry.is_homebrew&&entry.created_by&&entry.created_by===currentUserId){
+      const actions=el("div","library-entry-actions");
+      const edit=button("Редактировать","button button-secondary");edit.type="button";
+      edit.addEventListener("click",()=>{
+       editingEntryId=entry.id;name.value=entry.name||"";original.value=entry.name_original||"";
+       category.value=entry.entry_type;summary.value=entry.summary||"";description.value=entry.description||"";
+       costMode.value=entry.cost_mode||"none";cost.value=entry.base_cost??"";
+       maxLevel.value=entry.max_level??"";rulesData.value=JSON.stringify(entry.rules_data||{},null,2);
+       tags.value=(entry.tags||[]).join(", ");source.value=entry.source||"";sourcePage.value=entry.source_page||"";
+       translation.value=entry.translation_credit||"";license.value=entry.license_note||"";
+       save.textContent="Сохранить изменения";form.open=true;form.scrollIntoView({behavior:"smooth",block:"start"});
+      });
+      const archive=button("В архив","button button-secondary");archive.type="button";
+      archive.addEventListener("click",async()=>{
+       if(!globalThis.confirm("Переместить Homebrew-запись в архив? Она исчезнет из обычного списка, но останется в данных персонажей."))return;
+       archive.disabled=true;
+       try{
+        await libraryApi.save({id:entry.id,name:entry.name,originalName:entry.name_original,type:entry.entry_type,
+         summary:entry.summary,description:entry.description,costMode:entry.cost_mode,baseCost:entry.base_cost,
+         maxLevel:entry.max_level,rulesData:entry.rules_data,tags:(entry.tags||[]).join(", "),
+         source:entry.source,sourcePage:entry.source_page,translationCredit:entry.translation_credit,
+         licenseNote:entry.license_note,archived:true});
+        await render();
+       }catch(error){notice(status,error.message||"Не удалось архивировать запись.","error");}
+       finally{archive.disabled=false;}
+      });
+      actions.append(edit,archive);item.append(actions);
+     }
      results.append(item);
     }
    } catch(error){if(sequence!==renderSequence)return;results.replaceChildren();notice(results,error.message||"Не удалось загрузить библиотеку.","error");}
@@ -81,15 +111,21 @@ export function createLibraryRenderer({root,libraryApi}) {
   const translation=field(form,"homebrewTranslation","Перевод / автор",{required:false,maxLength:300});
   const license=field(form,"homebrewLicense","Лицензия / разрешение",{required:false,maxLength:1000});
   const save=button("Добавить в общую библиотеку","button button-primary"); save.type="button";
+  const cancel=button("Отменить редактирование","button button-secondary");cancel.type="button";cancel.hidden=true;
+  form.append(cancel);
+  const resetForm=()=>{editingEntryId=null;name.value="";original.value="";summary.value="";description.value="";
+   costMode.value="none";cost.value="0";maxLevel.value="1";rulesData.value="";tags.value="";source.value="";
+   sourcePage.value="";translation.value="";license.value="";save.textContent="Добавить в общую библиотеку";cancel.hidden=true;};
+  cancel.addEventListener("click",resetForm);
   form.append(save);
   save.addEventListener("click",async()=>{
    save.disabled=true;
    try {
-    await libraryApi.save({name:name.value,originalName:original.value,type:category.value,summary:summary.value,description:description.value,
+    await libraryApi.save({id:editingEntryId,name:name.value,originalName:original.value,type:category.value,summary:summary.value,description:description.value,
      costMode:costMode.value,baseCost:cost.value,maxLevel:maxLevel.value.trim()===""?null:Number(maxLevel.value),rulesData:rulesData.value.trim()===""?{}:JSON.parse(rulesData.value),tags:tags.value,source:source.value,sourcePage:sourcePage.value,
      translationCredit:translation.value,licenseNote:license.value});
-    status.textContent="Материал добавлен в общую библиотеку.";
-    form.open=false; name.value="";original.value="";summary.value="";description.value="";rulesData.value="";
+    status.textContent=editingEntryId?"Изменения Homebrew сохранены.":"Материал добавлен в общую библиотеку.";
+    form.open=false;resetForm();
     await render();
    } catch(error){notice(status,error.message||"Не удалось сохранить материал.","error");}
    finally{save.disabled=false;}

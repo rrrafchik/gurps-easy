@@ -90,6 +90,7 @@ declare
     'purchase_character_global_perk',
     'create_character_idempotent',
     'get_character_creation_result',
+    'get_character_creation_status',
     'list_campaign_notifications',
     'mark_campaign_notification_read'
   ];

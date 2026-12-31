@@ -1563,8 +1563,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
         content.lastChild.querySelector("textarea").dataset.draftPath = "notes";
       }
-      if (!canEdit) {
+      if (!canEdit || (creating && pendingCreation)) {
         for (const control of content.querySelectorAll("input, textarea")) control.readOnly = true;
+        for (const control of content.querySelectorAll("select, button")) control.disabled = true;
+        if (creating && pendingCreation) {
+          content.prepend(el("p", "notice-info", "Восстанавливается ранее начатое создание. Исходные данные заблокированы, чтобы повторный запрос точно использовал тот же payload и ключ. Нажмите «Повторить создание», чтобы завершить операцию."));
+        }
       }
     };
     if (migrationRequired && canEdit) {

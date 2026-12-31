@@ -1,0 +1,54 @@
+\set ON_ERROR_STOP on
+begin;
+\i fixtures.sql
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+
+select public.create_character_idempotent(
+  :'campaign_id',
+  '22222222-2222-2222-2222-222222222222',
+  'Идempotency test',
+  'Проверка повторов',
+  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"quirks":[],"perks":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb,
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+) as first_result \gset
+
+select tests.assert((:'first_result'::jsonb->>'replayed')::boolean=false,'first character creation is not a replay');
+select tests.assert(
+  public.get_character_creation_result('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') = (:'first_result'::jsonb->>'character_id')::uuid,
+  'actor can recover the committed character id'
+);
+
+select public.create_character_idempotent(
+  :'campaign_id',
+  '22222222-2222-2222-2222-222222222222',
+  'Идempotency test',
+  'Проверка повторов',
+  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"quirks":[],"perks":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb,
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+) as retry_result \gset
+
+select tests.assert((:'retry_result'::jsonb->>'replayed')::boolean=true,'same key and payload return the original character');
+select tests.assert(
+  (select count(*) from public.characters where owner_id='22222222-2222-2222-2222-222222222222' and name='Идempotency test')=1,
+  'idempotent retry inserts only one character'
+);
+select tests.assert_raises(
+  format('select public.create_character_idempotent(%L,%L,%L,%L,%L::jsonb,%L)',
+    :'campaign_id','22222222-2222-2222-2222-222222222222','Other name','Проверка повторов',
+    '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"quirks":[],"perks":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  '22023','same key with changed payload is rejected'
+);
+
+reset role;
+select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333"}', true);
+set local role authenticated;
+select tests.assert(
+  public.get_character_creation_result('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') is null,
+  'another actor cannot discover the character creation result'
+);
+reset role;
+
+rollback;

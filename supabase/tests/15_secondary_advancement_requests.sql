@@ -12,7 +12,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'character_id',50,'Награда для тестов развития');
+select public.award_character_points(:'character_id',50,'Награда для тестов развития','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
 select public.create_game_session(:'campaign_id','Сессия вторичных характеристик') as session_payload \gset
 select (:'session_payload'::jsonb->>'id') as session_id \gset
 select public.transition_game_session(:'session_id','start');
@@ -106,7 +106,7 @@ select tests.assert_raises(
 select tests.assert((public.get_character_point_account(:'character_id')->>'available')::integer=23,
   'GM cannot change the player CP balance through a stat patch');
 
-select public.award_character_points(:'low_character_id',1,'Минимальный баланс');
+select public.award_character_points(:'low_character_id',1,'Минимальный баланс','ffffffff-ffff-4fff-8fff-ffffffffffff');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);

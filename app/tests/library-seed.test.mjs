@@ -152,3 +152,30 @@ test("allows uncapped per-level advantages without inventing a maximum level",()
  data.entries[0].max_level=0;
  assert.ok(validateLibrarySeed(data).some(error=>error.includes(".max_level")));
 });
+
+
+test("Basic Set advantages batch from printed pages 59-60 preserves verified costs and mechanics",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byOriginal=new Map(data.entries.map(entry=>[entry.name_original,entry]));
+ const expected=[
+  ["Hard to Subdue","59"],["Hermaphromorph","59"],["High Manual Dexterity","59"],
+  ["High Pain Threshold","59"],["Higher Purpose","59"],["Hyperspectral Vision","60"],
+  ["Illuminated","60"],["Improved G-Tolerance","60"],["Indomitable","60"]
+ ];
+ for(const [name,page] of expected){
+  const entry=byOriginal.get(name);
+  assert.ok(entry,"Нет записи "+name);
+  assert.equal(entry.entry_type,"advantage");
+  assert.equal(entry.source_page,page);
+ }
+ assert.equal(byOriginal.get("Hard to Subdue").base_cost,2);
+ assert.equal(byOriginal.get("Hard to Subdue").max_level,null);
+ assert.equal(byOriginal.get("High Manual Dexterity").base_cost,5);
+ assert.equal(byOriginal.get("High Manual Dexterity").max_level,4);
+ assert.equal(byOriginal.get("High Pain Threshold").base_cost,10);
+ assert.equal(byOriginal.get("Higher Purpose").base_cost,5);
+ assert.equal(byOriginal.get("Hyperspectral Vision").base_cost,25);
+ assert.deepEqual(byOriginal.get("Improved G-Tolerance").rules_data.variants.map(x=>x.cp_value),[5,10,15,20,25]);
+ assert.equal(byOriginal.get("Indomitable").base_cost,15);
+});

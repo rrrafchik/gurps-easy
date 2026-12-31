@@ -2322,6 +2322,476 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "77",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Зондирование разума",
+      "name_original": "Mind Probe",
+      "entry_type": "advantage",
+      "summary": "Персонаж может заставить цель дать ответ на один конкретный вопрос, который она считает правдой.",
+      "description": "Требуются касание либо успешное Чтение мыслей, знание языка цели, секундная концентрация и быстрое состязание ИН (или Допроса, если он выше) против Воли. Каждый вопрос требует отдельного зондирования. Повторный вопрос в течение часа даёт штраф −2 за каждую предыдущую попытку; критический провал закрывает возможность зондирования этой цели на сутки.",
+      "cost_mode": "fixed",
+      "base_cost": 20,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "activation_concentration_seconds": 1,
+        "contest_attacker": [
+          "iq",
+          "interrogation"
+        ],
+        "contest_defender": "will",
+        "requires_touch_or_mind_reading": true,
+        "requires_shared_language": true,
+        "one_question_per_use": true,
+        "repeated_question_penalty": -2,
+        "penalty_scope": "each_attempt_within_one_hour",
+        "critical_failure_lockout_hours": 24,
+        "modifiers_inherit_from": "mind_reading"
+      },
+      "tags": [
+        "телепатия",
+        "разум",
+        "опрос",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "69",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Чтение мыслей",
+      "name_original": "Mind Reading",
+      "entry_type": "advantage",
+      "summary": "Персонаж воспринимает поверхностные мысли другого существа как внутреннюю речь.",
+      "description": "Нужно видеть или касаться цели; после секундной концентрации проводится быстрое состязание ИН против Воли цели с модификаторами дальности. При успехе можно воспринимать произносимые слова и активные мысли. Если язык неизвестен или цель неразумна, воспринимаются ощущения, образы и общие эмоции. Связь можно поддерживать без дальнейшей концентрации; для смены цели её нужно разорвать. Провал даёт −2 к повторным попыткам в течение часа, критический провал запрещает чтение этой цели на 24 часа.",
+      "cost_mode": "fixed",
+      "base_cost": 30,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "activation_concentration_seconds": 1,
+        "contest_attacker": "iq",
+        "contest_defender": "will",
+        "requires_sight_or_touch": true,
+        "range_modifiers": true,
+        "maintain_without_concentration": true,
+        "one_target_at_a_time": true,
+        "failure_penalty": -2,
+        "failure_penalty_duration_minutes": 60,
+        "critical_failure_lockout_hours": 24,
+        "enhancements": [
+          {
+            "name": "Cybernetic",
+            "percent": 50
+          },
+          {
+            "name": "Sensory",
+            "percent": 20
+          },
+          {
+            "name": "Universal",
+            "percent": 50
+          }
+        ],
+        "limitations": [
+          {
+            "name": "Cybernetic Only",
+            "percent": -50
+          },
+          {
+            "name": "Racial",
+            "percent": -20
+          },
+          {
+            "name": "Sensory Only",
+            "percent": -20
+          },
+          {
+            "name": "Telecommunication",
+            "percent": -20
+          },
+          {
+            "name": "Telepathic",
+            "percent": -10
+          }
+        ]
+      },
+      "tags": [
+        "телепатия",
+        "разум",
+        "восприятие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "69–70",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ментальный щит",
+      "name_original": "Mind Shield",
+      "entry_type": "advantage",
+      "summary": "Персонаж получает дополнительную защиту от телепатических и некоторых магических воздействий на разум.",
+      "description": "Каждый уровень добавляется к ИН или Воле при сопротивлении способностям с ограничением «Телепатическое» и заклинаниям указанных школ. Также противнику требуется выиграть быстрое состязание против Воли персонажа плюс уровень щита, чтобы обнаружить его разум. Щит можно свободным действием ослабить или снять в начале своего хода; он сохраняет интенсивность во сне и бессознательном состоянии.",
+      "cost_mode": "per_level",
+      "base_cost": 4,
+      "max_level": null,
+      "rules_data": {
+        "kind": "mental",
+        "levels": true,
+        "resistance_bonus_per_level": 1,
+        "concealment_contest_defender": "will_plus_level",
+        "adjustable_intensity": true,
+        "adjustment_timing": "start_of_turn",
+        "remains_active_while_unconscious": true,
+        "limitations": [
+          {
+            "name": "Cybernetic",
+            "percent": -50,
+            "requires": "digital_mind"
+          },
+          {
+            "name": "Telepathic",
+            "percent": -10
+          }
+        ]
+      },
+      "tags": [
+        "защита разума",
+        "телепатия",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "70",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ментальная связь",
+      "name_original": "Mindlink",
+      "entry_type": "advantage",
+      "summary": "Персонаж имеет постоянную телепатическую настройку на одного или нескольких конкретных людей.",
+      "description": "Попытки установить с выбранными связанными персонами связь через Отправку мыслей или Чтение мыслей автоматически успешны, если адресат не сопротивляется. Связь не действует на расстоянии свыше 0,1 светового года, между разными планами и параллельными мирами. Стоимость зависит от числа связанных персон: 5 очков за одного, 10 за 2–9, 20 за 10–99, 30 за 100–999 и далее +10 за каждое десятикратное увеличение.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "group_costs": [
+          {
+            "min_people": 1,
+            "max_people": 1,
+            "cp_value": 5
+          },
+          {
+            "min_people": 2,
+            "max_people": 9,
+            "cp_value": 10
+          },
+          {
+            "min_people": 10,
+            "max_people": 99,
+            "cp_value": 20
+          },
+          {
+            "min_people": 100,
+            "max_people": 999,
+            "cp_value": 30
+          }
+        ],
+        "additional_cp_per_tenfold_group": 10,
+        "maximum_distance_light_years": 0.1,
+        "blocked_between": [
+          "planes",
+          "parallel_worlds"
+        ],
+        "automatic_connection_success_if_target_does_not_resist": true,
+        "gm_approval_recommended": true
+      },
+      "tags": [
+        "телепатия",
+        "связь",
+        "социальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "70–71",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Мигательные перепонки",
+      "name_original": "Nictitating Membrane",
+      "entry_type": "advantage",
+      "summary": "Прозрачные защитные веки позволяют видеть под водой и защищают глаза от раздражителей и повреждений.",
+      "description": "Каждый уровень даёт глазам (и только глазам) 1 очко СП и +1 к проверкам ЗД, связанным с повреждением глаз. Перепонки можно открывать и закрывать как обычные веки.",
+      "cost_mode": "per_level",
+      "base_cost": 1,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "eye_dr_per_level": 1,
+        "ht_bonus_vs_eye_injury_per_level": 1,
+        "can_open_and_close": true,
+        "underwater_vision": true
+      },
+      "tags": [
+        "глаза",
+        "защита",
+        "вода",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "71",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Адаптация к темноте",
+      "name_original": "Night Vision",
+      "entry_type": "advantage",
+      "summary": "Глаза персонажа быстро адаптируются к слабому освещению.",
+      "description": "Каждый уровень (максимум девять) уменьшает на 1 штраф за плохую освещённость в бою, пока присутствует хотя бы немного света. Не помогает в полной темноте; для неё требуется Зрение в темноте.",
+      "cost_mode": "per_level",
+      "base_cost": 1,
+      "max_level": 9,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "lighting_penalty_reduction_per_level": 1,
+        "requires_some_light": true,
+        "works_in_total_darkness": false
+      },
+      "tags": [
+        "зрение",
+        "темнота",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "71",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Пророк",
+      "name_original": "Oracle",
+      "entry_type": "advantage",
+      "summary": "Персонаж способен замечать и истолковывать природные знамения, получая туманные подсказки о важных событиях.",
+      "description": "Раз в день персонаж может потратить обычно не менее часа на поиск знамения. Мастер тайно делает проверку чувств для обнаружения и проверку ИН для толкования. Критический провал обнаружения даёт ложное ощущение найденного знака; критический провал толкования приводит к ошибочному пониманию.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "uses_per_day": 1,
+        "typical_search_time_minutes": 60,
+        "gm_secret_rolls": [
+          "perception",
+          "iq"
+        ],
+        "critical_success_detection_bonus_to_interpretation": 5,
+        "critical_failure_detection": "false_sign",
+        "critical_failure_interpretation": "wrong_interpretation",
+        "information_is_general": true
+      },
+      "tags": [
+        "предзнаменования",
+        "прорицание",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "72",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Избирательный слух",
+      "name_original": "Parabolic Hearing",
+      "entry_type": "advantage",
+      "summary": "Персонаж может выделять отдельные звуки и разбирать их на большем расстоянии.",
+      "description": "Каждый уровень удваивает расстояние, на котором выбранный звук можно отчётливо расслышать; также позволяет отделять нужные звуки от фонового шума.",
+      "cost_mode": "per_level",
+      "base_cost": 4,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "clear_hearing_distance_multiplier_per_level": 2,
+        "can_filter_background_noise": true
+      },
+      "tags": [
+        "слух",
+        "восприятие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "72",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Полезный груз",
+      "name_original": "Payload",
+      "entry_type": "advantage",
+      "summary": "Персонаж может перевозить груз или пассажиров внутри собственного тела или корпуса.",
+      "description": "Каждый уровень позволяет перевозить до одной десятой Базового груза в фунтах внутри себя. Объём и масса пассажиров и груза учитываются отдельно; защитные преимущества носителя защищают и пассажиров. Незащищённый груз может быть оформлен ограничением.",
+      "cost_mode": "per_level",
+      "base_cost": 1,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "internal_capacity_fraction_of_basic_lift_per_level": 0.1,
+        "passenger_volume_cubic_feet": 10,
+        "passenger_weight_pounds": 200,
+        "passengers_share_capacity": true,
+        "occupants_inherit_carrier_protection": true,
+        "limitations": [
+          {
+            "name": "Exposed",
+            "percent": -50
+          }
+        ]
+      },
+      "tags": [
+        "груз",
+        "транспорт",
+        "вместимость",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "74",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Проникающее зрение",
+      "name_original": "Penetrating Vision",
+      "entry_type": "advantage",
+      "summary": "Персонаж может видеть сквозь твёрдые предметы.",
+      "description": "Каждый уровень позволяет видеть сквозь шесть дюймов материи. Другие преимущества зрения продолжают действовать при таком восприятии. Материал может полностью блокировать способность или ограничивать её одним конкретным материалом.",
+      "cost_mode": "per_level",
+      "base_cost": 10,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "penetration_depth_inches_per_level": 6,
+        "other_vision_traits_apply": true,
+        "limitations": [
+          {
+            "name": "Blockable",
+            "percent_options": [
+              -30,
+              -20,
+              -10
+            ]
+          },
+          {
+            "name": "Specific",
+            "percent_options": [
+              -40,
+              -60,
+              -80
+            ]
+          }
+        ]
+      },
+      "tags": [
+        "зрение",
+        "проникновение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "74",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Идеальное равновесие",
+      "name_original": "Perfect Balance",
+      "entry_type": "advantage",
+      "summary": "Персонаж сохраняет равновесие на узких и неустойчивых опорах с исключительной лёгкостью.",
+      "description": "На устойчивых поверхностях не требует проверок ЛВ для сохранения баланса. На мокрых, скользких или неустойчивых поверхностях получает +6 к соответствующим проверкам; в бою — +4 к ЛВ для сохранения равновесия или сопротивления сбиванию с ног. Даёт +1 к Пилотированию, Полёту и Акробатике.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "dx_checks_unneeded_on_stable_surfaces": true,
+        "bonus_on_slippery_or_unstable_surfaces": 6,
+        "combat_balance_bonus": 4,
+        "skill_bonuses": {
+          "piloting": 1,
+          "flying": 1,
+          "acrobatics": 1
+        }
+      },
+      "tags": [
+        "равновесие",
+        "акробатика",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "74",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Периферийное зрение",
+      "name_original": "Peripheral Vision",
+      "entry_type": "advantage",
+      "summary": "Персонаж видит значительно более широкий сектор вокруг себя, чем обычный человек.",
+      "description": "Обеспечивает обзор примерно на 240 градусов без поворота головы. Позволяет атаковать в соседние клетки справа и слева, защищаться от боковых атак без штрафа и лучше замечать угрозы сзади; активная защита от атаки сзади всё ещё получает штраф −2.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "field_of_view_degrees": 240,
+        "side_attacks_defense_penalty": 0,
+        "rear_attack_active_defense_penalty": -2,
+        "bonus_to_detect_rear_shadowing_or_ambush": 3,
+        "limitation": {
+          "name": "Easy to Hit",
+          "percent": -20
+        }
+      },
+      "tags": [
+        "зрение",
+        "обзор",
+        "защита",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "74–75",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Понимание растений",
+      "name_original": "Plant Empathy",
+      "entry_type": "advantage",
+      "summary": "Персонаж интуитивно понимает состояние и происхождение растений, а также умеет взаимодействовать с разумными растениями.",
+      "description": "При встрече с растением Мастер тайно проверяет ИН; успех даёт общую информацию о здоровье и происхождении растения. В отношении разумных растений способность действует как Эмпатия и позволяет применять к ним умения Влияния.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "secret_iq_check_on_encounter": true,
+        "information_on_success": [
+          "health",
+          "origin"
+        ],
+        "acts_as_empathy_for_sapient_plants": true,
+        "influence_skills_apply_to_sapient_plants": true
+      },
+      "tags": [
+        "растения",
+        "эмпатия",
+        "влияние",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "75",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

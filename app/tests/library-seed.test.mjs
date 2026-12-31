@@ -273,3 +273,23 @@ test("Basic Set advantages batch from printed pages 69-75 preserves verified mec
  assert.equal(byOriginal.get("Peripheral Vision").base_cost,15);
  assert.equal(byOriginal.get("Plant Empathy").base_cost,5);
 });
+
+
+test("Basic Set advantages batch from printed pages 77-89 preserves verified costs and prerequisites",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byOriginal=new Map(data.entries.map(entry=>[entry.name_original,entry]));
+ const expected=[["Precognition","77"],["Puppet","78"],["Racial Memory","78"],["Sealed","82"],["Super Luck","89"]];
+ for(const [name,page] of expected){
+  const entry=byOriginal.get(name);
+  assert.ok(entry,"Нет записи "+name);
+  assert.equal(entry.entry_type,"advantage");
+  assert.equal(entry.source_page,page);
+ }
+ assert.equal(byOriginal.get("Precognition").base_cost,25);
+ assert.equal(byOriginal.get("Precognition").rules_data.deliberate_use.iq_modifier,-8);
+ assert.deepEqual(byOriginal.get("Puppet").rules_data.variants.map(x=>x.cp_value),[5,10]);
+ assert.deepEqual(byOriginal.get("Racial Memory").rules_data.variants.map(x=>x.cp_value),[15,40]);
+ assert.equal(byOriginal.get("Sealed").base_cost,15);
+ assert.equal(byOriginal.get("Super Luck").base_cost,100);
+});

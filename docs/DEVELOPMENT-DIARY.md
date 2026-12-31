@@ -1641,3 +1641,8 @@ Database CI выявил два вызова старой трёхпарамет
 ## Идемпотентность начисления CP: актуализация SQL-фикстур
 
 Дополнительно обновлены старые вызовы начисления CP в тестах навыков, глобальных черт, покупки преимуществ, истории журнала, модификаторов и покупки перков. Каждое самостоятельное начисление получает свой UUID idempotency key. Файлы: 18_character_skill_advancement.sql, 18_global_trait_advancement.sql, 19_character_trait_advancement.sql, 20_character_point_ledger_history.sql, 21_trait_modifiers.sql, 21_character_global_perk_purchase.sql. Commit: 70f3c5247c3084f33b07459643d0cbfaf297782a. CI ещё выполняется.
+
+
+## UI hardening: persistent key for GM CP awards
+
+После прохождения обоих CI jobs (JavaScript и database) дополнительно закрыт крайний случай с недоступным localStorage: UI теперь не отправляет начисление, если не смог надёжно сохранить и проверить idempotency key. Это предотвращает повторное начисление после сетевой ошибки в браузерах/режимах, где хранилище заблокировано. Добавлены unit-тесты повторного использования ключа и отказа до RPC при невозможности сохранения. Commit: `a75233f0025b758d5a1fd1823784273fd814c838`; CI этого commit ожидает выполнения.

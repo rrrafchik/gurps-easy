@@ -12,7 +12,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'skill_character_id',7,'Тестовый бюджет навыков');
+select public.award_character_points(:'skill_character_id',7,'Тестовый бюджет навыков','14141414-1414-4414-8414-141414141414');
 select public.create_game_session(:'campaign_id','Сессия развития навыка') as session_payload \gset
 select (:'session_payload'::jsonb->>'id') as session_id \gset
 select public.transition_game_session(:'session_id','start');

@@ -104,5 +104,5 @@ test("creates self-initiated attribute checks through the server-derived target 
   assert.equal(calls[0][1].p_idempotency_key, "11111111-1111-4111-8111-111111111111");
   await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "st", 0), TypeError);
   await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "skill", 0, "key"), TypeError);
-  await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "st", 31), RangeError);
+  await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "st", 31, "11111111-1111-4111-8111-111111111111"), RangeError);
 });

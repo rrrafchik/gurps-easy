@@ -42,6 +42,8 @@ select public.adjust_character_global_trait(:'global_trait_character_id',:'disad
  'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
 select tests.assert((public.get_character_point_account(:'global_trait_character_id')->>'spent')::integer=5,
  'taking a disadvantage does not grant automatic CP');
+select tests.assert((public.get_character_sheet(:'global_trait_character_id')->'data'->'disadvantages'->0->>'points')::integer=-3,
+ 'global disadvantage stores negative character points');
 select public.adjust_character_global_trait(:'global_trait_character_id',:'disadvantage_id'::uuid,-1,
  'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
 select tests.assert((public.get_character_point_account(:'global_trait_character_id')->>'spent')::integer=8,

@@ -209,3 +209,37 @@ test("Basic Set advantages batch from printed pages 61-80 preserves source price
  assert.equal(byOriginal.get("Reduced Consumption").max_level,4);
  assert.equal(byOriginal.get("Regrowth").base_cost,40);
 });
+
+test("Basic Set advantages batch from printed pages 65-68 and 77 preserves verified costs and mechanics",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byOriginal=new Map(data.entries.map(entry=>[entry.name_original,entry]));
+ const expected=[
+  ["Language Talent","65"],["Less Sleep","65"],["Lifting ST","65–66"],
+  ["Lightning Calculator","66"],["Longevity","66"],["Luck","66"],
+  ["Magery","66–67"],["Magic Resistance","67"],["Mana Damper","67"],
+  ["Mana Enhancer","68"],["Medium","68"],["Metabolism Control","68"],
+  ["Microscopic Vision","68"],["Mimicry","68"],["Power Investiture","77"]
+ ];
+ for(const [name,page] of expected){
+  const entry=byOriginal.get(name);
+  assert.ok(entry,"Нет записи "+name);
+  assert.equal(entry.entry_type,"advantage");
+  assert.equal(entry.source_page,page);
+ }
+ assert.equal(byOriginal.get("Less Sleep").base_cost,2);
+ assert.equal(byOriginal.get("Less Sleep").max_level,4);
+ assert.equal(byOriginal.get("Lifting ST").base_cost,3);
+ assert.equal(byOriginal.get("Lifting ST").max_level,null);
+ assert.deepEqual(byOriginal.get("Lightning Calculator").rules_data.variants.map(x=>x.cp_value),[2,5]);
+ assert.deepEqual(byOriginal.get("Luck").rules_data.variants.map(x=>x.cp_value),[15,30,60]);
+ assert.equal(byOriginal.get("Magery").rules_data.variants[0].cp_value,5);
+ assert.equal(byOriginal.get("Magic Resistance").base_cost,2);
+ assert.equal(byOriginal.get("Mana Damper").max_level,3);
+ assert.equal(byOriginal.get("Mana Enhancer").max_level,2);
+ assert.equal(byOriginal.get("Medium").base_cost,10);
+ assert.equal(byOriginal.get("Metabolism Control").base_cost,5);
+ assert.equal(byOriginal.get("Microscopic Vision").base_cost,5);
+ assert.equal(byOriginal.get("Mimicry").base_cost,10);
+ assert.equal(byOriginal.get("Power Investiture").base_cost,10);
+});

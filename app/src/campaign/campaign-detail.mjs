@@ -11,17 +11,20 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
     }
     const panel = card("Кампания", "Загружаем данные…");
     root.replaceChildren(panel);
+    let loadStage = "получение кампании";
     try {
       const campaign = await campaignApi.get(id);
       if (!campaign) {
         panel.lastChild.textContent = "Кампания не найдена или у вас нет доступа.";
         return;
       }
+      loadStage = "отрисовка заголовка кампании";
       panel.querySelector("h1").textContent = campaign.title;
       panel.querySelector(".lead").textContent = campaign.summary || campaign.description || "Игровое пространство GURPS Easy.";
       const roomNavigation = createCampaignRoomNavigation(id, "overview");
       panel.append(roomNavigation);
 
+      loadStage = "проверка прав доступа";
       let canEdit = false;
       let canArchive = false;
       let canViewInvitations = false;
@@ -37,6 +40,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
       } catch (error) {
         notice(panel, `Не удалось загрузить дополнительные действия кампании. Основная навигация доступна. ${errorText(error)}`, "error");
       }
+      loadStage = "подготовка каталога черт";
       if (canManageSessions && campaignApi.listTraitCatalog) {
         const catalogPanel = el("section", "feature-card campaign-trait-catalog");
         catalogPanel.append(
@@ -307,6 +311,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         panel.append(catalogPanel);
         await refreshCatalog();
       }
+      loadStage = "загрузка игровой комнаты и сессий";
       if (sessionApi) {
         const room = el("section", "feature-card campaign-room");
         room.append(el("h2", "", "Игровая комната"));
@@ -513,6 +518,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         panel.append(room);
       }
 
+      loadStage = "подготовка формы настроек кампании";
       if (canEdit) {
         const form = el("form", "auth-form");
         const title = field(form, "title", "Название", { value: campaign.title, maxLength: 120 });
@@ -532,6 +538,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           finally { save.disabled = false; }
         });
       }
+      loadStage = "подготовка управления архивированием";
       if (canArchive) {
         const archive = el("button", "button button-secondary", "Архивировать кампанию");
         archive.type = "button";
@@ -543,6 +550,10 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           catch (error) { notice(panel, errorText(error), "error"); archive.disabled = false; }
         });
       }
-    } catch (error) { panel.lastChild.textContent = errorText(error); }
+    } catch (error) {
+      const detail = error instanceof Error ? (error.stack || error.message) : String(error);
+      console.error("[GURPS Easy] Campaign detail failed", { campaignId: id, stage: loadStage, error });
+      panel.lastChild.textContent = `Ошибка загрузки кампании (этап: ${loadStage}). ${errorText(error)} Подробности: ${detail}`;
+    }
   };
 }

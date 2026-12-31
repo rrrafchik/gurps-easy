@@ -145,7 +145,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     const status = el("p", "character-save-status", migrationRequired && canEdit
       ? "Формат карточки подготовлен к обновлению · требуется сохранение"
       : "Все изменения сохранены");
-    const save = el("button", "button button-primary", "Сохранить персонажа");
+    const save = el("button", "button button-primary", creating && pendingCreation ? "Повторить создание" : "Сохранить персонажа");
     save.type = "button";
     const footer = el("div", "character-editor-footer");
     footer.append(status);

@@ -109,7 +109,7 @@ const renderCreateCampaign = createCampaignCreateRenderer({ root, getRouter: () 
 const renderProfile = createProfileRenderer({ root, session, profileApi });
 const renderCampaignDetail = createCampaignDetailRenderer({ root, getRouter: () => router, campaignApi, sessionApi, characterApi });
 const renderCampaignMaterials = createCampaignMaterialsRenderer({ root, campaignApi });
-const renderLibrary = createLibraryRenderer({ root, libraryApi });
+const renderLibrary = createLibraryRenderer({ root, libraryApi, session });
 const renderMembers = createCampaignMembersRenderer({ root, campaignApi });
 const renderInvitations = createCampaignInvitationsRenderer({ root, campaignApi });
 const authViews = createAuthViews({ root, getRouter: () => router, session, authApi });

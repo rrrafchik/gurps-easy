@@ -446,7 +446,7 @@ Complete-Scenario 'две одновременные покупки перков
 $perkSuccesses = @(@('perk-a','perk-b') | Where-Object { -not (Get-SessionFailed $_) })
 Assert-Equal $perkSuccesses.Count 1 'успешна ровно одна из двух покупок'
 Assert-Equal ((Get-SessionError 'perk-a') -match 'Недостаточно CP' -or (Get-SessionError 'perk-b') -match 'Недостаточно CP') $true 'проигравшая покупка видит актуальный недостаточный баланс'
-Assert-Equal (Invoke-SqlValue "select coalesce(sum(delta),0) from public.character_point_ledger where character_id='$characterId'") -1 'после двух запросов остаток CP равен 1'
+Assert-Equal (Invoke-SqlValue "select coalesce(sum(delta),0) from public.character_point_ledger where character_id='$characterId'") 1 'после двух запросов остаток CP равен 1'
 Assert-Equal (Invoke-SqlValue "select jsonb_array_length(data->'perks') from public.characters where id='$characterId'") 1 'в листе ровно один купленный перк'
 
 # Итог

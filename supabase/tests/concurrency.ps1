@@ -500,7 +500,7 @@ $createThenFail = "select public.create_character_idempotent('$cid','$PlayerId',
 $retrySql = "select public.create_character_idempotent('$cid','$PlayerId','Rollback character','Concurrency test','$characterData'::jsonb,'$key');"
 
 Reset-Sessions
-Start-Session -Name 'character-rollback-a' -ClaimsJson $Claims.player -Body "$createThenFail select 1/0;" -SleepAfter 0.1 -DelayMs 0
+Start-Session -Name 'character-rollback-a' -ClaimsJson $Claims.player -Body "$createThenFail select pg_sleep(1); select 1/0;" -SleepAfter 0.1 -DelayMs 0
 Start-Sleep -Milliseconds 250
 Start-Session -Name 'character-rollback-b' -ClaimsJson $Claims.player -Body $retrySql -SleepAfter 0.2 -DelayMs 0
 Complete-Scenario 'rollback первой транзакции и повтор конкурентного создания'

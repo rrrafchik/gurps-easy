@@ -32,6 +32,8 @@ declare
     'public.campaign_trait_catalog',
     'public.character_trait_write_permits',
     'public.character_trait_adjustment_operations',
+    'public.character_global_perk_operations',
+    'public.character_perk_write_permits',
     'public.character_trait_history'
   ];
   v_expected_public_rpc text[] := array[
@@ -82,6 +84,7 @@ declare
     'adjust_character_trait',
     'adjust_character_trait_v2',
     'adjust_character_global_trait',
+    'purchase_character_global_perk',
     'list_campaign_notifications',
     'mark_campaign_notification_read'
   ];
@@ -257,7 +260,7 @@ begin
       'public.character_attribute_purchase_operations', 'public.character_secondary_write_permits',
       'public.character_secondary_adjustment_operations', 'public.character_skill_write_permits',
       'public.character_skill_adjustment_operations', 'public.character_trait_write_permits',
-      'public.character_trait_adjustment_operations', 'public.character_global_trait_operations', 'public.character_trait_history'
+      'public.character_trait_adjustment_operations', 'public.character_global_trait_operations', 'public.character_global_perk_operations', 'public.character_perk_write_permits', 'public.character_trait_history'
     ]) then
       if has_table_privilege('authenticated', v_table, 'select') then
         raise exception 'GE-014 FAIL: % must be readable only through filtered RPCs', v_table;

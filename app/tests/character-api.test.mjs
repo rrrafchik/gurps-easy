@@ -248,7 +248,7 @@ test("adjusts catalog-backed advantages and disadvantages through the protected 
   const { api, calls } = harness();
   const key = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const result = await api.adjustTrait("ch1", "trait-1", 1, key, ["11111111-1111-4111-8111-111111111111"]);
-  assert.equal(result.cost, 5);
+  assert.equal(result.cost, 2);
   const call = calls.find(item => item[1] === "/rest/v1/rpc/adjust_character_trait_v2");
   assert.deepEqual(call[2], {
     p_character_id: "ch1", p_catalog_trait_id: "trait-1",

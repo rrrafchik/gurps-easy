@@ -179,3 +179,33 @@ test("Basic Set advantages batch from printed pages 59-60 preserves verified cos
  assert.deepEqual(byOriginal.get("Improved G-Tolerance").rules_data.variants.map(x=>x.cp_value),[5,10,15,20,25]);
  assert.equal(byOriginal.get("Indomitable").base_cost,15);
 });
+
+
+test("Basic Set advantages batch from printed pages 61-80 preserves source prices and mechanics",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byOriginal=new Map(data.entries.map(entry=>[entry.name_original,entry]));
+ const expected=[
+  ["No Blood","61"],["No Brain","61"],["No Eyes","61"],["No Head","61"],
+  ["No Neck","61"],["No Vitals","61"],["Unliving","61"],["Intuition","63"],
+  ["Invisibility","63"],["Pressure Support","77–78"],["Protected Sense","78"],
+  ["Psi Static","78"],["Psychometry","78"],["Reawakened","80"],
+  ["Recovery","80"],["Reduced Consumption","80"],["Regrowth","80"],
+  ["Radiation Tolerance","79"]
+ ];
+ for(const [name,page] of expected){
+  const entry=byOriginal.get(name);
+  assert.ok(entry,"Нет записи "+name);
+  assert.equal(entry.entry_type,"advantage");
+  assert.equal(entry.source_page,page);
+ }
+ assert.equal(byOriginal.get("No Head").base_cost,7);
+ assert.equal(byOriginal.get("Unliving").base_cost,20);
+ assert.deepEqual(byOriginal.get("Pressure Support").rules_data.variants.map(x=>x.cp_value),[5,10,15]);
+ assert.equal(byOriginal.get("Protected Sense").base_cost,5);
+ assert.equal(byOriginal.get("Protected Sense").max_level,null);
+ assert.deepEqual(byOriginal.get("Radiation Tolerance").rules_data.variants.map(x=>x.dose_divisor),[2,5,10,20,50,100,200,500,1000]);
+ assert.equal(byOriginal.get("Recovery").rules_data.unconscious_recovery_time_divisor,60);
+ assert.equal(byOriginal.get("Reduced Consumption").max_level,4);
+ assert.equal(byOriginal.get("Regrowth").base_cost,40);
+});

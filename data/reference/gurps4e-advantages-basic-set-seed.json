@@ -549,7 +549,8 @@
       ],
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "40",
-      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+      "translation_credit": "Русское издание GURPS Basic Set: Characters",
+      "max_level": null
     },
     {
       "name": "Задержка дыхания",
@@ -573,7 +574,8 @@
       ],
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "41",
-      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+      "translation_credit": "Русское издание GURPS Basic Set: Characters",
+      "max_level": null
     },
     {
       "name": "Мягкое падение",
@@ -903,7 +905,8 @@
       ],
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "55",
-      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+      "translation_credit": "Русское издание GURPS Basic Set: Characters",
+      "max_level": null
     },
     {
       "name": "Спортивный",

@@ -22,13 +22,13 @@ export function createLibraryApi(http,session) {
    const type=entry.type||"other",mode=entry.costMode||"none";
    if(!types.includes(type)||!modes.includes(mode)) throw new TypeError("Некорректная категория или модель стоимости.");
    const baseCost=mode==="fixed"||mode==="per_level"?Number(entry.baseCost):null;
-   const maxLevel=Number(entry.maxLevel||1);
+   const maxLevel=entry.maxLevel===null?null:Number(entry.maxLevel||1);
    if((baseCost!==null&&(!Number.isInteger(baseCost)
        ||baseCost<(type==="disadvantage"?-10000:0)
        ||baseCost>(type==="disadvantage"?0:10000)))
      ||(type==="disadvantage"&&baseCost!==null&&baseCost>=0)
      ||(type==="advantage"&&baseCost!==null&&baseCost<0)
-     ||!Number.isInteger(maxLevel)||maxLevel<1||maxLevel>1000||(mode==="fixed"&&maxLevel!==1)) throw new TypeError("Проверьте стоимость и максимальный уровень.");
+     ||!(maxLevel===null?["per_level","variable"].includes(mode):Number.isInteger(maxLevel)&&maxLevel>=1&&maxLevel<=1000)||(mode==="fixed"&&maxLevel!==1)) throw new TypeError("Проверьте стоимость и максимальный уровень.");
    if(type==="perk"){
     if(mode==="per_level"||mode==="none"||maxLevel!==1||entry.rulesData?.modifiable!==false) throw new TypeError("Перк должен иметь один уровень, не допускать модификаторов и иметь фиксированную или переменную стоимость.");
     if(mode==="fixed"&&(baseCost===null||baseCost<1)) throw new TypeError("Фиксированный перк должен стоить не менее 1 CP.");

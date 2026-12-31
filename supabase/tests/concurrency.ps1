@@ -220,6 +220,8 @@ Get-ChildItem -Path $migrationsDir -Filter '*.sql' | Sort-Object Name | ForEach-
   if ($migration.Code -ne 0) { throw "Migration failed: $($_.Name): $($migration.Text)" }
 }
 
+$null = Invoke-Sql 'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, app TO service_role;'
+
 $userRows = @(
   "('$OwnerId','owner@example.test','{}')",
   "('$PlayerId','player@example.test','{}')",

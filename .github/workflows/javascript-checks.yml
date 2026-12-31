@@ -66,6 +66,12 @@ jobs:
           done
       - name: Match Supabase service_role function grants in test shim
         run: psql -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, app TO service_role;"
+      - name: Run PostgreSQL concurrency regression suite
+        shell: pwsh
+        run: |
+          $psql = (Get-Command psql).Source
+          ./supabase/tests/concurrency.ps1 -PsqlPath $psql -PgHost 127.0.0.1 -Port 5432 -PgUser postgres -Database gurps_easy_test_conc
+
       - name: Run SQL regression suite
         shell: bash
         run: |

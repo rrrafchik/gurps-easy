@@ -15,6 +15,9 @@ begin
   or position('idempotency_key' in v_definition)=0 then
   raise exception 'GE-027.11 FAIL: perk purchase RPC is missing required checks';
  end if;
+ if position('проверка стартового бюджета CP не реализована' in pg_get_functiondef('public.guard_character_perk_writes()'::regprocedure))=0 then
+  raise exception 'GE-027.11 FAIL: unpaid initial perks are not blocked';
+ end if;
  if to_regclass('public.character_perk_write_permits') is null then
   raise exception 'GE-027.11 FAIL: protected perk write permit table is missing';
  end if;

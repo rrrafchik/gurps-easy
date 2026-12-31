@@ -46,7 +46,7 @@ begin
      or p_data is null or jsonb_typeof(p_data) <> 'object' then
     raise exception 'Некорректные данные создания персонажа.' using errcode = '22023';
   end if;
-  if not app.has_permission(p_campaign_id, 'character.create')
+  if not app.has_campaign_permission(p_campaign_id, v_actor, 'character.create')
      or not exists (select 1 from public.campaigns c where c.id = p_campaign_id and c.archived_at is null) then
     raise exception 'Недостаточно прав или кампания недоступна.' using errcode = '42501';
   end if;

@@ -243,3 +243,33 @@ test("Basic Set advantages batch from printed pages 65-68 and 77 preserves verif
  assert.equal(byOriginal.get("Mimicry").base_cost,10);
  assert.equal(byOriginal.get("Power Investiture").base_cost,10);
 });
+
+test("Basic Set advantages batch from printed pages 69-75 preserves verified mechanics",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byOriginal=new Map(data.entries.map(entry=>[entry.name_original,entry]));
+ const expected=[
+  ["Mind Probe","69"],["Mind Reading","69–70"],["Mind Shield","70"],
+  ["Mindlink","70–71"],["Nictitating Membrane","71"],["Night Vision","71"],
+  ["Oracle","72"],["Parabolic Hearing","72"],["Payload","74"],
+  ["Penetrating Vision","74"],["Perfect Balance","74"],["Peripheral Vision","74–75"],
+  ["Plant Empathy","75"]
+ ];
+ for(const [name,page] of expected){
+  const entry=byOriginal.get(name);
+  assert.ok(entry,"Нет записи "+name);
+  assert.equal(entry.entry_type,"advantage");
+  assert.equal(entry.source_page,page);
+ }
+ assert.equal(byOriginal.get("Mind Probe").base_cost,20);
+ assert.equal(byOriginal.get("Mind Reading").base_cost,30);
+ assert.equal(byOriginal.get("Mind Shield").base_cost,4);
+ assert.equal(byOriginal.get("Mindlink").cost_mode,"variable");
+ assert.equal(byOriginal.get("Night Vision").max_level,9);
+ assert.equal(byOriginal.get("Parabolic Hearing").base_cost,4);
+ assert.equal(byOriginal.get("Payload").base_cost,1);
+ assert.equal(byOriginal.get("Penetrating Vision").base_cost,10);
+ assert.equal(byOriginal.get("Perfect Balance").base_cost,15);
+ assert.equal(byOriginal.get("Peripheral Vision").base_cost,15);
+ assert.equal(byOriginal.get("Plant Empathy").base_cost,5);
+});

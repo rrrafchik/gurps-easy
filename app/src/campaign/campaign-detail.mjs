@@ -109,6 +109,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
         );
         const prerequisiteRows = [];
         const incompatibleRows = [];
+        let traitCatalog = [];
         const renderTraitRestrictions = (initial = {}) => {
           restrictionBuilder.replaceChildren(
             el("strong", "", "Требования и несовместимости"),
@@ -163,6 +164,7 @@ export function createCampaignDetailRenderer({ root, getRouter, campaignApi, ses
           catalogList.replaceChildren(el("p", "loading-state", "Загружаем каталог…"));
           try {
             const entries = await campaignApi.listTraitCatalog(id);
+            traitCatalog = entries;
             catalogList.replaceChildren();
             if (!entries.length) catalogList.append(el("p", "empty-state", "Каталог пока пуст."));
             for (const entry of entries) {

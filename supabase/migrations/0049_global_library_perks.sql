@@ -49,7 +49,7 @@ begin
  or p_name is null or length(btrim(p_name)) not between 1 and 160
  or coalesce(length(p_name_original),0)>160 or coalesce(length(p_summary),0)>2000
  or coalesce(length(p_description),0)>20000 or p_cost_mode not in ('none','fixed','per_level','variable')
- or (p_cost_mode in ('fixed','per_level') and p_base_cost not between 0 and 10000)
+ or (p_cost_mode in ('fixed','per_level') and (p_base_cost is null or p_base_cost < case when p_entry_type='disadvantage' then -10000 else 0 end or p_base_cost > case when p_entry_type='disadvantage' then 0 else 10000 end))
  or (p_cost_mode in ('none','variable') and p_base_cost is not null)
  or p_max_level not between 1 and 1000 or (p_cost_mode='fixed' and p_max_level<>1)
  or p_rules_data is null or jsonb_typeof(p_rules_data)<>'object'
@@ -59,7 +59,14 @@ begin
   raise exception 'Некорректные данные элемента библиотеки' using errcode='22023';
  end if;
 
- if p_entry_type='quirk' and p_rules_data->>'cp_value' is distinct from '-1' then
+ if p_entry_type='disadvantage' and p_cost_mode in ('fixed','per_level') and p_base_cost>=0 then
+   raise exception 'Недостаток должен иметь отрицательную стоимость CP' using errcode='22023';
+  end if;
+  if p_entry_type='advantage' and p_cost_mode in ('fixed','per_level') and p_base_cost<0 then
+   raise exception 'Преимущество не может иметь отрицательную стоимость CP' using errcode='22023';
+  end if;
+
+  if p_entry_type='quirk' and p_rules_data->>'cp_value' is distinct from '-1' then
   raise exception 'Причуда GURPS 4e должна иметь cp_value=-1' using errcode='22023';
  end if;
 

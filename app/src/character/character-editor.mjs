@@ -1412,10 +1412,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             if (!Number.isInteger(baseTarget) || baseTarget < 1 || baseTarget > 100) {
               throw new Error("Целевое число должно быть целым от 1 до 100.");
             }
+            const storageKey = `gurps-easy:roll-request:${active.id}:${character.id}:${sourceType}:${sourceLabel}:${baseTarget}:0:0`;
+            const idempotencyKey = getOrCreatePersistentIdempotencyKey(storageKey);
             await sessionApi.createRollRequest(active.id, character.id, {
-              sourceType, sourceLabel, baseTarget, publicModifier: 0, privateModifier: 0,
-              idempotencyKey: globalThis.crypto?.randomUUID?.() || `sheet-${Date.now()}-${Math.random().toString(36).slice(2)}`
+              sourceType, sourceLabel, baseTarget, publicModifier: 0, privateModifier: 0, idempotencyKey
             });
+            try { globalThis.localStorage?.removeItem(storageKey); } catch {}
             notice(panel, `Запрос «${sourceLabel}» отправлен в активную игровую сессию.`, "success");
           } catch (error) {
             notice(panel, errorText(error), "error");
@@ -1426,10 +1428,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const sessions = await sessionApi.listCampaign(campaignId);
             const active = sessions.find(item => item.status === "active");
             if (!active) throw new Error("В кампании нет активной игровой сессии.");
-            await sessionApi.createSelfAttributeRoll(
-              active.id, character.id, key, 0,
-              globalThis.crypto?.randomUUID?.() || `attribute-${character.id}-${key}-${Date.now()}`
-            );
+            const storageKey = `gurps-easy:self-attribute-roll:${active.id}:${character.id}:${key}:0`;
+            const idempotencyKey = getOrCreatePersistentIdempotencyKey(storageKey);
+            await sessionApi.createSelfAttributeRoll(active.id, character.id, key, 0, idempotencyKey);
+            try { globalThis.localStorage?.removeItem(storageKey); } catch {}
             notice(panel, `Запрос проверки ${key.toUpperCase()} отправлен в активную игровую сессию.`, "success");
           } catch (error) {
             notice(panel, errorText(error), "error");

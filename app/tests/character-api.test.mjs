@@ -31,6 +31,7 @@ function harness() {
       if (path.includes("adjust_character_skill")) return { skill_id: body.p_skill_id, previous_points: 0, new_points: 1, cost: 1, refunded: 0, previous_level: null, new_level: 9, available: 7, notification_count: 1 };
       if (path.includes("adjust_character_trait")) return { trait_id: body.p_catalog_trait_id, previous_level: 0, new_level: 1, cost: 5, refunded: 0, available: 3, notification_count: 1 };
       if (path.includes("adjust_character_global_trait")) return { library_entry_id: body.p_library_entry_id, trait_type: "advantage", previous_level: 0, new_level: 1, cost: 5, refunded: 0, available: 3, notification_count: 1 };
+      if (path.includes("purchase_character_global_perk")) return { library_entry_id: body.p_library_entry_id, perk_name: "Shtick", cost: body.p_selected_cost, available: 6 };
       if (path.includes("list_campaign_notifications")) return [{ id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }];
       if (path.includes("mark_campaign_notification_read")) return true;
       return [{ id: "ch1", campaign_id: body.campaign_id, owner_id: body.owner_id, version: 1 }];

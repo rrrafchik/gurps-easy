@@ -3628,6 +3628,131 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "96",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Инфразвуковой слух",
+      "name_original": "Subsonic Hearing",
+      "entry_type": "advantage",
+      "summary": "Персонаж слышит очень низкочастотные звуки ниже 40 Гц.",
+      "description": "Позволяет слышать низкочастотные звуки, например отдалённый гул, землетрясения и приближение крупных движущихся объектов. Даёт +1 к Выслеживанию существ, движущихся по земле. Можно слышать только низкие частоты бесплатно либо низкие и обычные звуки за дополнительную стоимость. Преимущество уже включено в Инфразвуковую речь.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Только низкочастотные звуки",
+            "cost": 0
+          },
+          {
+            "name": "Низкочастотные и обычные звуки",
+            "cost": 5
+          }
+        ],
+        "included_in": "Subsonic Speech"
+      },
+      "tags": [
+        "слух",
+        "инфразвук",
+        "чувства",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "89",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Инфразвуковая речь",
+      "name_original": "Subsonic Speech",
+      "entry_type": "advantage",
+      "summary": "Персонаж может общаться с помощью звуков очень низкой частоты.",
+      "description": "Включает Инфразвуковой слух. Общение занимает вдвое больше времени, но слышимость вдвое дальше. Для Заговаривания зубов и других умений, где важны интонация и скорость речи, говорящий получает штраф не меньше −2. Можно говорить только инфразвуком бесплатно либо переключаться между инфразвуком и обычной речью за 10 CP.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Только инфразвуковая речь",
+            "cost": 0
+          },
+          {
+            "name": "Переключение между инфразвуковой и обычной речью",
+            "cost": 10
+          }
+        ],
+        "includes": [
+          "Subsonic Hearing"
+        ],
+        "effects": {
+          "communication_time_multiplier": 2,
+          "hearing_distance_multiplier": 2,
+          "minimum_penalty_for_intonation_or_speed": -2
+        }
+      },
+      "tags": [
+        "речь",
+        "инфразвук",
+        "общение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "89",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Супер-лазание",
+      "name_original": "Super Climbing",
+      "entry_type": "advantage",
+      "summary": "Персонаж карабкается значительно быстрее обычного.",
+      "description": "Каждый уровень даёт +1 к Скорости во время лазания или использования преимущества Прилипание.",
+      "cost_mode": "per_level",
+      "base_cost": 3,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "level_unit": "+1 к Скорости при лазании или использовании Clinging"
+      },
+      "tags": [
+        "движение",
+        "лазание",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "89",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Супер-прыжки",
+      "name_original": "Super Jump",
+      "entry_type": "advantage",
+      "summary": "Персонаж совершает прыжки на сверхчеловеческие расстояния и высоту.",
+      "description": "Каждый уровень удваивает расстояние и высоту прыжка. Скорость во время прыжка равна одной пятой максимальной дистанции прыжка или базовой Скорости персонажа — в зависимости от того, что больше. Прыжок можно использовать для тарана противника; отдельный бросок точности приземления не требуется. Падение с высоты не больше максимальной высоты прыжка не наносит повреждений; успешная проверка Акробатики позволяет увеличить безопасную высоту ещё на 5 ярдов.",
+      "cost_mode": "per_level",
+      "base_cost": 10,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "level_unit": "удвоение дистанции и высоты прыжка",
+        "jump_speed": "максимальная дистанция прыжка / 5 или базовая Basic Move, что больше",
+        "special": [
+          "можно прыгнуть на противника для тарана",
+          "безопасное падение с высоты до максимальной высоты прыжка",
+          "успешная Акробатика увеличивает безопасную высоту на 5 ярдов"
+        ]
+      },
+      "tags": [
+        "движение",
+        "прыжки",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "89",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

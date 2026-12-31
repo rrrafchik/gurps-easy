@@ -72,7 +72,9 @@ export function createLibraryRenderer({root,libraryApi}) {
   const description=field(form,"homebrewDescription","Полное описание",{required:false,maxLength:20000,rows:6});
   const costMode=selectField(form,"homebrewCostMode","Стоимость",[["none","Не задана"],["fixed","Фиксированная"],["per_level","За уровень"],["variable","Переменная"]]);
   const cost=field(form,"homebrewCost","Стоимость в CP",{type:"number",value:"0",required:false});
-  const maxLevel=field(form,"homebrewMaxLevel","Максимальный уровень",{type:"number",value:"1",required:false});
+  const maxLevel=field(form,"homebrewMaxLevel","Максимальный уровень (оставьте пустым, если нет предела)",{type:"number",value:"1",required:false});
+  const rulesData=field(form,"homebrewRulesData","Дополнительные параметры правил (JSON)",{required:false,maxLength:20000,rows:5});
+  rulesData.placeholder='{"cp_value":-1}';
   const tags=field(form,"homebrewTags","Теги через запятую",{required:false});
   const source=field(form,"homebrewSource","Источник",{required:false,maxLength:300});
   const sourcePage=field(form,"homebrewPage","Страница",{required:false,maxLength:100});
@@ -84,10 +86,10 @@ export function createLibraryRenderer({root,libraryApi}) {
    save.disabled=true;
    try {
     await libraryApi.save({name:name.value,originalName:original.value,type:category.value,summary:summary.value,description:description.value,
-     costMode:costMode.value,baseCost:cost.value,maxLevel:maxLevel.value,tags:tags.value,source:source.value,sourcePage:sourcePage.value,
+     costMode:costMode.value,baseCost:cost.value,maxLevel:maxLevel.value.trim()===""?null:Number(maxLevel.value),rulesData:rulesData.value.trim()===""?{}:JSON.parse(rulesData.value),tags:tags.value,source:source.value,sourcePage:sourcePage.value,
      translationCredit:translation.value,licenseNote:license.value});
     status.textContent="Материал добавлен в общую библиотеку.";
-    form.open=false; name.value="";original.value="";summary.value="";description.value="";
+    form.open=false; name.value="";original.value="";summary.value="";description.value="";rulesData.value="";
     await render();
    } catch(error){notice(status,error.message||"Не удалось сохранить материал.","error");}
    finally{save.disabled=false;}

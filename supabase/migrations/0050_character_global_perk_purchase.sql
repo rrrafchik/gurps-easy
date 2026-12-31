@@ -1,6 +1,12 @@
 -- 0050: secure one-time purchase of global-library perks.
 begin;
 
+alter table public.character_point_ledger
+ drop constraint if exists character_point_ledger_category_check;
+alter table public.character_point_ledger
+ add constraint character_point_ledger_category_check
+ check (category in ('session','attributes','secondary','skills','advantages','disadvantages','abilities','correction','perks'));
+
 create table public.character_global_perk_operations (
  actor_id uuid not null references auth.users(id) on delete cascade,
  idempotency_key uuid not null,

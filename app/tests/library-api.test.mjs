@@ -63,3 +63,12 @@ test("global library rejects non-negative disadvantage and negative advantage CP
 test("global library accepts fixed and ranged perk entries", async () => { const {api,calls}=harness([{id:"p"}]); await api.save({name:"Alcohol Tolerance",type:"perk",costMode:"fixed",baseCost:1,maxLevel:1,rulesData:{kind:"perk",modifiable:false}}); assert.equal(calls[0].body.p_entry_type,"perk"); await api.save({name:"Shtick",type:"perk",costMode:"variable",maxLevel:1,rulesData:{kind:"perk",modifiable:false,cost:{type:"range",min:1,max:3}}}); assert.equal(calls[1].body.p_rules_data.cost.max,3); });
 
 test("global library rejects invalid perk cost ranges and per-level mode", async () => { const {api}=harness(); await assert.rejects(api.save({name:"Bad",type:"perk",costMode:"fixed",baseCost:0,maxLevel:1,rulesData:{modifiable:false}})); await assert.rejects(api.save({name:"Bad range",type:"perk",costMode:"variable",maxLevel:1,rulesData:{modifiable:false,cost:{type:"range",min:3,max:1}}})); await assert.rejects(api.save({name:"Bad mode",type:"perk",costMode:"per_level",baseCost:1,maxLevel:2,rulesData:{modifiable:false}})); });
+
+test("global library preserves uncapped per-level and variable entries",async()=>{
+ const {api,calls}=harness([{id:"uncapped"}]);
+ await api.save({name:"Бесстрашие",type:"advantage",costMode:"per_level",baseCost:2,maxLevel:null,rulesData:{levels:true}});
+ assert.equal(calls[0].body.p_max_level,null);
+ await api.save({name:"Талант",type:"advantage",costMode:"variable",maxLevel:null,rulesData:{variants:[{cp_value:5},{cp_value:10}]}});
+ assert.equal(calls[1].body.p_max_level,null);
+ await assert.rejects(api.save({name:"Fixed without cap",type:"advantage",costMode:"fixed",baseCost:5,maxLevel:null}),TypeError);
+});

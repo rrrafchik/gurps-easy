@@ -83,3 +83,17 @@ test("all checked-in Basic Set seed files satisfy the current import contract",(
   assert.deepEqual(validateLibrarySeed(data),[],`Seed не прошёл проверку: ${file}`);
  }
 });
+
+test("Basic Set advantages added in the 2026-12-31 source pass keep verified prices and page references",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byName=new Map(data.entries.map(entry=>[entry.name,entry]));
+ for(const [name,cost] of [["Чувство опасности",15],["Сорвиголова",15],["Зрение в темноте",25]]){
+  const entry=byName.get(name);
+  assert.ok(entry, "Нет записи "+name);
+  assert.equal(entry.entry_type,"advantage");
+  assert.equal(entry.cost_mode,"fixed");
+  assert.equal(entry.base_cost,cost);
+  assert.equal(entry.source_page,"47");
+ }
+});

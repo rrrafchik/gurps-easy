@@ -52,6 +52,9 @@ export function createSessionApi(http, session) {
       if (!sessionId || !characterId) throw new TypeError("Не указана сессия или персонаж.");
       const sourceType = request?.sourceType;
       if (!["attribute", "skill", "attack"].includes(sourceType)) throw new TypeError("Некорректный тип проверки.");
+      if (typeof request?.idempotencyKey !== "string" || !request.idempotencyKey.trim()) {
+        throw new TypeError("Не указан ключ безопасного повтора запроса броска.");
+      }
       const sourceLabel = String(request.sourceLabel ?? "").trim();
       if (!sourceLabel || sourceLabel.length > 120) throw new TypeError("Укажите название проверки (до 120 символов).");
       for (const [key, value] of [["baseTarget", request.baseTarget], ["publicModifier", request.publicModifier ?? 0], ["privateModifier", request.privateModifier ?? 0]]) {
@@ -66,7 +69,10 @@ export function createSessionApi(http, session) {
       return run(() => http.post("/rest/v1/rpc/create_roll_request", payload));
     },
     async createSelfAttributeRoll(sessionId, characterId, attribute, publicModifier = 0, idempotencyKey) {
-      if (!sessionId || !characterId || !["st", "dx", "iq", "ht"].includes(attribute)) throw new TypeError("Некорректная проверка характеристики.");
+      if (!sessionId || !characterId || !["st", "dx", "iq", "ht"].includes(attribute)
+        || typeof idempotencyKey !== "string" || !idempotencyKey.trim()) {
+        throw new TypeError("Некорректная проверка характеристики или отсутствует ключ безопасного повтора.");
+      }
       if (!Number.isInteger(publicModifier) || publicModifier < -30 || publicModifier > 30) throw new RangeError("Модификатор должен быть целым числом от −30 до +30.");
       return run(() => http.post("/rest/v1/rpc/create_self_attribute_roll", {
         p_session_id: sessionId, p_character_id: characterId, p_attribute: attribute,

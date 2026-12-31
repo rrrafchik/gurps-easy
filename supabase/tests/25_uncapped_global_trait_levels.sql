@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP on
 begin;
+\i fixtures.sql
 
 do $$
 declare v_definition text;

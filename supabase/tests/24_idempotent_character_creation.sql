@@ -46,6 +46,33 @@ select tests.assert_raises(
 );
 
 reset role;
+
+-- Deleting the created character must leave an idempotency tombstone.
+delete from public.characters
+ where id = (:'first_result'::jsonb->>'character_id')::uuid;
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
+select public.create_character_idempotent(
+  :'campaign_id',
+  '22222222-2222-2222-2222-222222222222',
+  'Идempotency test',
+  'Проверка повторов',
+  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"quirks":[],"perks":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb,
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+) as deleted_retry_result \\gset
+select tests.assert((:'deleted_retry_result'::jsonb->>'replayed')::boolean=true,
+  'retry after character deletion does not create a replacement');
+select tests.assert(
+  (:'deleted_retry_result'::jsonb->>'character_id')::uuid = (:'first_result'::jsonb->>'character_id')::uuid,
+  'retry after deletion preserves original character id tombstone'
+);
+reset role;
+select tests.assert(
+  not exists (select 1 from public.characters where id = (:'first_result'::jsonb->>'character_id')::uuid),
+  'retry after deletion leaves the character deleted'
+);
+
 select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333"}', true);
 set local role authenticated;
 select tests.assert(

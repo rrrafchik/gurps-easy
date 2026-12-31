@@ -543,7 +543,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                     const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
                     const result = await characterApi.adjustSecondaryCharacteristic(character.id, statKey, direction, operationKey);
                     const refreshed = await characterApi.get(character.id);
-                       character = refreshed;
+                    try { globalThis.localStorage?.removeItem(storageKey); } catch {}
+                    character = refreshed;
                     draft.secondary_adjustments = structuredClone(refreshed.data.secondary_adjustments || {});
                     requestStatus.textContent = `${label}: ${result.previous_value} → ${result.new_value}.${direction > 0 ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
                     await refreshAccount();

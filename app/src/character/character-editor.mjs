@@ -263,7 +263,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         advantages: "Преимущества",
         disadvantages: "Недостатки",
         abilities: "Способности",
-        correction: "Корректировка"
+        correction: "Корректировка",
+        perks: "Перки"
       };
       refreshAccount = async (message = "") => {
         const account = await characterApi.getPointAccount(character.id);
@@ -1150,11 +1151,16 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               }
               purchasing = true; buy.disabled = true; buy.textContent = "Покупаем…";
               try {
-                const key = globalThis.crypto?.randomUUID?.();
+                const storageKey = `gurps-easy:perk-purchase:${character.id}:${selected.id}:${cost}`;
+                let key = null;
+                try { key = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
+                key ||= globalThis.crypto?.randomUUID?.();
                 if (!key) throw new Error("Не удалось создать ключ безопасной операции. Обновите страницу.");
+                try { globalThis.localStorage?.setItem(storageKey, key); } catch {}
                 const result = await characterApi.purchaseGlobalPerk(character.id, selected.id, cost, key);
                 character = await characterApi.get(character.id);
                 draft.perks = structuredClone(character.data.perks || []);
+                try { globalThis.localStorage?.removeItem(storageKey); } catch {}
                 description.textContent = `Перк «${result.perk_name || selected.name}» куплен за ${result.cost} CP. Остаток: ${result.available} CP.`;
                 status.textContent = "Покупка перка сохранена сервером.";
                 renderEntries();

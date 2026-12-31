@@ -76,6 +76,30 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       panel.querySelector(".loading-state").textContent = errorText(error);
       return;
     }
+    let pendingCreation = null;
+    if (creating) {
+      const pendingKey = `gurps-easy:character-create:${user.id}:${campaignId}`;
+      try {
+        const rawPending = globalThis.localStorage?.getItem(pendingKey);
+        if (rawPending) {
+          pendingCreation = JSON.parse(rawPending);
+          if (!pendingCreation?.idempotencyKey || !pendingCreation?.payload) {
+            throw new Error("Повреждено сохранённое состояние создания персонажа. Оно не удалено; обратитесь к мастеру или поддержке.");
+          }
+          const existingId = await characterApi.getCreationResult(pendingCreation.idempotencyKey);
+          if (existingId) {
+            const recovered = await characterApi.get(existingId);
+            if (!recovered?.id) throw new Error("Персонаж создан, но карточку пока не удалось загрузить. Обновите страницу для повторного восстановления.");
+            globalThis.localStorage.removeItem(pendingKey);
+            getRouter().navigate(`/characters/${recovered.id}`);
+            return;
+          }
+        }
+      } catch (error) {
+        panel.querySelector(".loading-state").textContent = errorText(error);
+        return;
+      }
+    }
     panel.querySelector(".loading-state")?.remove();
     let traitCatalog = [];
     // Read-only compatibility catalog: existing character entries still reference campaign catalog IDs.
@@ -97,9 +121,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       panel.append(el("p", "campaign-status", "Карточка не изменена. Обновите приложение или обратитесь к мастеру; исходные данные сохранены без изменений."));
       return;
     }
-    const draft = structuredClone(initialData);
-    let nameValue = character?.name || "";
-    let conceptValue = character?.concept || "";
+    const draft = structuredClone(pendingCreation?.payload?.data ?? initialData);
+    let nameValue = pendingCreation?.payload?.name ?? character?.name ?? "";
+    let conceptValue = pendingCreation?.payload?.concept ?? character?.concept ?? "";
     let activeTab = "general";
     const visibilityKeys = CHARACTER_TABS.filter(([key]) => key !== "advancement").map(([key]) => key);
     let visibleSections = Object.fromEntries(visibilityKeys.map(key => [key, character?.visible_sections?.[key] !== false]));
@@ -1602,9 +1626,30 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       saving = true; save.disabled = true; status.textContent = "Сохраняем…";
       try {
         if (creating) {
-          character = await characterApi.create({
-            campaignId, ownerId: user.id, name: nameValue, concept: conceptValue, data: draft
-          });
+          const pendingKey = `gurps-easy:character-create:${user.id}:${campaignId}`;
+          let pending = pendingCreation;
+          if (!pending) {
+            const idempotencyKey = globalThis.crypto?.randomUUID?.();
+            if (!idempotencyKey) throw new Error("Не удалось создать ключ безопасного создания. Персонаж не отправлен.");
+            pending = {
+              idempotencyKey,
+              payload: {
+                campaignId, ownerId: user.id, name: nameValue.trim(),
+                concept: String(conceptValue ?? "").trim(), data: structuredClone(draft)
+              }
+            };
+            try {
+              globalThis.localStorage.setItem(pendingKey, JSON.stringify(pending));
+              if (globalThis.localStorage.getItem(pendingKey) !== JSON.stringify(pending)) {
+                throw new Error("Не удалось проверить сохранение операции.");
+              }
+            } catch {
+              throw new Error("Не удалось сохранить операцию создания в браузере. Персонаж не отправлен.");
+            }
+          }
+          character = await characterApi.create({ ...pending.payload, idempotencyKey: pending.idempotencyKey });
+          globalThis.localStorage.removeItem(pendingKey);
+          pendingCreation = null;
           dirty = false;
           globalThis.removeEventListener("beforeunload", onBeforeUnload);
           getRouter().navigate(`/characters/${character.id}`);

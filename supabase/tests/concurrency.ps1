@@ -496,7 +496,7 @@ Assert-Equal $createdCount 1 'конфликт payload не создаёт вт�
 $cid = New-Campaign 'Concurrent idempotency rollback'
 Add-Member -CampaignId $cid -UserId $PlayerId -Role 'player'
 $key = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
-$createThenFail = "$createSql".Replace($cid, $cid).Replace('dddddddd-dddd-4ddd-8ddd-dddddddddddd',$key).Replace('Concurrent character','Rollback character')
+$createThenFail = "select public.create_character_idempotent('$cid','$PlayerId','Rollback character','Concurrency test','$characterData'::jsonb,'$key');"
 $retrySql = "select public.create_character_idempotent('$cid','$PlayerId','Rollback character','Concurrency test','$characterData'::jsonb,'$key');"
 
 Reset-Sessions

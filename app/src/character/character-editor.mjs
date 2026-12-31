@@ -77,6 +77,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       return;
     }
     let pendingCreation = null;
+    let recoveryNotice = "";
     if (creating) {
       const pendingKey = `gurps-easy:character-create:${user.id}:${campaignId}`;
       try {
@@ -93,13 +94,21 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pendingCreation.idempotencyKey)) {
             throw new Error("Сохранённая операция создания не соответствует текущей кампании или пользователю либо повреждена. Данные не отправлены и не удалены.");
           }
-          const existingId = await characterApi.getCreationResult(pendingCreation.idempotencyKey);
-          if (existingId) {
-            const recovered = await characterApi.get(existingId);
+          const creationStatus = await characterApi.getCreationResult(pendingCreation.idempotencyKey);
+          if (creationStatus?.operation_found && creationStatus.character_id && creationStatus.character_exists) {
+            const recovered = await characterApi.get(creationStatus.character_id);
             if (!recovered?.id) throw new Error("Персонаж создан, но карточку пока не удалось загрузить. Обновите страницу для повторного восстановления.");
             globalThis.localStorage.removeItem(pendingKey);
             getRouter().navigate(`/characters/${recovered.id}`);
             return;
+          }
+          if (creationStatus?.operation_found && creationStatus.character_id && !creationStatus.character_exists) {
+            globalThis.localStorage.removeItem(pendingKey);
+            pendingCreation = null;
+            recoveryNotice = "Предыдущая операция создания завершилась успешно, но персонаж впоследствии был удалён. Старый ключ закрыт; при необходимости создайте нового персонажа вручную.";
+          }
+          if (creationStatus?.operation_found && !creationStatus.character_id) {
+            throw new Error("Сервер нашёл операцию создания без результата. Данные сохранены; повтор не выполняется автоматически.");
           }
         }
       } catch (error) {
@@ -108,6 +117,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       }
     }
     panel.querySelector(".loading-state")?.remove();
+    if (recoveryNotice) notice(panel, recoveryNotice, "info");
     let traitCatalog = [];
     // Read-only compatibility catalog: existing character entries still reference campaign catalog IDs.
     try {

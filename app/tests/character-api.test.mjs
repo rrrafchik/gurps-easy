@@ -96,7 +96,8 @@ test("persists all section visibility flags independently from character version
   const { api, calls } = harness();
   const visibility = {
     general: true, attributes: true, skills: false, advantages: true,
-    disadvantages: false, combat: true, equipment: false, notes: true
+    disadvantages: false, quirks: true, perks: false,
+    combat: true, equipment: false, notes: true
   };
   await api.updateVisibility("ch1", visibility);
   assert.deepEqual(calls[0][2], { visible_sections: visibility });

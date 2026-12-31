@@ -85,6 +85,11 @@ select public.purchase_character_global_perk(
 select tests.assert(:'perk_retry'::jsonb->>'available'='1','same idempotency key returns stored result without another spend');
 select tests.assert((public.get_character_point_account(:'perk_character_id')->>'spent')::integer=2,'idempotent retry does not double-spend CP');
 select tests.assert_raises(
+ format('select public.purchase_character_global_perk(%L,%L,1,%L)',
+  :'perk_character_id',:'test_perk_id','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+ '22023','the same idempotency key cannot be reused with a different selected cost'
+);
+select tests.assert_raises(
  format('select public.purchase_character_global_perk(%L,%L,2,%L)',
   :'perk_character_id',:'test_perk_id','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
  '22023','a second purchase of the same perk is rejected'

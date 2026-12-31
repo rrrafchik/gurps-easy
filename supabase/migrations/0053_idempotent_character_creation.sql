@@ -9,7 +9,9 @@ create table public.character_creation_operations (
   name text not null,
   concept text not null,
   data jsonb not null check (jsonb_typeof(data) = 'object'),
-  character_id uuid references public.characters(id) on delete set null,
+  -- Keep the original UUID as a tombstone: deleting a character must not
+  -- make an old idempotency key eligible to create a replacement.
+  character_id uuid,
   created_at timestamptz not null default now(),
   primary key (actor_id, idempotency_key),
   check (owner_id = actor_id)

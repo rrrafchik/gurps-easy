@@ -13,7 +13,7 @@ export function getCharacterEditorReturnPath(campaignId) {
 export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi, libraryApi }) {
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики и статы"], ["skills", "Навыки"],
-    ["advantages", "Преимущества"], ["disadvantages", "Недостатки"], ["quirks", "Причуды"],
+    ["advantages", "Преимущества"], ["disadvantages", "Недостатки"], ["quirks", "Причуды"], ["perks", "Перки"],
     ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
   ];
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
@@ -559,6 +559,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           advantages: { title: "Преимущества", singular: "преимущество", description: "Преимущества из каталога кампании покупаются сразу за CP. Понижение не возвращает очки. Свободные записи сохраняются как заметки без автоматической стоимости." },
           disadvantages: { title: "Недостатки", singular: "недостаток", description: "Добавление недостатка во время кампании не начисляет CP. Снятие (buy-off) оплачивается из общего баланса. Свободные записи сохраняются как заметки без автоматической стоимости." },
           quirks: { title: "Причуды", singular: "причуду", description: "Небольшие особенности характера и поведения. В GURPS 4e причуда обычно даёт −1 CP при создании персонажа; во время кампании добавление или удаление здесь фиксируется без автоматического изменения баланса CP." },
+          perks: { title: "Перки", singular: "перк", description: "Небольшие преимущества GURPS 4e. Покупка из библиотеки будет доступна после подключения серверной операции списания CP; добавление обычной записью намеренно отключено." },
           equipment: { title: "Снаряжение", singular: "предмет", description: "Укажите общую массу каждого предмета в фунтах. Если масса хотя бы одного предмета неизвестна, итоговая нагрузка не рассчитывается." }
         }[activeTab];
         const section = activeTab;
@@ -1097,7 +1098,23 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             list.append(row);
           }
         };
+        if (section === "perks") {
+          content.append(el("p", "campaign-status", creating
+            ? "Начальные перки пока нельзя добавить: проверка стартового бюджета CP ещё не реализована."
+            : "Перки отображаются из данных персонажа. Покупка и снятие будут доступны после подключения защищённой серверной операции."));
+          for (const perk of draft.perks) {
+            const row = el("article", "feature-card character-entry-card");
+            row.append(el("h3", "", perk.name));
+            if (perk.notes) row.append(el("p", "", perk.notes));
+            if (Number.isInteger(perk.cost)) row.append(el("p", "campaign-status", `Стоимость: ${perk.cost} CP`));
+            if (perk.library_entry_id) row.append(el("p", "campaign-status", `Запись библиотеки: ${perk.library_entry_id}`));
+            list.append(row);
+          }
+          if (!draft.perks.length) list.append(el("p", "empty-state", "У персонажа пока нет перков."));
+          content.append(list);
+        }
         const addEntry = el("button", "button button-primary", `Добавить ${config.singular}`);
+        if (section === "perks") addEntry.hidden = true;
         addEntry.type = "button";
         addEntry.addEventListener("click", () => {
           editingId = null;

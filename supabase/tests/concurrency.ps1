@@ -405,6 +405,46 @@ $revoked = Invoke-Sql -AllowError -Sql "select set_config('request.jwt.claims','
 Assert-Equal ($revoked.Code -ne 0) $true 'отозванный код отклонён владельцем'
 Assert-Equal ($revoked.Text -match 'P0001') $true 'отозванный код дал P0001'
 
+# 10. Две одновременные покупки разных перков при балансе на одну покупку.
+# Обе транзакции запускаются отдельными psql-процессами. Первая удерживает
+# блокировку строки персонажа после покупки; вторая должна дождаться commit,
+# увидеть актуальный баланс и завершиться ошибкой недостатка CP.
+
+$cid = New-Campaign 'Concurrent perk purchases'
+$perkA = Invoke-SqlValue @"
+select set_config('request.jwt.claims','$($Claims.gm1)',false);
+select (public.save_global_library_entry(
+ null,'perk','Concurrent perk A','','Тест конкурентной покупки A.','','fixed',2,1,
+ '{"modifiable":false}'::jsonb,array['test'],'Basic Set test','101','','',false
+)).id;
+"@
+$perkB = Invoke-SqlValue @"
+select set_config('request.jwt.claims','$($Claims.gm1)',false);
+select (public.save_global_library_entry(
+ null,'perk','Concurrent perk B','','Тест конкурентной покупки B.','','fixed',2,1,
+ '{"modifiable":false}'::jsonb,array['test'],'Basic Set test','101','','',false
+)).id;
+"@
+
+$characterId = Invoke-SqlValue @"
+select set_config('request.jwt.claims','$($Claims.player)',false);
+insert into public.characters(campaign_id,owner_id,name,concept,data)
+values ('$cid','$PlayerId','Concurrent buyer','',
+ '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"quirks":[],"perks":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb)
+returning id;
+"@
+$null = Invoke-Sql "select set_config('request.jwt.claims','$($Claims.gm1)',false); select public.award_character_points('$characterId',3,'Конкурентный тест покупки перков')"
+
+Reset-Sessions
+Start-Session -Name 'perk-a' -ClaimsJson $Claims.player -Body "select public.purchase_character_global_perk('$characterId','$perkA',2,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');" -SleepAfter 1.2 -DelayMs 0
+Start-Session -Name 'perk-b' -ClaimsJson $Claims.player -Body "select public.purchase_character_global_perk('$characterId','$perkB',2,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');" -SleepAfter 0.2 -DelayMs 250
+Complete-Scenario 'две одновременные покупки перков, 3 CP на две покупки по 2 CP'
+$perkSuccesses = @(@('perk-a','perk-b') | Where-Object { -not (Get-SessionFailed $_) })
+Assert-Equal $perkSuccesses.Count 1 'успешна ровно одна из двух покупок'
+Assert-Equal ((Get-SessionError 'perk-a') -match 'Недостаточно CP' -or (Get-SessionError 'perk-b') -match 'Недостаточно CP') $true 'проигравшая покупка видит актуальный недостаточный баланс'
+Assert-Equal (Invoke-SqlValue "select coalesce(sum(delta),0) from public.character_point_ledger where character_id='$characterId'") -1 'после двух запросов остаток CP равен 1'
+Assert-Equal (Invoke-SqlValue "select jsonb_array_length(data->'perks') from public.characters where id='$characterId'") 1 'в листе ровно один купленный перк'
+
 # Итог
 
 foreach ($dir in $script:TempDirs) {

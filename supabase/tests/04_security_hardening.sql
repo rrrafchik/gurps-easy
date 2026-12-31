@@ -58,7 +58,7 @@ select tests.assert(
           'list_campaign_trait_catalog', 'save_campaign_trait_catalog_entry', 'save_campaign_trait_catalog_entry_v2',
           'save_campaign_trait_catalog_entry_v3', 'archive_campaign_trait_catalog_entry', 'adjust_character_trait', 'adjust_character_trait_v2', 'adjust_character_global_trait',
          'list_global_library_entries', 'save_global_library_entry',
-         'purchase_character_global_perk'
+         'purchase_character_global_perk', 'create_character_idempotent', 'get_character_creation_result'
        )
   ),
   'authenticated имеет EXECUTE только на allowlist бизнес-RPC'

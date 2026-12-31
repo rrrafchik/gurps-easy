@@ -437,7 +437,7 @@ values ('$cid','$PlayerId','Concurrent buyer','',
  '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"quirks":[],"perks":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb)
 returning id;
 "@
-$null = Invoke-Sql "select set_config('request.jwt.claims','$($Claims.gm1)',false); select public.award_character_points('$characterId',3,'Конкурентный тест покупки перков')"
+$null = Invoke-Sql "select set_config('request.jwt.claims','$($Claims.gm1)',false); select public.award_character_points('$characterId',3,'Конкурентный тест покупки перков','cccccccc-cccc-4ccc-8ccc-cccccccccccc')"
 
 Reset-Sessions
 Start-Session -Name 'perk-a' -ClaimsJson $Claims.player -Body "select public.purchase_character_global_perk('$characterId','$perkA',2,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');" -SleepAfter 1.2 -DelayMs 0

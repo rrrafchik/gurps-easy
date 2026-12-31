@@ -115,3 +115,31 @@ test("Basic Set healing and Rapier Wit entries preserve verified variants and me
  assert.equal(wit.rules_data.contest.defender_attribute,"will");
  assert.equal(wit.source_page,"79");
 });
+
+
+test("Basic Set advantages batch from printed pages 39-56 preserves the verified mechanics",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byOriginal=new Map(data.entries.map(entry=>[entry.name_original,entry]));
+ const expected=[
+  ["Alternate Identity","39"],["Ambidexterity","39"],["Binding","40"],
+  ["Breath-Holding","41"],["Catfall","41"],["Combat Reflexes","43"],
+  ["Common Sense","43"],["Discriminatory Hearing","49"],
+  ["Discriminatory Smell","49"],["Discriminatory Taste","49"],
+  ["Doesn't Breathe","49"],["Doesn't Eat or Drink","50"],
+  ["Doesn't Sleep","50"],["Eidetic Memory","51"],
+  ["Fearlessness","55"],["Fit","55"],["Flexibility","56"]
+ ];
+ for(const [name,page] of expected){
+  const entry=byOriginal.get(name);
+  assert.ok(entry,"Нет записи "+name);
+  assert.equal(entry.entry_type,"advantage");
+  assert.equal(entry.source_page,page);
+ }
+ assert.equal(byOriginal.get("Binding").base_cost,2);
+ assert.equal(byOriginal.get("Breath-Holding").base_cost,2);
+ assert.equal(byOriginal.get("Fearlessness").base_cost,2);
+ assert.deepEqual(byOriginal.get("Eidetic Memory").rules_data.variants.map(x=>x.cp_value),[5,10]);
+ assert.deepEqual(byOriginal.get("Fit").rules_data.variants.map(x=>x.cp_value),[5,15]);
+ assert.deepEqual(byOriginal.get("Flexibility").rules_data.variants.map(x=>x.cp_value),[5,15]);
+});

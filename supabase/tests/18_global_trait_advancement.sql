@@ -22,7 +22,7 @@ returning id as global_trait_character_id \gset
 reset role;
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'global_trait_character_id',10,'Тестовый бюджет');
+select public.award_character_points(:'global_trait_character_id',10,'Тестовый бюджет','15151515-1515-4515-8515-151515151515');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;

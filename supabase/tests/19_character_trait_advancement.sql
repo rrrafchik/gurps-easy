@@ -12,7 +12,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'trait_character_id',20,'Бюджет преимуществ');
+select public.award_character_points(:'trait_character_id',20,'Бюджет преимуществ','16161616-1616-4616-8616-161616161616');
 select (public.save_campaign_trait_catalog_entry(
   :'campaign_id',null,'advantage','Ночное зрение','Видеть в темноте.','fixed',5,1,'Basic Set p. Vis'
 )).id as advantage_id \gset

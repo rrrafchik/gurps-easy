@@ -106,12 +106,12 @@ test("rejects initial perks before sending a character insert without a starting
 test("rejects missing ids, blank or oversized names, long concept and invalid data", async () => {
   const { api } = harness();
   await assert.rejects(api.create({ name: "x" }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: " " }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x".repeat(121) }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", concept: "x".repeat(501) }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: [] }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { schema_version: 3 } }), /Версия структуры/);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { ...emptyCharacterData(), attributes: { st: "10" } } }), /должна быть числом/);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: " ", idempotencyKey: "key" }), TypeError);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x".repeat(121), idempotencyKey: "key" }), TypeError);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", concept: "x".repeat(501), idempotencyKey: "key" }), TypeError);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: [], idempotencyKey: "key" }), TypeError);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { schema_version: 3 }, idempotencyKey: "key" }), /Версия структуры/);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { ...emptyCharacterData(), attributes: { st: "10" } }, idempotencyKey: "key" }), /должна быть числом/);
 });
 
 test("persists all section visibility flags independently from character version", async () => {

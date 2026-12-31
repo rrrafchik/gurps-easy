@@ -519,7 +519,6 @@
         "levels": true,
         "level_unit": "ST удержания и прочность эффекта",
         "attack": {
-          "half_damage_range_yards": 10,
           "max_range_yards": 100,
           "accuracy": 3,
           "rate_of_fire": 1,

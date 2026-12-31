@@ -18,6 +18,8 @@ function harness() {
     post: async (path, body, options) => {
       calls.push(["POST", path, body, options]);
       if (path.includes("list_campaign_characters")) return [sheet];
+      if (path.includes("create_character_idempotent")) return { character_id: "ch1", replayed: false };
+      if (path.includes("get_character_creation_result")) return "ch1";
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
       if (path.includes("list_character_point_ledger")) return [{ id: "l1", entry_type: "spend", category: "skills", delta: -2, description: "Навык", created_at: "2026-12-30T12:00:00Z" }];
@@ -66,20 +68,28 @@ test("loads a character through the server-filtered RPC", async () => {
   await assert.rejects(api.get(""), TypeError);
 });
 
-test("creates a character and then reads its safe server representation", async () => {
+test("creates a character through the atomic idempotent RPC and reads its safe representation", async () => {
   const { api, calls } = harness();
+  const key = "12345678-1234-4234-8234-123456789012";
   const result = await api.create({
     campaignId: "c1", ownerId: "u1", name: "  Элара  ",
-    concept: " Следопыт ", data: emptyCharacterData()
+    concept: " Следопыт ", data: emptyCharacterData(), idempotencyKey: key
   });
   assert.equal(result.id, "ch1");
-  assert.match(calls[0][1], /characters\?select=id,campaign_id,owner_id/);
+  assert.equal(calls[0][1], "/rest/v1/rpc/create_character_idempotent");
   assert.deepEqual(calls[0][2], {
-    campaign_id: "c1", owner_id: "u1", name: "Элара",
-    concept: "Следопыт", data: emptyCharacterData()
+    p_campaign_id: "c1", p_owner_id: "u1", p_name: "Элара",
+    p_concept: "Следопыт", p_data: emptyCharacterData(), p_idempotency_key: key
   });
-  assert.equal(calls[0][3].headers.Prefer, "return=representation");
   assert.equal(calls[1][1], "/rest/v1/rpc/get_character_sheet");
+});
+
+test("looks up an actor-scoped pending character creation result", async () => {
+  const { api, calls } = harness();
+  assert.equal(await api.getCreationResult("12345678-1234-4234-8234-123456789012"), "ch1");
+  assert.equal(calls[0][1], "/rest/v1/rpc/get_character_creation_result");
+  assert.deepEqual(calls[0][2], { p_idempotency_key: "12345678-1234-4234-8234-123456789012" });
+  await assert.rejects(api.getCreationResult(""), TypeError);
 });
 
 test("rejects initial perks before sending a character insert without a starting CP budget", async () => {
@@ -87,7 +97,7 @@ test("rejects initial perks before sending a character insert without a starting
   const data = emptyCharacterData();
   data.perks = [{ id: "p1", name: "Фишка", notes: "", cost: 1 }];
   await assert.rejects(
-    api.create({ campaignId: "c1", ownerId: "u1", name: "Элара", data }),
+    api.create({ campaignId: "c1", ownerId: "u1", name: "Элара", data, idempotencyKey: "key" }),
     /стартовый бюджет CP/
   );
   assert.equal(calls.length, 0);

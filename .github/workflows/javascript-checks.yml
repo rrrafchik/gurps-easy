@@ -2,7 +2,7 @@ name: Application and database checks
 
 on:
   push:
-    branches: [development]
+    branches: [development, ge-027-11-global-library]
   pull_request:
     branches: [development, ge-027-10-trait-prerequisites]
 

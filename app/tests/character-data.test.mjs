@@ -242,3 +242,36 @@ test("validates optional structured skill progression while preserving legacy sk
     assert.throws(() => validateCharacterData(invalid), /Навык №1/);
   }
 });
+
+test("normalizes the perks section for new and legacy character documents", () => {
+  const fresh = emptyCharacterData();
+  assert.deepEqual(fresh.perks, []);
+  const legacy = normalizeCharacterData({ advantages: [], quirks: [] });
+  assert.deepEqual(legacy.perks, []);
+  const normalized = normalizeCharacterData({
+    perks: [{ name: "Alcohol Tolerance", library_entry_id: "perk-1", cost: 1 }]
+  });
+  assert.equal(normalized.perks[0].id, "legacy-perks-1");
+  assert.equal(normalized.perks[0].name, "Alcohol Tolerance");
+  assert.equal(normalized.perks[0].cost, 1);
+  assert.equal(validateCharacterData(normalized), normalized);
+});
+
+test("validates optional perk library reference and CP cost", () => {
+  const valid = emptyCharacterData();
+  valid.perks.push({
+    id: "perk-1", library_entry_id: "library-perk-1",
+    name: "Shtick", cost: 2, notes: "Небольшая особенность"
+  });
+  assert.equal(validateCharacterData(valid), valid);
+
+  for (const cost of [0, -1, 1.5, "2", 1001, Number.NaN]) {
+    const invalid = emptyCharacterData();
+    invalid.perks.push({ id: "perk-bad", name: "Перк", cost, notes: "" });
+    assert.throws(() => validateCharacterData(invalid), /стоимость должна быть целым числом CP/);
+  }
+
+  const badReference = emptyCharacterData();
+  badReference.perks.push({ id: "perk-bad", name: "Перк", library_entry_id: "", notes: "" });
+  assert.throws(() => validateCharacterData(badReference), /некорректный идентификатор записи библиотеки/);
+});

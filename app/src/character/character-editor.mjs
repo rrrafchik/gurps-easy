@@ -1112,6 +1112,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
           if (!draft.perks.length) list.append(el("p", "empty-state", "У персонажа пока нет перков."));
           content.append(list);
+          return;
         }
         const addEntry = el("button", "button button-primary", `Добавить ${config.singular}`);
         if (section === "perks") addEntry.hidden = true;

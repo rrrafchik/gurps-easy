@@ -2,9 +2,9 @@
   "schema_version": 1,
   "source_basis": {
     "rules": "GURPS Basic Set: Characters, Fourth Edition",
-    "pages": "34–80",
+    "pages": "34–97",
     "status": "curated_seed",
-    "note": "Проверенная пакетная выборка преимуществ с печатных страниц 34–80; каталог остаётся неполным. Сводный индекс из 120 строк хранится отдельно. Не переносить непроверенные строки индекса в импортируемый seed."
+    "note": "Проверенная пакетная выборка преимуществ с печатных страниц 34–97; каталог остаётся неполным. Сводный индекс из 120 строк хранится отдельно. Не переносить непроверенные строки индекса в импортируемый seed."
   },
   "entries": [
     {
@@ -2968,6 +2968,466 @@
       ],
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "89",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Телескопическое зрение",
+      "name_original": "Telescopic Vision",
+      "entry_type": "advantage",
+      "summary": "Персонаж компенсирует штрафы к зрению за расстояние; при прицеливании получает дополнительную точность.",
+      "description": "Каждый уровень игнорирует −1 штрафа за расстояние при проверках зрения или до −2 при прицеливании. Прицеливание в течение числа секунд, равного уровню, даёт +1 к точности за уровень. Эффект не складывается с оптическими приборами.",
+      "cost_mode": "per_level",
+      "base_cost": 5,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "level_unit": "игнорирование штрафов за расстояние; бонус точности при прицеливании",
+        "bonus_per_level": 1,
+        "aim_seconds_per_level": 1,
+        "non_stacking_with_optics": true
+      },
+      "tags": [
+        "зрение",
+        "дальность",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "92",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Устойчивость к температуре",
+      "name_original": "Temperature Tolerance",
+      "entry_type": "advantage",
+      "summary": "Расширяет диапазон температур, в котором персонаж не теряет ЕУ и ЕЖ из-за жары или холода.",
+      "description": "Каждый уровень добавляет к комфортному температурному диапазону величину, равную ЗД персонажа, в выбранном направлении. Не защищает от прямых атак огнём или холодом и от изменения собственной температуры тела.",
+      "cost_mode": "per_level",
+      "base_cost": 1,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "level_unit": "ЗД градусов к комфортному диапазону",
+        "does_not_protect_against_direct_heat_cold_attacks": true,
+        "does_not_protect_against_body_temperature_change": true
+      },
+      "tags": [
+        "температура",
+        "защита",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "93",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Темпоральная инертность",
+      "name_original": "Temporal Inertia",
+      "entry_type": "advantage",
+      "summary": "Персонаж сохраняет память и существование при изменениях истории и временных парадоксах.",
+      "description": "При изменении истории персонаж помнит обе версии событий и не исчезает из-за временного парадокса. В стрессовой ситуации при конфликтующих комплектах воспоминаний может потребоваться проверка ИН. Доступно только в кампаниях с изменениями истории и параллельными временными линиями.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "retains_memories_across_timeline_changes": true,
+        "immune_to_erasure_by_temporal_paradox": true,
+        "requires_campaign_time_paradoxes": true
+      },
+      "tags": [
+        "время",
+        "память",
+        "парадоксы",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "93",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Пожизненная должность",
+      "name_original": "Tenure",
+      "entry_type": "advantage",
+      "summary": "Персонажа нельзя уволить обычным путём; должность и жалование гарантированы пожизненно.",
+      "description": "Потерять работу можно только из-за невероятной некомпетентности, серьёзного преступления или аморального поведения. Обычно применимо к профессорам, судьям, священникам и сходным должностям.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "social",
+        "levels": false,
+        "protected_from_ordinary_dismissal": true,
+        "exceptions": [
+          "невероятная некомпетентность",
+          "серьёзное преступление",
+          "аморальное поведение"
+        ]
+      },
+      "tags": [
+        "социальное",
+        "работа",
+        "статус",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "93",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Адаптация к поверхности",
+      "name_original": "Terrain Adaptation",
+      "entry_type": "advantage",
+      "summary": "Персонаж нормально передвигается по одному выбранному типу неустойчивой поверхности.",
+      "description": "Преимущество приобретается отдельно для каждого типа поверхности. Вариант «Замена» стоит 0 CP: штрафы на выбранной неустойчивой поверхности заменяются такими же штрафами на твёрдой поверхности. Вариант «Полная» стоит 5 CP и убирает штрафы на выбранной поверхности, не ухудшая движение по твёрдой земле.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Замена",
+            "cp_value": 0
+          },
+          {
+            "name": "Полная",
+            "cp_value": 5
+          }
+        ],
+        "one_surface_type_per_purchase": true
+      },
+      "tags": [
+        "передвижение",
+        "местность",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "93",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ультразвуковой слух",
+      "name_original": "Ultrahearing",
+      "entry_type": "advantage",
+      "summary": "Персонаж слышит звуки выше обычного человеческого диапазона частот.",
+      "description": "Базовый вариант позволяет слышать только высокочастотные звуки и стоит 0 CP. Вариант, позволяющий слышать и высокочастотные, и обычные звуки, стоит 5 CP. Позволяет обнаруживать активный сонар на расстоянии до удвоенного эффективного радиуса.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Только высокочастотные звуки",
+            "cp_value": 0
+          },
+          {
+            "name": "Высокочастотные и обычные звуки",
+            "cp_value": 5
+          }
+        ],
+        "sonar_detection_range_multiplier": 2
+      },
+      "tags": [
+        "слух",
+        "ультразвук",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "94",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ультразвуковая речь",
+      "name_original": "Ultrasonic Speech",
+      "entry_type": "advantage",
+      "summary": "Персонаж способен общаться в ультразвуковом диапазоне; преимущество включает ультразвуковой слух.",
+      "description": "Вариант только с ультразвуковой речью стоит 0 CP. Возможность переключаться между обычной и ультразвуковой речью стоит 10 CP. Встроенный ультразвуковой слух отдельно покупать не требуется.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "includes": "Ultrahearing",
+        "variants": [
+          {
+            "name": "Только ультразвуковая речь",
+            "cp_value": 0
+          },
+          {
+            "name": "Обычная и ультразвуковая речь",
+            "cp_value": 10
+          }
+        ]
+      },
+      "tags": [
+        "речь",
+        "слух",
+        "ультразвук",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "94",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ультразрение",
+      "name_original": "Ultravision",
+      "entry_type": "advantage",
+      "summary": "Персонаж воспринимает ультрафиолетовое излучение и дополнительные детали окружающего мира.",
+      "description": "Вариант, при котором персонаж видит только в УФ-спектре и слеп без ультрафиолета, стоит 0 CP. Возможность видеть также при обычном освещении стоит 10 CP. При наличии УФ-излучения даёт +2 к проверкам зрения, Судебной экспертизы, Наблюдения и Обыска; ночью позволяет игнорировать штраф −2 за темноту.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Только УФ-спектр",
+            "cp_value": 0
+          },
+          {
+            "name": "УФ-спектр и обычное зрение",
+            "cp_value": 10
+          }
+        ],
+        "uv_environment_bonus": 2,
+        "night_darkness_penalty_reduction": 2
+      },
+      "tags": [
+        "зрение",
+        "ультрафиолет",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "94",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Нестареющий",
+      "name_original": "Unaging",
+      "entry_type": "advantage",
+      "summary": "Персонаж не стареет и может зафиксировать свой возраст.",
+      "description": "Возраст персонажа фиксируется в выбранный им момент и больше не изменяется, в том числе под воздействием магии. Улучшение «Контролируемое» позволяет менять возраст в любом направлении с десятикратной скоростью (+20%).",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "aging_stops": true,
+        "includes_magical_aging_resistance": true,
+        "enhancements": [
+          {
+            "name": "Контролируемое",
+            "modifier_percent": 20
+          }
+        ]
+      },
+      "tags": [
+        "возраст",
+        "биология",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "95",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Невозмутимый",
+      "name_original": "Unfazeable",
+      "entry_type": "advantage",
+      "summary": "Персонаж не испытывает страха и сохраняет внешнее спокойствие перед необычными событиями.",
+      "description": "Персонажу не требуются проверки страха; Запугивание на него не действует. Модификаторы реакции почти не влияют, пока собеседники ведут себя прилично. Несовместимо с фобиями; требует отыгрыша соответствующего поведения.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "no_fright_checks": true,
+        "intimidation_ineffective": true,
+        "incompatible_with": [
+          "фобии"
+        ],
+        "requires_roleplay": true
+      },
+      "tags": [
+        "ментальное",
+        "страх",
+        "реакция",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "95",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Универсальное пищеварение",
+      "name_original": "Universal Digestion",
+      "entry_type": "advantage",
+      "summary": "Персонаж получает питательные вещества из любого нетоксичного растительного или животного материала.",
+      "description": "Позволяет извлекать питательные вещества из биологического материала с необычной биохимией. Не защищает от ядов: токсичные растения и животные остаются несъедобными.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "digests_non_toxic_organic_material": true,
+        "poisons_remain_harmful": true
+      },
+      "tags": [
+        "пищеварение",
+        "выживание",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "95",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Устойчивость к вакууму",
+      "name_original": "Vacuum Support",
+      "entry_type": "advantage",
+      "summary": "Персонаж невосприимчив к вредным эффектам вакуума и декомпрессии.",
+      "description": "Защищает от вредных эффектов вакуума и декомпрессии, но не позволяет дышать без воздуха. Необходимость в способности Не дышит сохраняется.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "immune_to_vacuum_and_decompression": true,
+        "provides_breathing": false
+      },
+      "tags": [
+        "вакуум",
+        "защита",
+        "дыхание",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "96",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Разносторонний",
+      "name_original": "Versatile",
+      "entry_type": "advantage",
+      "summary": "Персонаж получает бонус к проверкам, требующим творческого подхода и импровизации.",
+      "description": "Даёт +1 к задачам, требующим креативности, импровизации или изобретательства, включая большинство бросков Артистизма, Инженерии (только разработка) и использования Изобретателя.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "creative_task_bonus": 1,
+        "applies_to": [
+          "Артистизм",
+          "Инженерия (разработка)",
+          "Изобретатель"
+        ]
+      },
+      "tags": [
+        "творчество",
+        "умения",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "96",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Голос",
+      "name_original": "Voice",
+      "entry_type": "advantage",
+      "summary": "У персонажа от природы чистый, красивый и привлекательный голос.",
+      "description": "Даёт +2 к Дипломатии, Заговариванию зубов, Политике, Хорошим манерам, Публичному выступлению, Сексапильности, Выступлению, Подражанию звукам и Пению. Также даёт +2 к реакции тех, кто слышит голос.",
+      "cost_mode": "fixed",
+      "base_cost": 10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "skill_bonus": 2,
+        "reaction_bonus": 2,
+        "affected_skills": [
+          "Дипломатия",
+          "Заговаривание зубов",
+          "Политика",
+          "Хорошие манеры",
+          "Публичное выступление",
+          "Сексапильность",
+          "Выступление",
+          "Подражание звукам",
+          "Пение"
+        ]
+      },
+      "tags": [
+        "голос",
+        "влияние",
+        "умения",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "97",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ходьба по воздуху",
+      "name_original": "Walk on Air",
+      "entry_type": "advantage",
+      "summary": "Персонаж может ходить по воздуху, дыму и другим газам, как по твёрдой поверхности.",
+      "description": "Движение происходит с обычной скоростью. Способность не работает в вакууме. При потере равновесия персонаж начинает падать и может пытаться восстановить равновесие проверкой ЛВ каждую секунду.",
+      "cost_mode": "fixed",
+      "base_cost": 20,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "walks_on_gases": true,
+        "normal_move": true,
+        "works_in_vacuum": false,
+        "balance_recovery": "проверка ЛВ каждую секунду"
+      },
+      "tags": [
+        "передвижение",
+        "воздух",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "97",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ходьба по жидкости",
+      "name_original": "Walk on Liquid",
+      "entry_type": "advantage",
+      "summary": "Персонаж может ходить по поверхности любой жидкости, как по земле.",
+      "description": "Персонаж передвигается по поверхности жидкости с обычной скоростью. Способность не защищает от вредного воздействия самой жидкости, например лавы или кислоты. Мастер может запретить её применение при нагрузке выше лёгкой.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "walks_on_liquid_surfaces": true,
+        "normal_move": true,
+        "protects_from_liquid_hazards": false,
+        "heavy_load_may_disable": true
+      },
+      "tags": [
+        "передвижение",
+        "жидкость",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "97",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]

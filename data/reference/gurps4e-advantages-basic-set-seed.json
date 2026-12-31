@@ -2,9 +2,9 @@
   "schema_version": 1,
   "source_basis": {
     "rules": "GURPS Basic Set: Characters, Fourth Edition",
-    "pages": "34–79",
+    "pages": "34–80",
     "status": "curated_seed",
-    "note": "Проверенная пакетная выборка преимуществ с печатных страниц 34–79; каталог остаётся неполным. Сводный индекс из 120 строк хранится отдельно. Не переносить непроверенные строки индекса в импортируемый seed."
+    "note": "Проверенная пакетная выборка преимуществ с печатных страниц 34–80; каталог остаётся неполным. Сводный индекс из 120 строк хранится отдельно. Не переносить непроверенные строки индекса в импортируемый seed."
   },
   "entries": [
     {
@@ -1816,6 +1816,511 @@
       ],
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "79",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Талант к языкам",
+      "name_original": "Language Talent",
+      "entry_type": "advantage",
+      "summary": "Персонаж быстрее осваивает языки и платит меньше очков за более высокий уровень владения.",
+      "description": "При покупке любого уровня владения языком выше «Отсутствующего» персонаж автоматически получает следующий уровень владения. Средний уровень стоит 2 очка, родной — 4 очка.",
+      "cost_mode": "fixed",
+      "base_cost": 10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "language_level_upgrade": true,
+        "intermediate_cost": 2,
+        "native_cost": 4
+      },
+      "tags": [
+        "языки",
+        "обучение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "65",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Мало спит",
+      "name_original": "Less Sleep",
+      "entry_type": "advantage",
+      "summary": "Персонажу требуется меньше сна, чем обычно.",
+      "description": "Каждый уровень (максимум четыре) уменьшает необходимую продолжительность сна на один час относительно стандартных восьми часов в сутки.",
+      "cost_mode": "per_level",
+      "base_cost": 2,
+      "max_level": 4,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "hours_sleep_reduced_per_level": 1,
+        "normal_sleep_hours": 8
+      },
+      "tags": [
+        "сон",
+        "выносливость",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "65",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Подъёмная сила",
+      "name_original": "Lifting ST",
+      "entry_type": "advantage",
+      "summary": "Персонаж поднимает, переносит и сдавливает с большей силой, чем предполагает его обычная СЛ.",
+      "description": "Добавляется к СЛ при расчёте Базового груза, переносе, подъёме, толкании, тяге и медленном методичном сдавливании. Не увеличивает СЛ для расчёта ЕЖ, дистанции метания или повреждений контактных и метательных атак.",
+      "cost_mode": "per_level",
+      "base_cost": 3,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "level_unit": "+1 к СЛ только для подъёма и переноски",
+        "applies_to": [
+          "basic_lift",
+          "carry",
+          "lift",
+          "push",
+          "pull",
+          "slow_squeeze"
+        ],
+        "does_not_apply_to": [
+          "hp",
+          "throwing_distance",
+          "thrust_damage",
+          "swing_damage",
+          "melee_damage",
+          "thrown_weapon_damage"
+        ]
+      },
+      "tags": [
+        "сила",
+        "груз",
+        "физическое",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "65–66",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Молниеносные расчёты",
+      "name_original": "Lightning Calculator",
+      "entry_type": "advantage",
+      "summary": "Персонаж выполняет математические вычисления в уме с исключительной скоростью.",
+      "description": "Базовый вариант позволяет персонажу мгновенно выполнять обычные арифметические расчёты; игрок может пользоваться калькулятором в любое время. Вариант «Интуитивная математика» расширяет способность до сложных инженерных, навигационных и математических вычислений без компьютера.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Lightning Calculator",
+            "cp_value": 2,
+            "scope": "rapid_arithmetic"
+          },
+          {
+            "name": "Intuitive Mathematician",
+            "cp_value": 5,
+            "scope": "advanced_mathematics_and_engineering"
+          }
+        ]
+      },
+      "tags": [
+        "математика",
+        "расчёты",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "66",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Долгожитель",
+      "name_original": "Longevity",
+      "entry_type": "advantage",
+      "summary": "Персонаж значительно медленнее стареет.",
+      "description": "Проверки старения проваливаются только при результате 17 или 18; если модифицированное ЗД персонажа равно 17 или выше, провал происходит только при результате 18.",
+      "cost_mode": "fixed",
+      "base_cost": 2,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "aging_failure_roll": 17,
+        "aging_failure_roll_if_modified_ht_17_plus": 18
+      },
+      "tags": [
+        "старение",
+        "долголетие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "66",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Удача",
+      "name_original": "Luck",
+      "entry_type": "advantage",
+      "summary": "Персонаж может периодически улучшать результат важного броска кубиков.",
+      "description": "После броска персонаж может немедленно объявить использование Удачи: бросок выполняется ещё дважды, выбирается лучший из трёх результатов. Способность влияет на собственные проверки, повреждения, реакции и подходящие внешние события, затрагивающие персонажа или команду; также может ухудшить бросок атаки против него. Повторное использование возможно только после установленного для выбранного уровня реального времени.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Luck",
+            "cp_value": 15,
+            "reuse_interval_real_minutes": 60
+          },
+          {
+            "name": "Extraordinary Luck",
+            "cp_value": 30,
+            "reuse_interval_real_minutes": 30
+          },
+          {
+            "name": "Ridiculous Luck",
+            "cp_value": 60,
+            "reuse_interval_real_minutes": 10
+          }
+        ],
+        "reroll_count": 2,
+        "choose_best": true,
+        "declare_immediately_after_roll": true,
+        "not_accumulable": true
+      },
+      "tags": [
+        "удача",
+        "броски",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "66",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Магические способности",
+      "name_original": "Magery",
+      "entry_type": "advantage",
+      "summary": "Персонаж обладает врождённым магическим потенциалом, облегчающим распознавание и изучение магии.",
+      "description": "Магичность 0 даёт способность чувствовать магические предметы и является предварительным условием магии в большинстве миров. Каждый уровень выше нулевого добавляется к ИН при изучении заклинаний, к Восприятию при ощущении магических предметов и к ИН для Тауматологии; также сокращает время изучения новых заклинаний на 10% за уровень, но не ниже 60% обычного времени при Магичности 4. Для уровней 1+ требуется Магичность 0.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Magery 0",
+            "cp_value": 5,
+            "prerequisite": false
+          },
+          {
+            "name": "Magery 1+",
+            "cp_value": 10,
+            "prerequisite": "Magery 0",
+            "cost_per_level": true
+          }
+        ],
+        "spell_iq_bonus_per_level": 1,
+        "magic_item_per_bonus_per_level": 1,
+        "thaumatology_iq_bonus_per_level": 1,
+        "spell_study_time_reduction_percent_per_level": 10,
+        "minimum_spell_study_time_percent": 60,
+        "minimum_level_for_minimum_time": 4
+      },
+      "tags": [
+        "магия",
+        "заклинания",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "66–67",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Устойчивость к магии",
+      "name_original": "Magic Resistance",
+      "entry_type": "advantage",
+      "summary": "Персонажу труднее навредить заклинаниями, непосредственно направленными на него.",
+      "description": "Каждый уровень вычитается из умения заклинателя при наложении заклинания непосредственно на персонажа и добавляется к броску сопротивления заклинанию; также добавляется к ЗД при сопротивлении эффектам магических снадобий. Не защищает от метательных заклинаний, магического оружия, информационных заклинаний и иных сверхъестественных сил. При наличии хотя бы одного уровня персонаж не может колдовать.",
+      "cost_mode": "per_level",
+      "base_cost": 2,
+      "max_level": null,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": true,
+        "spellcaster_skill_penalty_per_level": 1,
+        "resistance_bonus_per_level": 1,
+        "ht_bonus_vs_magical_potions_per_level": 1,
+        "blocks_own_spellcasting": true,
+        "does_not_protect_against": [
+          "missile_spells",
+          "magical_weapons",
+          "information_spells",
+          "nonmagical_supernatural_powers"
+        ],
+        "improved_enhancement_percent": 150
+      },
+      "tags": [
+        "магия",
+        "защита",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "67",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Глушитель маны",
+      "name_original": "Mana Damper",
+      "entry_type": "advantage",
+      "summary": "Персонаж понижает уровень маны вокруг себя для себя и того, что держит.",
+      "description": "Каждый уровень (максимум три) понижает уровень маны на одну ступень, но только для персонажа и людей или предметов, которых он держит. Персонаж не может колдовать и не может иметь Магические способности. Улучшения позволяют распространять эффект на область или выключать его.",
+      "cost_mode": "per_level",
+      "base_cost": 10,
+      "max_level": 3,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": true,
+        "mana_level_reduction_per_level": 1,
+        "affects": [
+          "self",
+          "held_people",
+          "held_objects"
+        ],
+        "blocks_spellcasting": true,
+        "incompatible_with": [
+          "magery"
+        ],
+        "enhancements": [
+          {
+            "name": "Area Effect",
+            "percent_per_level": 50,
+            "first_radius_yards": 1,
+            "radius_doubles_each_level": true
+          },
+          {
+            "name": "Switchable",
+            "percent": 100
+          }
+        ]
+      },
+      "tags": [
+        "магия",
+        "мана",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "67",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Усилитель маны",
+      "name_original": "Mana Enhancer",
+      "entry_type": "advantage",
+      "summary": "Персонаж повышает уровень маны для себя и того, что держит.",
+      "description": "Каждый уровень (максимум два) повышает уровень маны на одну ступень для персонажа и людей или предметов, которых он держит. Несколько источников усиления не складываются: применяется только наибольшее. Само преимущество не даёт способности колдовать; при повышении маны до Высокой или выше персонаж может колдовать, зная заклинания, даже без Магических способностей. Несовместимо с Устойчивостью к магии.",
+      "cost_mode": "per_level",
+      "base_cost": 50,
+      "max_level": 2,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": true,
+        "mana_level_increase_per_level": 1,
+        "affects": [
+          "self",
+          "held_people",
+          "held_objects"
+        ],
+        "highest_effect_only": true,
+        "allows_spellcasting_without_magery_if_mana_high_or_better": true,
+        "incompatible_with": [
+          "magic_resistance"
+        ],
+        "enhancements": [
+          {
+            "name": "Area Effect",
+            "percent_per_level": 50,
+            "first_radius_yards": 1,
+            "radius_doubles_each_level": true
+          },
+          {
+            "name": "Switchable",
+            "percent": 100
+          }
+        ]
+      },
+      "tags": [
+        "магия",
+        "мана",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "68",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Медиум",
+      "name_original": "Medium",
+      "entry_type": "advantage",
+      "summary": "Персонаж ощущает присутствие духов и может общаться с ними.",
+      "description": "Персонаж знает, что духи находятся поблизости, хотя не видит их. Он может разговаривать с любым близлежащим духом, понимающим его язык, и призывать духов; призыв не гарантирует, что дух откликнется, но дух его услышит. Преимущество не даёт бонуса к реакции духов и не позволяет контролировать их.",
+      "cost_mode": "fixed",
+      "base_cost": 10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "senses_nearby_spirits": true,
+        "sees_spirits": false,
+        "communicate_with_spirits": true,
+        "summoning_heard_not_guaranteed": true,
+        "no_reaction_bonus": true,
+        "no_control": true
+      },
+      "tags": [
+        "духи",
+        "общение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "68",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Контроль метаболизма",
+      "name_original": "Metabolism Control",
+      "entry_type": "advantage",
+      "summary": "Персонаж управляет непроизвольными биологическими функциями и может впадать в управляемый транс.",
+      "description": "Каждый уровень даёт +1 к подходящим проверкам ЗД, включая кровотечение и восстановление от ядов и болезней. В смертеподобном трансе персонаж не осознаёт окружение, автоматически просыпается при ранении и может задать ментальный будильник. Каждый уровень во время транса уменьшает потребность в кислороде на 10% и удваивает безопасное время без еды или воды. Несовместимо с метачертой Машина.",
+      "cost_mode": "per_level",
+      "base_cost": 5,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "ht_bonus_per_level": 1,
+        "applies_to": [
+          "bleeding",
+          "recovery_from_poison",
+          "recovery_from_disease",
+          "other_gm_approved_ht_rolls"
+        ],
+        "trance": true,
+        "oxygen_need_reduction_percent_per_level": 10,
+        "food_water_safe_duration_multiplier_per_level": 2,
+        "unconscious_to_surroundings": true,
+        "wakes_when_injured": true,
+        "mental_alarm": true,
+        "incompatible_with": [
+          "machine_meta_trait"
+        ],
+        "limitations": [
+          {
+            "name": "Hibernation",
+            "percent": -60,
+            "details": "Only trance; no HT bonus; involuntary triggers; Will-4 hourly to enter voluntarily; duration imprecise."
+          }
+        ]
+      },
+      "tags": [
+        "здоровье",
+        "метаболизм",
+        "транс",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "68",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Микроскопическое зрение",
+      "name_original": "Microscopic Vision",
+      "entry_type": "advantage",
+      "summary": "Персонаж видит очень мелкие объекты без микроскопа.",
+      "description": "Каждый уровень за 5 очков увеличивает масштаб на один порядок: уровень 1 — 10-кратное увеличение, уровень 2 — 100-кратное и так далее. Увеличение действует только на объекты размером менее одного дюйма.",
+      "cost_mode": "per_level",
+      "base_cost": 5,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "magnification_multiplier_per_level": 10,
+        "applies_to_objects_smaller_than_inches": 1
+      },
+      "tags": [
+        "зрение",
+        "увеличение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "68",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Подражание звукам",
+      "name_original": "Mimicry",
+      "entry_type": "advantage",
+      "summary": "Персонаж способен точно воспроизводить услышанные простые звуки и голоса.",
+      "description": "Для воспроизведения простого звука достаточно прослушать его одну секунду и успешно проверить ИН. Для имитации голоса требуется слушать его не менее десяти секунд. Преимущество не позволяет оглушать громкими звуками или произносить словесные формулы заклинаний вместо необходимых способностей.",
+      "cost_mode": "fixed",
+      "base_cost": 10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "simple_sound_listen_seconds": 1,
+        "voice_listen_seconds": 10,
+        "activation_attribute": "iq",
+        "does_not_enable_sonic_stun": true,
+        "does_not_replace_spellcasting_abilities": true
+      },
+      "tags": [
+        "звук",
+        "голос",
+        "маскировка",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "68",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Дарованная сила",
+      "name_original": "Power Investiture",
+      "entry_type": "advantage",
+      "summary": "Божество или иная высшая сила дарует персонажу способность изучать жреческие заклинания.",
+      "description": "Уровень Дарованной силы добавляется к ИН при определении уровня изучаемых жреческих заклинаний. Персонаж может изучать только заклинания из списка, утверждённого покровителем; жреческие заклинания не имеют требований. Максимальный уровень и условия сохранения дара определяются покровителем и Мастером. Дарованная сила не повышает социальное Звание или Церковный сан и не взаимодействует с Магическими способностями.",
+      "cost_mode": "per_level",
+      "base_cost": 10,
+      "max_level": null,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": true,
+        "priest_spell_iq_bonus_per_level": 1,
+        "spell_list_restricted_by_patron": true,
+        "priest_spells_have_no_prerequisites": true,
+        "maximum_level_set_by_patron": true,
+        "may_be_lost_for_broken_oaths": true,
+        "distinct_from_magery": true
+      },
+      "tags": [
+        "жречество",
+        "заклинания",
+        "божество",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "77",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]

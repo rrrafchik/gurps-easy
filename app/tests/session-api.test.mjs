@@ -68,6 +68,10 @@ test("creates roll requests through the dedicated RPC with supplied idempotency 
   assert.equal(result.id, "r1");
   assert.equal(calls[0][0], "/rest/v1/rpc/create_roll_request");
   assert.equal(calls[0][1].p_private_modifier, 1);
+  assert.equal(calls[0][1].p_idempotency_key, "11111111-1111-4111-8111-111111111111");
+  await assert.rejects(api.createRollRequest("s1", "c1", {
+    sourceType: "skill", sourceLabel: "Фехтование", baseTarget: 13
+  }), TypeError);
 });
 
 test("validates physical roll boundaries and sends digital rolls without client dice", async () => {
@@ -97,6 +101,8 @@ test("creates self-initiated attribute checks through the server-derived target 
   assert.equal(result.id, "r-self");
   assert.equal(calls[0][0], "/rest/v1/rpc/create_self_attribute_roll");
   assert.equal(calls[0][1].p_attribute, "dx");
-  await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "skill", 0), TypeError);
+  assert.equal(calls[0][1].p_idempotency_key, "11111111-1111-4111-8111-111111111111");
+  await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "st", 0), TypeError);
+  await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "skill", 0, "key"), TypeError);
   await assert.rejects(api.createSelfAttributeRoll("s1", "c1", "st", 31), RangeError);
 });

@@ -99,7 +99,7 @@ begin
   if v_level=0 then raise exception 'У персонажа нет активной черты для снятия' using errcode='22023'; end if;
   v_new_level:=v_level-1;
   if v_type='disadvantage' then
-   v_cost:=v_entry.base_cost;
+   v_cost:=abs(v_entry.base_cost);
    v_delta:=-v_cost;
   end if;
  end if;
@@ -110,12 +110,12 @@ begin
  if v_trait is null then
   v_trait:=jsonb_build_object('id',gen_random_uuid()::text,'library_entry_id',p_library_entry_id::text,
    'name',v_entry.name,'notes',v_entry.summary,'cost_mode',v_entry.cost_mode,'base_cost',v_entry.base_cost,
-   'level',v_new_level,'max_level',v_entry.max_level,'points',(case when v_type='advantage' then 1 else -1 end)*v_entry.base_cost*v_new_level,
+   'level',v_new_level,'max_level',v_entry.max_level,'points',v_entry.base_cost*v_new_level,
    'progression_locked',true,'source',v_entry.source);
   v_new_entries:=v_old_entries||jsonb_build_array(v_trait);
  else
   v_trait:=jsonb_set(v_trait,'{level}',to_jsonb(v_new_level),true);
-  v_trait:=jsonb_set(v_trait,'{points}',to_jsonb((case when v_type='advantage' then 1 else -1 end)*v_entry.base_cost*v_new_level),true);
+  v_trait:=jsonb_set(v_trait,'{points}',to_jsonb(v_entry.base_cost*v_new_level),true);
   v_trait:=jsonb_set(v_trait,'{progression_locked}','true'::jsonb,true);
   v_trait:=jsonb_set(v_trait,'{library_entry_id}',to_jsonb(p_library_entry_id::text),true);
   v_new_entries:=jsonb_set(v_old_entries,array[v_index::text],v_trait,false);

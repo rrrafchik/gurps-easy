@@ -1,0 +1,1092 @@
+{
+  "schema_version": 1,
+  "catalog": "GURPS Basic Set: Characters, Fourth Edition — Advantages index",
+  "source_basis": {
+    "primary": "Русское издание GURPS Basic Set: Characters; сводный перечень черт, печатные страницы 297–298",
+    "detailed_entries": "Печатные страницы подробных описаний указаны отдельно в source_page",
+    "status": "index_inventory_not_mechanics_complete",
+    "note": "Полный перечень строк раздела «Преимущества» из сводного списка. Названия, коды категории/происхождения и исходная запись цены извлечены из таблицы. Это не готовые исполняемые правила: listed_cost намеренно оставлен в исходной нотации, варианты и формулы стоимости требуют сверки по подробным страницам."
+  },
+  "entries": [
+    {
+      "name": "Адаптация к поверхности",
+      "name_original": "Terrain Adaptation",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "0/5",
+      "source_page": "93",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Зондирование разума",
+      "name_original": "Mind Probe",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "20",
+      "source_page": "69",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Адаптация к темноте",
+      "name_original": "Night Vision",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "1/ур.",
+      "source_page": "71",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Зрение в темноте",
+      "name_original": "Dark Vision",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "25",
+      "source_page": "47",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Идеальная память",
+      "name_original": "Eidetic Memory",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "51",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Альтернативная форма",
+      "name_original": "Alternate Form",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "83",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Идеальное равновесие",
+      "name_original": "Perfect Balance",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "15",
+      "source_page": "74",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Альтернативное имя",
+      "name_original": "Alternate Identity",
+      "category_code": "Соц",
+      "origin_code": "-",
+      "listed_cost": "5/15",
+      "source_page": "39",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Амфибия",
+      "name_original": "Amphibious",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "10",
+      "source_page": "40",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Интуиция",
+      "name_original": "Intuition",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "15",
+      "source_page": "63",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Бесстрашие",
+      "name_original": "Fearlessness",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "2/ур.",
+      "source_page": "55",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Бесшумность",
+      "name_original": "Silence",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "5/ур.",
+      "source_page": "85",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Инфразвуковой слух",
+      "name_original": "Subsonic Hearing",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "0/5",
+      "source_page": "89",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Благосклонность",
+      "name_original": "Favor",
+      "category_code": "Соц",
+      "origin_code": "-",
+      "listed_cost": "разл.",
+      "source_page": "55",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Благословение",
+      "name_original": "Blessed",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "10+",
+      "source_page": "40",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Истинная вера",
+      "name_original": "True Faith",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "15",
+      "source_page": "94",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Богатство",
+      "name_original": "Wealth",
+      "category_code": "Соц",
+      "origin_code": "-",
+      "listed_cost": "разл.",
+      "source_page": "25",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Боевые рефлексы",
+      "name_original": "Combat Reflexes",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "15",
+      "source_page": "43",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Быстрое заживление",
+      "name_original": "Rapid Healing",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "79",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Компьютерный разум",
+      "name_original": "Digital Mind",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "5",
+      "source_page": "48",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Видит невидимое",
+      "name_original": "See Invisible",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "15",
+      "source_page": "83",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Визуализация",
+      "name_original": "Visualization",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "10",
+      "source_page": "96",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Контроль разума",
+      "name_original": "Mind Control",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "50",
+      "source_page": "68",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Внешность",
+      "name_original": "Appearance",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "разл.",
+      "source_page": "21",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Круговой обзор",
+      "name_original": "360° Vision",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "25",
+      "source_page": "34",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Восстановление сознания",
+      "name_original": "Recovery",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "10",
+      "source_page": "80",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Ксено-адаптация",
+      "name_original": "Xeno -Adaptability",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "20",
+      "source_page": "46",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Высокая цель",
+      "name_original": "Higher Purpose",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "5",
+      "source_page": "59",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Высокий болевой порог",
+      "name_original": "High Pain Threshold",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "10",
+      "source_page": "59",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Лечение",
+      "name_original": "Healing",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "30",
+      "source_page": "59",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Высокий ТУ",
+      "name_original": "HighTL",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5/ур.",
+      "source_page": "23",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Гениальный творец",
+      "name_original": "Gifted Artist",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5/ур.",
+      "source_page": "90",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Гермафроморф",
+      "name_original": "Hermaphromorph",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "5",
+      "source_page": "59",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Герметичность",
+      "name_original": "Sealed",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "15",
+      "source_page": "82",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Гибкость",
+      "name_original": "Flexibility",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "56",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Гиперспектральное зрение",
+      "name_original": "Hyperspectral Vision",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "25",
+      "source_page": "60",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Глушение",
+      "name_original": "Obscure",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "2/ур.",
+      "source_page": "72",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Математическая интуиция",
+      "name_original": "Intuitive Mathematician",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "66",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Голос",
+      "name_original": "Voice",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "10",
+      "source_page": "97",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Группа контактов",
+      "name_original": "Contact Group",
+      "category_code": "Соц",
+      "origin_code": "-",
+      "listed_cost": "разл.",
+      "source_page": "44",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Медиум",
+      "name_original": "Medium",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "10",
+      "source_page": "68",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Дальновидение",
+      "name_original": "Clairsentience",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "50",
+      "source_page": "42",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Добытчик",
+      "name_original": "Snatcher",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "80",
+      "source_page": "86",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Долгожитель",
+      "name_original": "Longevity",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "2",
+      "source_page": "66",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Молниеносные расчеты",
+      "name_original": "Lightning Calculator",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "2",
+      "source_page": "66",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Дополнительные ноги",
+      "name_original": "Extra Legs",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "54",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Мягкое падение",
+      "name_original": "Catfall",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "10",
+      "source_page": "41",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Дополнительные руки",
+      "name_original": "Extra Arms",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "53",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Не дышит",
+      "name_original": "Doesn't Breathe",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "20",
+      "source_page": "49",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Не ест/не пьет",
+      "name_original": "Doesn't Eat or Drink",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "10",
+      "source_page": "50",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Друг животных",
+      "name_original": "Animal Friend",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5/ур.",
+      "source_page": "90",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Не спит",
+      "name_original": "Doesn't Sleep",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "20",
+      "source_page": "50",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Духовная связь",
+      "name_original": "Special Rapport",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "5",
+      "source_page": "88",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Невозмутимость",
+      "name_original": "Unfazeable",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "15",
+      "source_page": "95",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Естественное оружие",
+      "name_original": "Striker",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "5...8",
+      "source_page": "88",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Жалкий",
+      "name_original": "Pitiable",
+      "category_code": "Соц",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "22",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Нейтрализация псионики",
+      "name_original": "Neutralize",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "50",
+      "source_page": "71",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Задержка дыхания",
+      "name_original": "Breath-Holding",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "2/ур.",
+      "source_page": "41",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Необычное обоняние",
+      "name_original": "Discriminatory Smell",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "15",
+      "source_page": "49",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Здравый смысл",
+      "name_original": "Common Sense",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "10",
+      "source_page": "43",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Необычный вкус",
+      "name_original": "Discriminatory Taste",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "10",
+      "source_page": "49",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Необычный слух",
+      "name_original": "Discriminatory Hearing",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "15",
+      "source_page": "49",
+      "index_pdf_page": 298
+    },
+    {
+      "name": "Обостренный вкус и обоняние",
+      "name_original": "Acute Taste and Smell",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "2/ур.",
+      "source_page": "35",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Супер удача",
+      "name_original": "Super Luck",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "100",
+      "source_page": "89",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Обостренный слух",
+      "name_original": "Acute Hearing",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "2/ур.",
+      "source_page": "35",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Обоюдорукость",
+      "name_original": "Ambidexterity",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "39",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Общение с животными",
+      "name_original": "Speak With Animals",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "25",
+      "source_page": "87",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Общение с растениями",
+      "name_original": "Speak With Plants",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "15",
+      "source_page": "87",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Опыт гравитации",
+      "name_original": "G-Experience",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "1-10",
+      "source_page": "57",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Острый язык",
+      "name_original": "Rapier Wit",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "79",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Отращивание",
+      "name_original": "Regrowth",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "40",
+      "source_page": "80",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Очень быстрое заживление",
+      "name_original": "Very Rapid Healing",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "15",
+      "source_page": "79",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Теневая форма",
+      "name_original": "Shadow Form",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "50",
+      "source_page": "83",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Очень спортивный",
+      "name_original": "Very Fit",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "15",
+      "source_page": "55",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Переселение",
+      "name_original": "Possession",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "100",
+      "source_page": "75",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Периферийное зрение",
+      "name_original": "Peripheral Vision",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "15",
+      "source_page": "74",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Подражание звукам",
+      "name_original": "Mimicry",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "10",
+      "source_page": "68",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Подхалим",
+      "name_original": "Social Chameleon",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "86",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Подъемная сила",
+      "name_original": "Lifting ST",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "3/ур.",
+      "source_page": "65",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Полезный груз",
+      "name_original": "Payload",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "1/ур.",
+      "source_page": "74",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Полет",
+      "name_original": "Flight",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "40",
+      "source_page": "56",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Ударная сила",
+      "name_original": "Striking ST",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "5/ур.",
+      "source_page": "88",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Полиморф",
+      "name_original": "Morph",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "84",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Пониженное потребление",
+      "name_original": "Reduced Consumption",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "2/ур.",
+      "source_page": "80",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Понимание",
+      "name_original": "Sensitive",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "51",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Понимание духов",
+      "name_original": "Spirit Empathy",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "10",
+      "source_page": "88",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Понимание животных",
+      "name_original": "Animal Empathy",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "40",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Понимание растений",
+      "name_original": "Plant Empathy",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "75",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Порабощение",
+      "name_original": "Dominance",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "20",
+      "source_page": "50",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Посвященный",
+      "name_original": "Illuminated",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "15",
+      "source_page": "60",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Уменьшение",
+      "name_original": "Shrinking",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "5/ур.",
+      "source_page": "85",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Превращение",
+      "name_original": "Shapeshifting",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "83",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Предвидение",
+      "name_original": "Precognition",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "25",
+      "source_page": "77",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Прилипание",
+      "name_original": "Clinging",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "20",
+      "source_page": "43",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Природная атака",
+      "name_original": "Innate Attack",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "61",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Пробужденный",
+      "name_original": "Reawakened",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "10",
+      "source_page": "80",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Проводник",
+      "name_original": "Channeling",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "10",
+      "source_page": "41",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Пронзительный голос",
+      "name_original": "Penetrating Voice",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "1",
+      "source_page": "101",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Проникновение",
+      "name_original": "Permeation",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "75",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Пророк",
+      "name_original": "Oracle",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "15",
+      "source_page": "72",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Прыгун",
+      "name_original": "Jumper",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "100",
+      "source_page": "64",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Пси-стазис",
+      "name_original": "Psi Static",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "30",
+      "source_page": "78",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Психометрия",
+      "name_original": "Psychometry",
+      "category_code": "М",
+      "origin_code": "С",
+      "listed_cost": "20",
+      "source_page": "78",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Разговор под водой",
+      "name_original": "Speak Underwater",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "5",
+      "source_page": "87",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Разносторонний",
+      "name_original": "Versatile",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "96",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Расовая память",
+      "name_original": "Racial Memory",
+      "category_code": "М",
+      "origin_code": "Э",
+      "listed_cost": "15/40",
+      "source_page": "78",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Растягивание",
+      "name_original": "Stretching",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "6/ур.",
+      "source_page": "88",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Регенерация",
+      "name_original": "Regeneration",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "80",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Целеустремленный",
+      "name_original": "Single-Minded",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "85",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Садовник",
+      "name_original": "Green Thumb",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "5/ур.",
+      "source_page": "90",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Сверхъестественная живучесть",
+      "name_original": "Supernatural Durability",
+      "category_code": "Ф",
+      "origin_code": "С",
+      "listed_cost": "150",
+      "source_page": "89",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Сдавливание",
+      "name_original": "Constriction Attack",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "15",
+      "source_page": "43",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Чувствительное прикосновение",
+      "name_original": "Sensitive Touch",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "10",
+      "source_page": "83",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Сканирование",
+      "name_original": "Scanning Sense",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "разл.",
+      "source_page": "81",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Сковывание",
+      "name_original": "Binding",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "2/ур.",
+      "source_page": "40",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Скользкий",
+      "name_original": "Slippery",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "2/ур.",
+      "source_page": "85",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Сопротивление повреждениям",
+      "name_original": "Damage Resistance",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "5/ур.",
+      "source_page": "46",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Шипы",
+      "name_original": "Spines",
+      "category_code": "Ф",
+      "origin_code": "Э",
+      "listed_cost": "1/3",
+      "source_page": "88",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Сорвиголова",
+      "name_original": "Daredevil",
+      "category_code": "М",
+      "origin_code": "-",
+      "listed_cost": "15",
+      "source_page": "47",
+      "index_pdf_page": 299
+    },
+    {
+      "name": "Спортивный",
+      "name_original": "Fit",
+      "category_code": "Ф",
+      "origin_code": "-",
+      "listed_cost": "5",
+      "source_page": "55",
+      "index_pdf_page": 299
+    }
+  ]
+}

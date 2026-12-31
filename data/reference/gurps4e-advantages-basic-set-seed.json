@@ -377,6 +377,74 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "47",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Быстрое заживление",
+      "name_original": "Rapid Healing",
+      "entry_type": "advantage",
+      "summary": "Раны персонажа заживают быстрее обычного; преимущество имеет два варианта.",
+      "description": "Быстрое заживление: при проверках восстановления потерянных ЕЖ и заживления сломанных частей тела эффективное ЗД увеличивается на 5; требуется ЗД 10+. Очень быстрое заживление: при проверке заживления используется ЗД+5; при провале восстанавливается 1 ЕЖ, при успехе — 2; требуется ЗД 12+. Преимущество не ускоряет восстановление после оглушения.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Быстрое заживление",
+            "cp_value": 5,
+            "minimum_ht": 10
+          },
+          {
+            "name": "Очень быстрое заживление",
+            "cp_value": 15,
+            "minimum_ht": 12
+          }
+        ]
+      },
+      "tags": [
+        "заживление",
+        "здоровье",
+        "восстановление",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "79",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Острый язык",
+      "name_original": "Rapier Wit",
+      "entry_type": "advantage",
+      "summary": "Персонаж может ошеломлять противников остроумными колкостями.",
+      "description": "Свободным действием персонаж инициирует состязание умения Публичное выступление против Воли оппонента. Успех ментально оглушает цель; критический успех дополнительно наносит 1 ЕУ вреда из-за случайной неловкости. Противник с Невозмутимостью неуязвим. Модификаторы зависят от понимания юмора, качества речи и числа связанных оппонентов.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "activation": "free_action",
+        "contest": {
+          "attacker_skill": "public_speaking",
+          "defender_attribute": "will"
+        },
+        "success_effect": "mental_stun",
+        "critical_success_extra_fp_damage": 1,
+        "blocked_by": [
+          "unfazeable"
+        ],
+        "requires_gm_judgment": true
+      },
+      "tags": [
+        "влияние",
+        "речь",
+        "ментальное оглушение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "79",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

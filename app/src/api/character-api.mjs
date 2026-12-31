@@ -129,6 +129,17 @@ export function createCharacterApi(http, session) {
       }));
     },
 
+    async purchaseGlobalPerk(characterId, libraryEntryId, selectedCost, idempotencyKey) {
+      if (!characterId || !libraryEntryId || !Number.isInteger(selectedCost)
+        || selectedCost < 1 || selectedCost > 1000 || !idempotencyKey) {
+        throw new TypeError("Некорректная покупка перка.");
+      }
+      return run(() => http.post("/rest/v1/rpc/purchase_character_global_perk", {
+        p_character_id: characterId, p_library_entry_id: libraryEntryId,
+        p_selected_cost: selectedCost, p_idempotency_key: idempotencyKey
+      }));
+    },
+
     async adjustGlobalTrait(characterId, libraryEntryId, direction, idempotencyKey) {
       if (!characterId || !libraryEntryId || ![-1, 1].includes(direction) || !idempotencyKey) {
         throw new TypeError("Некорректная операция изменения черты из общей библиотеки.");

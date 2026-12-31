@@ -3429,6 +3429,146 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "97",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Талант",
+      "name_original": "Talent",
+      "entry_type": "advantage",
+      "summary": "Врождённая склонность к определённой группе умений: повышает их уровень и улучшает реакцию связанных с группой людей.",
+      "description": "Игрок и Мастер фиксируют список умений при покупке. Цена каждого уровня зависит от размера группы: до 6 умений — 5 CP/уровень; 7–12 — 10 CP/уровень; 13 и более — 15 CP/уровень. Каждый уровень даёт +1 к перечисленным умениям и +1 к реакции указанной группы людей. Умения с множеством специализаций считаются одним умением.",
+      "cost_mode": "variable",
+      "max_level": null,
+      "rules_data": {
+        "kind": "mental",
+        "levels": true,
+        "variants": [
+          {
+            "name": "Небольшая группа (до 6 умений)",
+            "cp_per_level": 5
+          },
+          {
+            "name": "Средняя группа (7–12 умений)",
+            "cp_per_level": 10
+          },
+          {
+            "name": "Большая группа (13+ умений)",
+            "cp_per_level": 15
+          }
+        ],
+        "bonus_per_level": 1,
+        "skill_list_locked_at_purchase": true,
+        "reaction_bonus_per_level": 1,
+        "requires_gm_approval_for_custom_group": true
+      },
+      "tags": [
+        "талант",
+        "умения",
+        "реакция",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "90–91",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Зубы",
+      "name_original": "Teeth",
+      "entry_type": "advantage",
+      "summary": "Особая форма зубов позволяет наносить более опасные укусы.",
+      "description": "Обычные тупые зубы наносят дробящий урон прм−1 и стоят 0 CP. Острые зубы наносят режущий урон прм−1 за 1 CP; острый клюв наносит большой пробивающий урон прм−1 за 1 CP; клыки наносят проникающий урон прм−1 за 2 CP.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Обычные тупые зубы",
+            "cp_value": 0,
+            "damage": "cr",
+            "modifier": -1
+          },
+          {
+            "name": "Острые зубы",
+            "cp_value": 1,
+            "damage": "cut",
+            "modifier": -1
+          },
+          {
+            "name": "Острый клюв",
+            "cp_value": 1,
+            "damage": "imp",
+            "modifier": -1
+          },
+          {
+            "name": "Клыки",
+            "cp_value": 2,
+            "damage": "pi",
+            "modifier": -1
+          }
+        ]
+      },
+      "tags": [
+        "укус",
+        "естественное оружие",
+        "урон",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "91",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Истинная вера",
+      "name_original": "True Faith",
+      "entry_type": "advantage",
+      "summary": "Вера персонажа позволяет ему противостоять сверхъестественным существам и отгонять их.",
+      "description": "Преимущество стоит 15 CP. Оно действует против существ, уязвимых к истинной вере; конкретные условия применения и поведение существа определяются описанием способности и Мастером.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "repels_creatures_vulnerable_to_true_faith": true,
+        "requires_genuine_faith": true
+      },
+      "tags": [
+        "вера",
+        "сверхъестественное",
+        "защита",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "94",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Обучение у мастера",
+      "name_original": "Trained by a Master",
+      "entry_type": "advantage",
+      "summary": "Персонаж прошёл обучение у настоящего мастера боевых искусств и освоил исключительные боевые приёмы.",
+      "description": "Стоит 30 CP. Даёт преимущества в использовании боевых умений: половинный штраф от Быстрой атаки и дополнительного парирования. Также позволяет изучать умения, для которых требуется это преимущество. Мастер может устанавливать дополнительные требования; в реалистичной кампании может запретить его.",
+      "cost_mode": "fixed",
+      "base_cost": 30,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "rapid_strike_penalty_halved": true,
+        "extra_parry_penalty_halved": true,
+        "unlocks_skills_requiring_advantage": true,
+        "gm_may_set_prerequisites": true,
+        "may_be_forbidden_in_realistic_campaign": true
+      },
+      "tags": [
+        "боевые искусства",
+        "боевые умения",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "93",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

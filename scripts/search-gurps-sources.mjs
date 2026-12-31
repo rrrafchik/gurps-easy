@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export function searchCorpus(corpusDir, query, { limit = 20, context = 180 } = {}) {
  const textDir = path.join(corpusDir, "text");

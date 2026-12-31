@@ -72,10 +72,10 @@ export function createCharacterApi(http, session) {
     async getCreationResult(idempotencyKey) {
       if (!idempotencyKey) throw new TypeError("Не указан ключ создания персонажа.");
       const result = firstRow(await run(() => http.post(
-        "/rest/v1/rpc/get_character_creation_result",
+        "/rest/v1/rpc/get_character_creation_status",
         { p_idempotency_key: idempotencyKey }
       )));
-      return typeof result === "string" ? result : result?.get_character_creation_result ?? null;
+      return result?.get_character_creation_status ?? result ?? null;
     },
 
     async getPointAccount(characterId) {

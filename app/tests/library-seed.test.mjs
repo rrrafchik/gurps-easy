@@ -332,3 +332,13 @@ test("Basic Set advantages from printed pages 90-94 preserve Talent, Teeth, True
  assert.equal(byOriginal.get("True Faith").base_cost,15);
  assert.equal(byOriginal.get("Trained by a Master").base_cost,30);
 });
+
+
+test("validates Talent variants using positive CP-per-level costs", () => {
+  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+  const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+  const talent=data.entries.find(entry=>entry.name==="Талант");
+  assert.ok(talent);
+  assert.deepEqual(talent.rules_data.variants.map(variant=>variant.cp_per_level),[5,10,15]);
+  assert.equal(validateLibrarySeed(data).some(error=>error.includes("entries[109].rules_data.variants")),false);
+});

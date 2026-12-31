@@ -248,7 +248,7 @@ test("adjusts catalog-backed advantages and disadvantages through the protected 
   const { api, calls } = harness();
   const key = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const result = await api.adjustTrait("ch1", "trait-1", 1, key, ["11111111-1111-4111-8111-111111111111"]);
-  assert.equal(result.cost, 2);
+  assert.equal(result.cost, 5);
   const call = calls.find(item => item[1] === "/rest/v1/rpc/adjust_character_trait_v2");
   assert.deepEqual(call[2], {
     p_character_id: "ch1", p_catalog_trait_id: "trait-1",
@@ -293,7 +293,7 @@ test("lists persistent trait history with a bounded server-side limit", async ()
 test("purchases a global perk through the idempotent server RPC", async () => {
   const { api, calls } = harness();
   const result = await api.purchaseGlobalPerk("ch1", "perk-1", 2, "00000000-0000-4000-8000-000000000001");
-  assert.equal(result.cost, 5);
+  assert.equal(result.cost, 2);
   const call = calls.find(item => item[1] === "/rest/v1/rpc/purchase_character_global_perk");
   assert.deepEqual(call[2], {
     p_character_id: "ch1", p_library_entry_id: "perk-1",

@@ -72,17 +72,24 @@ select tests.assert(
   not exists (select 1 from public.characters where id = (:'first_result'::jsonb->>'character_id')::uuid),
   'retry after deletion leaves the character deleted'
 );
+set local role authenticated;
 select tests.assert(
   public.get_character_creation_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')->>'operation_found' = 'true'
   and public.get_character_creation_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')->>'character_exists' = 'false',
   'creation status distinguishes deleted character tombstone'
 );
+select tests.assert(
+  public.get_character_creation_status('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') is null,
+  'creation status returns no row for an unknown key'
+);
+reset role;
 
 select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333"}', true);
 set local role authenticated;
 select tests.assert(
-  public.get_character_creation_result('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') is null,
-  'another actor cannot discover the character creation result'
+  public.get_character_creation_result('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') is null
+  and public.get_character_creation_status('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') is null,
+  'another actor cannot discover character creation result or status'
 );
 reset role;
 

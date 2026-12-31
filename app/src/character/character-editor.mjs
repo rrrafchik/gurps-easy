@@ -86,6 +86,13 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           if (!pendingCreation?.idempotencyKey || !pendingCreation?.payload) {
             throw new Error("Повреждено сохранённое состояние создания персонажа. Оно не удалено; обратитесь к мастеру или поддержке.");
           }
+          const savedPayload = pendingCreation.payload;
+          if (savedPayload.campaignId !== campaignId || savedPayload.ownerId !== user.id
+              || typeof savedPayload.name !== "string" || typeof savedPayload.concept !== "string"
+              || !savedPayload.data || typeof savedPayload.data !== "object" || Array.isArray(savedPayload.data)
+              || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pendingCreation.idempotencyKey)) {
+            throw new Error("Сохранённая операция создания не соответствует текущей кампании или пользователю либо повреждена. Данные не отправлены и не удалены.");
+          }
           const existingId = await characterApi.getCreationResult(pendingCreation.idempotencyKey);
           if (existingId) {
             const recovered = await characterApi.get(existingId);

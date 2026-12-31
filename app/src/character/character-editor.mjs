@@ -551,8 +551,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                     try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
                     const result = await characterApi.adjustSecondaryCharacteristic(character.id, statKey, direction, operationKey);
                     const refreshed = await characterApi.get(character.id);
-                    try { globalThis.localStorage?.removeItem(storageKey); } catch {}
-                    character = refreshed;
+                       character = refreshed;
                     draft.secondary_adjustments = structuredClone(refreshed.data.secondary_adjustments || {});
                     requestStatus.textContent = `${label}: ${result.previous_value} → ${result.new_value}.${direction > 0 ? ` Списано ${result.cost} CP.` : " CP не возвращаются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
                     await refreshAccount();
@@ -1184,11 +1183,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               purchasing = true; buy.disabled = true; buy.textContent = "Покупаем…";
               try {
                 const storageKey = `gurps-easy:perk-purchase:${character.id}:${selected.id}:${cost}`;
-                let key = null;
-                try { key = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                key ||= globalThis.crypto?.randomUUID?.();
-                if (!key) throw new Error("Не удалось создать ключ безопасной операции. Обновите страницу.");
-                try { globalThis.localStorage?.setItem(storageKey, key); } catch {}
+                const key = getOrCreatePersistentIdempotencyKey(storageKey);
                 const result = await characterApi.purchaseGlobalPerk(character.id, selected.id, cost, key);
                 character = await characterApi.get(character.id);
                 draft.perks = structuredClone(character.data.perks || []);

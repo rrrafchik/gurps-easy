@@ -53,6 +53,18 @@ select tests.assert((public.get_character_point_account(:'global_trait_character
  'archived advantage can still be removed without CP refund');
 select tests.assert((public.get_character_point_account(:'global_trait_character_id')->>'spent')::integer=5,
  'removing an advantage does not refund previously spent CP');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select tests.assert_raises(
+ format('select public.save_global_library_entry(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,false)',
+  :'advantage_id','advantage','Тестовое преимущество','','Тест','','fixed',6,1,'{}'::jsonb,
+  array['test'],'Тестовый источник','','',''),
+ '22023','mechanics stay immutable after a character removes the referenced trait'
+);
+reset role;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
 
 select public.adjust_character_global_trait(:'global_trait_character_id',:'disadvantage_id'::uuid,1,
  'cccccccc-cccc-4ccc-8ccc-cccccccccccc');

@@ -115,7 +115,8 @@ test("manages a trusted campaign trait catalog through dedicated RPCs", async ()
   assert.deepEqual(calls[1][2], {
     p_campaign_id: "c1", p_trait_id: null, p_trait_type: "advantage",
     p_name: "Ночное зрение", p_description: "", p_cost_mode: "fixed",
-    p_base_cost: 5, p_max_level: 1, p_source: "campaign custom", p_allowed_modifiers: [],\n    p_prerequisites: [], p_incompatible_trait_ids: []
+    p_base_cost: 5, p_max_level: 1, p_source: "campaign custom", p_allowed_modifiers: [],
+    p_prerequisites: [], p_incompatible_trait_ids: []
   });
   await api.archiveTraitCatalogEntry("c1", "trait-1");
   assert.equal(calls[2][1], "/rest/v1/rpc/archive_campaign_trait_catalog_entry");

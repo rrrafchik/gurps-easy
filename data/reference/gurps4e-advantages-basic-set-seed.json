@@ -999,6 +999,301 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "56",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Трудно лишить сознания",
+      "name_original": "Hard to Subdue",
+      "entry_type": "advantage",
+      "summary": "Персонажа сложнее лишить сознания; каждый уровень усиливает сопротивление соответствующим эффектам.",
+      "description": "Каждый уровень даёт +1 к проверкам ЗД, чтобы избежать потери сознания, включая последствия ранений, наркотиков и высокотехнологичного оружия, а также для сопротивления сверхъестественным способностям, вызывающим потерю сознания. В реалистичной кампании Мастер может ограничить преимущество одним или двумя уровнями.",
+      "cost_mode": "per_level",
+      "base_cost": 2,
+      "max_level": null,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "ht_roll_bonus_per_level": 1,
+        "applies_to": [
+          "unconsciousness_from_injury",
+          "drugs",
+          "high_technology",
+          "supernatural_unconsciousness"
+        ]
+      },
+      "tags": [
+        "здоровье",
+        "сознание",
+        "сопротивление",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "59",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Гермафродит",
+      "name_original": "Hermaphromorph",
+      "entry_type": "advantage",
+      "summary": "Персонаж может переключаться между полнофункциональными мужской и женской формами.",
+      "description": "Переключение между природными мужской и женской формами занимает 10 секунд. К процессу могут применяться ограничения, увеличивающие время подготовки или требующие перезарядки.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "transformation_time_seconds": 10,
+        "forms": [
+          "male",
+          "female"
+        ],
+        "both_forms_fully_functional": true
+      },
+      "tags": [
+        "тело",
+        "трансформация",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "59",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Высокая ловкость рук",
+      "name_original": "High Manual Dexterity",
+      "entry_type": "advantage",
+      "summary": "Персонаж обладает особенно точной моторикой; каждый уровень улучшает выполнение задач, требующих точных движений.",
+      "description": "Каждый уровень даёт +1 к ЛВ для задач, требующих точных движений, включая броски на основе ЛВ для ряда ремесленных, медицинских и ловких умений. Бонус не действует на броски, основанные на ИН, длительные действия на основе ЛВ, работу с крупными предметами и боевые броски. Максимум — 4 уровня.",
+      "cost_mode": "per_level",
+      "base_cost": 5,
+      "max_level": 4,
+      "rules_data": {
+        "kind": "physical",
+        "levels": true,
+        "dexterity_bonus_per_level": 1,
+        "maximum_level": 4,
+        "excluded_uses": [
+          "iq_based_rolls",
+          "long_tasks_based_on_dx",
+          "large_objects",
+          "combat_rolls"
+        ]
+      },
+      "tags": [
+        "ловкость",
+        "моторика",
+        "умения",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "59",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Высокий болевой порог",
+      "name_original": "High Pain Threshold",
+      "entry_type": "advantage",
+      "summary": "Персонаж почти не испытывает помех от боли, хотя ранения причиняют ему обычный вред.",
+      "description": "Персонаж не получает штрафов за шок от ранений, получает +3 к проверкам ЗД для предотвращения нокаута или оглушения и +3 при сопротивлении физическим пыткам. По решению Мастера бонус +3 к Воле может применяться для игнорирования боли в других ситуациях. Преимущество включено в Сверхъестественную живучесть.",
+      "cost_mode": "fixed",
+      "base_cost": 10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "shock_penalty_ignored": true,
+        "ht_bonus_vs_knockout_or_stun": 3,
+        "bonus_vs_physical_torture": 3,
+        "optional_will_bonus_to_ignore_pain": 3,
+        "included_in": "supernatural_durability"
+      },
+      "tags": [
+        "боль",
+        "здоровье",
+        "сопротивление",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "59",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Высокая цель",
+      "name_original": "Higher Purpose",
+      "entry_type": "advantage",
+      "summary": "Персонаж следует конкретной значимой цели и получает бонус, когда действует непосредственно ради её достижения.",
+      "description": "Игрок и Мастер формулируют чёткую цель, связанную с риском и неудобствами. Когда Мастер считает, что персонаж твёрдо следует ей, персонаж получает +1 ко всем проверкам, непосредственно связанным с достижением цели. Отступление от цели лишает бонуса; формулировку должен одобрить Мастер.",
+      "cost_mode": "fixed",
+      "base_cost": 5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "bonus": 1,
+        "applies_to": "rolls_directly_related_to_goal",
+        "requires_gm_approved_specific_goal": true,
+        "goal_must_involve_risk_or_inconvenience": true
+      },
+      "tags": [
+        "цель",
+        "мотивация",
+        "умения",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "59",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Гиперспектральное зрение",
+      "name_original": "Hyperspectral Vision",
+      "entry_type": "advantage",
+      "summary": "Зрение охватывает инфракрасный, видимый и ультрафиолетовый спектры, помогая обнаруживать детали и видеть при слабом освещении.",
+      "description": "Персонаж воспринимает инфракрасный, видимый и ультрафиолетовый диапазоны. При наличии хотя бы небольшого света он игнорирует штрафы видимости и боевые штрафы за темноту; в полной темноте зрение действует подобно инфразрению. Даёт +3 к проверкам зрения, поиску скрытых улик и предметов с помощью Судебной экспертизы, Наблюдателя и Поиска, а также к Следопытству. Несовместимо с Инфразрением и Ультразрением; включает их более высокие уровни. Два возможных улучшения расширяют нижний или верхний диапазон на +30% каждое.",
+      "cost_mode": "fixed",
+      "base_cost": 25,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "spectral_bands": [
+          "infrared",
+          "visible",
+          "ultraviolet"
+        ],
+        "vision_bonus": 3,
+        "tracking_bonus": 3,
+        "search_related_bonus": 3,
+        "ignores_visibility_and_combat_penalties_if_any_light": true,
+        "full_darkness_behaves_like": "infravision",
+        "incompatible_with": [
+          "infravision",
+          "ultravision"
+        ],
+        "enhancements": [
+          {
+            "name": "Extended Low-Band",
+            "modifier_percent": 30
+          },
+          {
+            "name": "Extended High-Band",
+            "modifier_percent": 30
+          }
+        ]
+      },
+      "tags": [
+        "зрение",
+        "спектр",
+        "темнота",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "60",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Посвящённый",
+      "name_original": "Illuminated",
+      "entry_type": "advantage",
+      "summary": "Персонаж интуитивно распознаёт тайные связи и посвящённых, а также может взаимодействовать с некоторыми сверхъестественными существами.",
+      "description": "Персонаж безошибочно распознаёт других Посвящённых по особому знаку. Когда Мастер проверяет, является ли странное событие случайностью или результатом заговора, персонаж может использовать больший из ИН и подходящего специального умения. Некоторые сверхъестественные существа, связанные с тайной организацией мира кампании, признают персонажа и относятся к нему с доверием: +3 к проверкам реакции. Другие Посвящённые и соответствующие духи также способны распознать его. Доступность определяется Мастером.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "recognizes_other_illuminated": true,
+        "conspiracy_detection_attribute": "higher_of_iq_or_relevant_special_skill",
+        "supernatural_beings_may_recognize_and_trust": true,
+        "reaction_bonus_from_them": 3,
+        "detectable_by_other_illuminated_and_relevant_spirits": true,
+        "gm_controls_availability": true
+      },
+      "tags": [
+        "тайные общества",
+        "сверхъестественное",
+        "восприятие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "60",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Устойчивость к перегрузкам",
+      "name_original": "Improved G-Tolerance",
+      "entry_type": "advantage",
+      "summary": "Персонаж переносит более широкий диапазон гравитации без обычных штрафов за непривычную силу тяжести.",
+      "description": "Преимущество расширяет диапазон гравитации, в котором персонаж работает без обычных штрафов. Варианты стоят 5 очков за 0,3G, 10 за 0,5G, 15 за 1G, 20 за 5G и 25 за 10G. Обычный человек ограничен значением 10G.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "variants": [
+          {
+            "tolerance": "0.3G",
+            "cp_value": 5
+          },
+          {
+            "tolerance": "0.5G",
+            "cp_value": 10
+          },
+          {
+            "tolerance": "1G",
+            "cp_value": 15
+          },
+          {
+            "tolerance": "5G",
+            "cp_value": 20
+          },
+          {
+            "tolerance": "10G",
+            "cp_value": 25
+          }
+        ],
+        "normal_human_limit": "10G"
+      },
+      "tags": [
+        "гравитация",
+        "выживание",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "60",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Упёртый",
+      "name_original": "Indomitable",
+      "entry_type": "advantage",
+      "summary": "Обычные попытки влияния не могут изменить решения или поведение персонажа.",
+      "description": "Попытки воздействовать на персонажа с помощью обычных умений Влияния автоматически проваливаются, если у воздействующего нет подходящего преимущества для влияния на природу цели: например, Эмпатии для человека, Понимания животных для зверя или соответствующей способности для иных существ. Часто сочетается с Невозмутимостью.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "ordinary_influence_attempts_fail_without_appropriate_advantage": true,
+        "examples": [
+          "empathy_for_humans",
+          "animal_empathy_for_animals",
+          "plant_empathy_for_plants",
+          "spirit_empathy_for_spirits"
+        ],
+        "often_combined_with": "unfazeable"
+      },
+      "tags": [
+        "влияние",
+        "воля",
+        "социальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "60",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

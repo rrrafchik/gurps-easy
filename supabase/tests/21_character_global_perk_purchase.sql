@@ -12,6 +12,17 @@ select tests.assert(
  and position('idempotency_key' in pg_get_functiondef('public.purchase_character_global_perk(uuid,uuid,integer,uuid)'::regprocedure))>0,
  'perk purchase RPC contains entry type and idempotency checks'
 );
+
+select tests.assert(
+ position('for update' in lower(pg_get_functiondef('public.purchase_character_global_perk(uuid,uuid,integer,uuid)'::regprocedure)))<
+ position('select coalesce(sum(delta)' in lower(pg_get_functiondef('public.purchase_character_global_perk(uuid,uuid,integer,uuid)'::regprocedure))),
+ 'purchase locks the character row before reading the CP balance'
+);
+select tests.assert(
+ position('for update' in lower(pg_get_functiondef('public.purchase_character_global_perk(uuid,uuid,integer,uuid)'::regprocedure)))<
+ position('Этот перк уже приобретён' in pg_get_functiondef('public.purchase_character_global_perk(uuid,uuid,integer,uuid)'::regprocedure)),
+ 'duplicate-perk check runs after acquiring the character lock'
+);
 select tests.assert(
  to_regclass('public.character_perk_write_permits') is not null
  and position('проверка стартового бюджета CP не реализована' in pg_get_functiondef('public.guard_character_perk_writes()'::regprocedure))>0,
@@ -53,6 +64,16 @@ select public.purchase_character_global_perk(
  :'perk_character_id',:'test_perk_id'::uuid,2,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 ) as perk_purchase \gset
 select tests.assert((:'perk_purchase'::jsonb->>'cost')::integer=2,'range perk purchase charges selected CP');
+select tests.assert_raises(
+ format('select public.purchase_character_global_perk(%L,%L,4,%L)',
+  :'perk_character_id',:'test_perk_id','dddddddd-dddd-4ddd-8ddd-dddddddddddd'),
+ '22023','selected cost above the variable range is rejected'
+);
+select tests.assert_raises(
+ format('select public.purchase_character_global_perk(%L,%L,1,%L)',
+  :'perk_character_id',:'expensive_perk_id','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'),
+ '22023','selected cost different from a fixed price is rejected'
+);
 select tests.assert((public.get_character_point_account(:'perk_character_id')->>'available')::integer=1,'perk purchase updates CP balance');
 select tests.assert(jsonb_array_length(public.get_character_sheet(:'perk_character_id')->'data'->'perks')=1,'perk purchase writes exactly one character perk');
 select tests.assert((public.get_character_sheet(:'perk_character_id')->'data'->'perks'->0->>'cost')::integer=2,'selected perk cost is persisted');

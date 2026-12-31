@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const TYPES=new Set(["skill","advantage","disadvantage","quirk","technique","spell","equipment","template","other"]);
+const TYPES=new Set(["skill","advantage","disadvantage","perk","quirk","technique","spell","equipment","template","other"]);
 const COST_MODES=new Set(["none","fixed","per_level","variable"]);
 const MAX_FILE_BYTES=10*1024*1024;
 
@@ -42,6 +42,15 @@ export function validateLibrarySeed(data,{maxEntries=10000}={}) {
     const value=type==="disadvantage"?variant?.cp_value:(variant?.cp_value??variant?.cost);
     if(!Number.isInteger(value)||(type==="disadvantage"?value>=0:value<0)) errors.push(`${at}.rules_data.variants[${i}]: некорректная стоимость CP`);
    });
+  }
+  if(type==="perk"){
+   if(entry.cost_mode==="fixed"&&(entry.base_cost<1||entry.max_level!==1)) errors.push(`${at}: фиксированный перк требует положительную стоимость и max_level=1`);
+   if(entry.cost_mode==="per_level"||entry.cost_mode==="none") errors.push(`${at}: перк должен иметь фиксированную или переменную стоимость`);
+   if(entry.cost_mode==="variable"){
+    const cost=entry.rules_data?.cost;
+    if(!cost||cost.type!=="range"||!Number.isInteger(cost.min)||!Number.isInteger(cost.max)||cost.min<1||cost.max<cost.min||cost.max>1000) errors.push(`${at}.rules_data.cost: требуется диапазон CP от 1 до 1000`);
+   }
+   if(entry.rules_data?.modifiable!==false) errors.push(`${at}.rules_data.modifiable: должно быть false`);
   }
   if(type==="quirk"&&entry.rules_data?.cp_value!==-1) errors.push(`${at}: причуда GURPS 4e должна сохранять cp_value=-1`);
   if(type==="skill"&&(!["easy","average","hard","very_hard"].includes(entry.rules_data?.difficulty)||!["st","dx","iq","ht","per","will"].includes(entry.rules_data?.attribute))) errors.push(`${at}: навык требует difficulty и attribute`);

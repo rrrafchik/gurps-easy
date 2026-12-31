@@ -287,3 +287,25 @@ test("lists persistent trait history with a bounded server-side limit", async ()
   await assert.rejects(api.listTraitHistory("ch1", 101), TypeError);
   await assert.rejects(api.listTraitHistory("ch1", 1.5), TypeError);
 });
+
+
+test("purchases a global perk through the idempotent server RPC", async () => {
+  const { api, calls } = harness();
+  const result = await api.purchaseGlobalPerk("ch1", "perk-1", 2, "00000000-0000-4000-8000-000000000001");
+  assert.equal(result.cost, 5);
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/purchase_character_global_perk");
+  assert.deepEqual(call[2], {
+    p_character_id: "ch1", p_library_entry_id: "perk-1",
+    p_selected_cost: 2, p_idempotency_key: "00000000-0000-4000-8000-000000000001"
+  });
+});
+
+test("rejects malformed global perk purchase requests", async () => {
+  const { api } = harness();
+  await assert.rejects(api.purchaseGlobalPerk("", "perk-1", 1, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "", 1, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "perk-1", 0, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "perk-1", 1.5, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "perk-1", 1001, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "perk-1", 1, ""), TypeError);
+});

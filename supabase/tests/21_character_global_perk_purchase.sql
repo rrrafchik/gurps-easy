@@ -114,6 +114,4 @@ select tests.assert_raises(
 );
 reset role;
 
-reset role;
-
 rollback;

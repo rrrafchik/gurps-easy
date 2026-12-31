@@ -82,6 +82,17 @@ test("creates a character and then reads its safe server representation", async 
   assert.equal(calls[1][1], "/rest/v1/rpc/get_character_sheet");
 });
 
+test("rejects initial perks before sending a character insert without a starting CP budget", async () => {
+  const { api, calls } = harness();
+  const data = emptyCharacterData();
+  data.perks = [{ id: "p1", name: "Фишка", notes: "", cost: 1 }];
+  await assert.rejects(
+    api.create({ campaignId: "c1", ownerId: "u1", name: "Элара", data }),
+    /стартовый бюджет CP/
+  );
+  assert.equal(calls.length, 0);
+});
+
 test("rejects missing ids, blank or oversized names, long concept and invalid data", async () => {
   const { api } = harness();
   await assert.rejects(api.create({ name: "x" }), TypeError);

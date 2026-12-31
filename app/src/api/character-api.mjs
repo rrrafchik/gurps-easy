@@ -55,6 +55,9 @@ export function createCharacterApi(http, session) {
         concept: cleanConcept,
         data: prepareCharacterData(data)
       };
+      if (payload.data.perks.length > 0) {
+        throw new TypeError("Начальные перки пока нельзя включить в создание персонажа: не определён и не проверяется стартовый бюджет CP.");
+      }
       const inserted = firstRow(await run(() => http.post(
         `/rest/v1/characters?select=${SAFE_RETURN}`,
         payload,

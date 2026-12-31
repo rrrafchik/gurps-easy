@@ -143,3 +143,12 @@ test("Basic Set advantages batch from printed pages 39-56 preserves the verified
  assert.deepEqual(byOriginal.get("Fit").rules_data.variants.map(x=>x.cp_value),[5,15]);
  assert.deepEqual(byOriginal.get("Flexibility").rules_data.variants.map(x=>x.cp_value),[5,15]);
 });
+
+
+test("allows uncapped per-level advantages without inventing a maximum level",()=>{
+ const data=structuredClone(valid);
+ data.entries[0]={...data.entries[0],name:"Бесстрашие",name_original:"Fearlessness",entry_type:"advantage",cost_mode:"per_level",base_cost:2,max_level:null,rules_data:{kind:"mental",levels:true}};
+ assert.deepEqual(validateLibrarySeed(data),[]);
+ data.entries[0].max_level=0;
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes(".max_level")));
+});

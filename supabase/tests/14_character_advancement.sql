@@ -56,7 +56,7 @@ reset role;
 select set_config('request.jwt.claims', :'player', true);
 set local role authenticated;
 select tests.assert_raises(
- format('select public.award_character_points(%L,%s,%L)', :'character_id',1,'Самоначисление'),
+ format('select public.award_character_points(%L,%s,%L,%L)', :'character_id',1,'Самоначисление','dddddddd-dddd-4ddd-8ddd-dddddddddddd'),
  '42501','игрок не может сам начислять себе CP'
 );
 reset role;

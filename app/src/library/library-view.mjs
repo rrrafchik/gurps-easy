@@ -30,6 +30,10 @@ export function createLibraryRenderer({root,libraryApi,session}) {
   const controls=el("section","library-controls");
   const search=field(controls,"librarySearch","Поиск по названию и тегам",{required:false,maxLength:120});
   const type=selectField(controls,"libraryType","Категория",TYPES);
+  const archivedLabel=el("label","library-archived-filter");
+  const showArchived=el("input");showArchived.type="checkbox";
+  archivedLabel.append(showArchived,el("span","","Показывать архивные Homebrew-записи"));
+  controls.append(archivedLabel);
   const status=el("p","campaign-status","");
   const results=el("div","library-results");
   panel.append(controls,status,results);
@@ -40,13 +44,14 @@ export function createLibraryRenderer({root,libraryApi,session}) {
    const sequence=++renderSequence;
    results.replaceChildren(el("p","campaign-status","Загружаем библиотеку…"));
    try {
-    const entries=await libraryApi.list({type:type.value||null,search:search.value});
+    const entries=await libraryApi.list({type:type.value||null,search:search.value,includeArchived:showArchived.checked});
     if(sequence!==renderSequence)return;
     results.replaceChildren();
     if(!entries.length){results.append(el("p","campaign-status","Пока нет записей. Можно добавить собственный материал Homebrew."));return;}
     for(const entry of entries){
      const item=el("article","feature-card library-entry");
      item.append(el("h3","",entry.name));
+     if(entry.archived_at)item.append(el("p","campaign-status","В архиве"));
      if(entry.name_original)item.append(el("p","campaign-status",entry.name_original));
      if(entry.summary)item.append(el("p","",entry.summary));
      const meta=[LABELS[entry.entry_type]||entry.entry_type,entry.cost_mode==="fixed"?`${entry.base_cost} CP`:entry.cost_mode==="per_level"?`${entry.base_cost} CP за уровень`:entry.entry_type==="perk"&&entry.rules_data?.cost?.type==="range"?`${entry.rules_data.cost.min}–${entry.rules_data.cost.max} CP`:"Стоимость по описанию",entry.source,entry.source_page].filter(Boolean).join(" · ");
@@ -70,16 +75,16 @@ export function createLibraryRenderer({root,libraryApi,session}) {
        translation.value=entry.translation_credit||"";license.value=entry.license_note||"";
        save.textContent="Сохранить изменения";form.open=true;form.scrollIntoView({behavior:"smooth",block:"start"});
       });
-      const archive=button("В архив","button button-secondary");archive.type="button";
+      const archive=button(entry.archived_at?"Восстановить":"В архив","button button-secondary");archive.type="button";
       archive.addEventListener("click",async()=>{
-       if(!globalThis.confirm("Переместить Homebrew-запись в архив? Она исчезнет из обычного списка, но останется в данных персонажей."))return;
+       if(!entry.archived_at&&!globalThis.confirm("Переместить Homebrew-запись в архив? Она исчезнет из обычного списка, но останется в данных персонажей."))return;
        archive.disabled=true;
        try{
         await libraryApi.save({id:entry.id,name:entry.name,originalName:entry.name_original,type:entry.entry_type,
          summary:entry.summary,description:entry.description,costMode:entry.cost_mode,baseCost:entry.base_cost,
          maxLevel:entry.max_level,rulesData:entry.rules_data,tags:(entry.tags||[]).join(", "),
          source:entry.source,sourcePage:entry.source_page,translationCredit:entry.translation_credit,
-         licenseNote:entry.license_note,archived:true});
+         licenseNote:entry.license_note,archived:!entry.archived_at});
         await render();
        }catch(error){notice(status,error.message||"Не удалось архивировать запись.","error");}
        finally{archive.disabled=false;}
@@ -93,6 +98,7 @@ export function createLibraryRenderer({root,libraryApi,session}) {
   search.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(render,250);});
   search.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();clearTimeout(searchTimer);render();}});
   type.addEventListener("change",render);
+  showArchived.addEventListener("change",render);
   const form=el("details","feature-card library-homebrew-form");
   form.append(el("summary","","Добавить Homebrew материал"));
   const name=field(form,"homebrewName","Название",{maxLength:160});

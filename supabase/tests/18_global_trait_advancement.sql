@@ -8,7 +8,7 @@ select (public.save_global_library_entry(
  null,'advantage','Тестовое преимущество','','Тест','','fixed',5,1,'{}','{}','Тестовый источник','','','',false
 )).id as advantage_id \gset
 select (public.save_global_library_entry(
- null,'disadvantage','Тестовый недостаток','','Тест','','fixed',3,1,'{}','{}','Тестовый источник','','','',false
+ null,'disadvantage','Тестовый недостаток','','Тест','','fixed',-3,1,'{}','{}','Тестовый источник','','','',false
 )).id as disadvantage_id \gset
 reset role;
 

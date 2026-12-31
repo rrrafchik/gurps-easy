@@ -1688,3 +1688,12 @@ Database CI выявил два вызова старой трёхпарамет
 - pull_request run `53013598246`: JavaScript SUCCESS.
 
 PostgreSQL job в обоих запусках ещё выполняется. Следовательно, тестовая фикстура исправлена и JS suite подтверждён, но полный CI остаётся незавершённым до результата database job.
+
+
+### Полный CI после hardening запросов бросков
+
+Получены окончательные результаты обоих GitHub Actions запусков для commit `62a54ccde6f03149a2be357c2eee387614b586a2`:
+- push run `53013590772`: JavaScript SUCCESS, database SUCCESS;
+- pull_request run `53013598246`: JavaScript SUCCESS, database SUCCESS.
+
+Database jobs успешно применили миграции по порядку, выполнили PostgreSQL concurrency regression suite и полный SQL regression suite. Таким образом, исправление persistent idempotency keys для запросов бросков и самостоятельных проверок прошло оба CI-триггера. Текущий HEAD ветки на момент записи — `867d75dd4e73255757934f598b7dbfe817e77483` (последующий документальный commit); CI подтверждает runtime-изменения на `62a54cc`. Рабочая Supabase не затрагивалась, PR #11 не сливался.

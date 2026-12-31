@@ -297,6 +297,86 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "41",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Чувство опасности",
+      "name_original": "Danger Sense",
+      "entry_type": "advantage",
+      "summary": "Персонаж иногда заранее ощущает, что поблизости назревает опасность или засада.",
+      "description": "В ситуациях, связанных с засадой или надвигающейся бедой, Мастер тайно проверяет Восприятие персонажа. Успех позволяет почувствовать, что что-то не так; результат 3 или 4 даёт дополнительные сведения о природе опасности. Это преимущество входит в состав Предвидения и несовместимо с ним.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "activation": "secret_perception_check",
+        "included_in": "precognition",
+        "incompatible_with": [
+          "precognition"
+        ]
+      },
+      "tags": [
+        "восприятие",
+        "опасность",
+        "засада",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "47",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Сорвиголова",
+      "name_original": "Daredevil",
+      "entry_type": "advantage",
+      "summary": "Персонаж получает преимущество, когда сознательно подвергает себя чрезмерному риску.",
+      "description": "Когда Мастер считает риск чрезмерным, персонаж получает +1 ко всем проверкам умений и может перебросить критическую неудачу, возникшую во время такого рискованного поведения. Решение о том, является ли риск чрезмерным, остаётся за Мастером.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "skill_bonus": 1,
+        "reroll_critical_failure": true,
+        "requires_gm_judgment": true
+      },
+      "tags": [
+        "риск",
+        "умения",
+        "удача",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "47",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Зрение в темноте",
+      "name_original": "Dark Vision",
+      "entry_type": "advantage",
+      "summary": "Персонаж видит в абсолютной темноте без обычных штрафов за темноту.",
+      "description": "Персонаж способен видеть в абсолютной темноте независимо от её происхождения, используя нечеловеческий способ восприятия. Само преимущество не позволяет различать цвета; цветное зрение оформляется отдельным улучшением.",
+      "cost_mode": "fixed",
+      "base_cost": 25,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "ignores_darkness_penalties": true,
+        "sees_colors": false,
+        "requires_light": false
+      },
+      "tags": [
+        "зрение",
+        "темнота",
+        "восприятие",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "47",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

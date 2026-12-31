@@ -1636,3 +1636,8 @@ CI run `52975787613` завершился SUCCESS: JavaScript и PostgreSQL 17 d
 ## CI: исправление оставшихся старых вызовов начисления CP
 
 Database CI выявил два вызова старой трёхпараметрической RPC в `15_secondary_advancement_requests.sql`. Обновлены до новой сигнатуры с отдельными idempotency keys. Commit: `714232c4371477b9befb29d75aba1edfe077bf96`. Повторные push и PR проверки запущены; ожидаем результат.
+
+
+## Идемпотентность начисления CP: актуализация SQL-фикстур
+
+Дополнительно обновлены старые вызовы начисления CP в тестах навыков, глобальных черт, покупки преимуществ, истории журнала, модификаторов и покупки перков. Каждое самостоятельное начисление получает свой UUID idempotency key. Файлы: 18_character_skill_advancement.sql, 18_global_trait_advancement.sql, 19_character_trait_advancement.sql, 20_character_point_ledger_history.sql, 21_trait_modifiers.sql, 21_character_global_perk_purchase.sql. Commit: 70f3c5247c3084f33b07459643d0cbfaf297782a. CI ещё выполняется.

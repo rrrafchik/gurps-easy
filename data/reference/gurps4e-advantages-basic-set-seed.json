@@ -2792,6 +2792,183 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "75",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Предвидение",
+      "name_original": "Precognition",
+      "entry_type": "advantage",
+      "summary": "Персонаж получает неконтролируемые видения о важных событиях ближайшего будущего.",
+      "description": "Мастер может тайно проверять ИН при встречах и изучении изображений. Намеренная попытка требует 10 минут концентрации, 2 ЕУ и проверки ИН−8; цель можно касаться, если предсказывается её будущее. Обычно видения охватывают примерно неделю. Преимущество уже включает Чувство опасности.",
+      "cost_mode": "fixed",
+      "base_cost": 25,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "secret_iq_check": true,
+        "deliberate_use": {
+          "concentration_minutes": 10,
+          "fp_cost": 2,
+          "iq_modifier": -8
+        },
+        "usual_forecast_horizon_days": 7,
+        "includes": "Danger Sense",
+        "limitations": [
+          {
+            "name": "Can't See Own Death",
+            "percent": -60
+          },
+          {
+            "name": "ESP",
+            "percent": -10
+          },
+          {
+            "name": "One Event",
+            "percent": -40
+          }
+        ]
+      },
+      "tags": [
+        "предвидение",
+        "будущее",
+        "сверхъестественное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "77",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Марионетка",
+      "name_original": "Puppet",
+      "entry_type": "advantage",
+      "summary": "Определённый союзник или иждивенец не может сопротивляться попыткам персонажа переселиться в его тело.",
+      "description": "Требует Переселения и Союзника либо Иждивенца. Попытки Переселения против указанной марионетки автоматически успешны. Марионетка должна иметь ИН 0, добровольно поклясться служить персонажу либо быть Перепрограммируемой; если используется Служба, она должна быть недобровольной, а частота — совпадать с частотой появления марионетки. Стоимость самой марионетки не включает стоимость Союзника или Иждивенца.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "requires": [
+          "Possession",
+          "Ally_or_Dependant"
+        ],
+        "variants": [
+          {
+            "name": "Одна марионетка",
+            "cp_value": 5
+          },
+          {
+            "name": "Группа связанных марионеток",
+            "cp_value": 10
+          }
+        ],
+        "puppet_cost_separate_from_ally_or_dependant": true,
+        "automatic_possession_success": true
+      },
+      "tags": [
+        "переселение",
+        "контроль",
+        "союзники",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "78",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Расовая память",
+      "name_original": "Racial Memory",
+      "entry_type": "advantage",
+      "summary": "Персонаж получает доступ к воспоминаниям своих генетических предков или предыдущих поколений цифрового разума.",
+      "description": "Пассивная форма вызывает неопределённое чувство дежавю при тайной проверке ИН Мастером; критический успех может дать смутное видение, критический провал — ложную информацию. Активная форма позволяет обращаться к памяти по желанию: Мастер сначала определяет, существовал ли предок, знающий ответ, затем проверяет ИН персонажа. Для активного использования требуется ход полной концентрации; при критическом провале персонаж ошибочно считает, что предки не знают ответа.",
+      "cost_mode": "variable",
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "variants": [
+          {
+            "name": "Пассивная",
+            "cp_value": 15,
+            "activation": "gm_secret_iq_check"
+          },
+          {
+            "name": "Активная",
+            "cp_value": 40,
+            "activation": "one_full_concentration_turn"
+          }
+        ],
+        "critical_failure_can_produce_false_information": true,
+        "applies_to": [
+          "genetic_ancestors",
+          "digital_mind_predecessors"
+        ]
+      },
+      "tags": [
+        "память",
+        "предки",
+        "информация",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "78",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Герметичность",
+      "name_original": "Sealed",
+      "entry_type": "advantage",
+      "summary": "Защитная оболочка не пропускает газы и жидкости, включая токсичные и едкие вещества.",
+      "description": "Персонаж заключён в слой, через который не могут проникать газы и жидкости. Это защищает от веществ, воздействующих при контакте; само по себе преимущество не обеспечивает дыхание и обычно сочетается с Не дышит.",
+      "cost_mode": "fixed",
+      "base_cost": 15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "blocks_gases": true,
+        "blocks_liquids": true,
+        "protects_against_contact_toxins_and_corrosives": true,
+        "breathing_not_granted": true
+      },
+      "tags": [
+        "защита",
+        "газы",
+        "жидкости",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "82",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Супер-удача",
+      "name_original": "Super Luck",
+      "entry_type": "advantage",
+      "summary": "Персонаж может раз в игровой час выбрать результат одного собственного броска кубиков.",
+      "description": "Раз в час игры персонаж может заменить один бросок, который делает он сам или Мастер за него, заранее выбранным результатом, который в принципе может выпасть. Абсолютно невозможные действия не становятся возможными: эффективный уровень должен быть не ниже 3. Можно иметь обычную Удачу одновременно, но Супер-удачу нельзя приобретать несколько раз.",
+      "cost_mode": "fixed",
+      "base_cost": 100,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "uses_per_game_hour": 1,
+        "choose_dice_result": true,
+        "minimum_effective_skill_for_possible_action": 3,
+        "can_combine_with_luck": true,
+        "can_purchase_multiple_times": false
+      },
+      "tags": [
+        "удача",
+        "броски",
+        "сверхъестественное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "89",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

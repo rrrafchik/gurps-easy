@@ -36,7 +36,7 @@ select tests.assert(
 select p.proname, pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments
   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace
  where n.nspname='public' and has_function_privilege('authenticated',p.oid,'execute')
-   and p.proname not in ('create_campaign','archive_campaign','create_campaign_invitation','revoke_campaign_invitation','redeem_campaign_invitation','change_member_role','remove_campaign_member','transfer_campaign_ownership','has_campaign_permission','list_campaign_characters','get_character_sheet','get_character_state','update_character_state','list_campaign_character_states','create_game_session','get_game_session','list_campaign_game_sessions','transition_game_session','append_session_event','cancel_session_event','list_session_events','create_roll_request','create_self_attribute_roll','submit_roll_request','list_session_rolls','list_campaign_materials','save_campaign_material','set_campaign_material_visibility','archive_campaign_material','get_character_point_account','list_character_point_ledger','list_character_trait_history','award_character_points','purchase_character_attribute','adjust_character_attribute','adjust_secondary_characteristic','adjust_character_skill','list_campaign_trait_catalog','save_campaign_trait_catalog_entry','save_campaign_trait_catalog_entry_v2','save_campaign_trait_catalog_entry_v3','archive_campaign_trait_catalog_entry','adjust_character_trait','adjust_character_trait_v2','list_campaign_notifications','mark_campaign_notification_read');
+   and p.proname not in ('create_campaign','archive_campaign','create_campaign_invitation','revoke_campaign_invitation','redeem_campaign_invitation','change_member_role','remove_campaign_member','transfer_campaign_ownership','has_campaign_permission','list_campaign_characters','get_character_sheet','get_character_state','update_character_state','list_campaign_character_states','create_game_session','get_game_session','list_campaign_game_sessions','transition_game_session','append_session_event','cancel_session_event','list_session_events','create_roll_request','create_self_attribute_roll','submit_roll_request','list_session_rolls','list_campaign_materials','save_campaign_material','set_campaign_material_visibility','archive_campaign_material','get_character_point_account','list_character_point_ledger','list_character_trait_history','award_character_points','purchase_character_attribute','adjust_character_attribute','adjust_secondary_characteristic','adjust_character_skill','list_campaign_trait_catalog','save_campaign_trait_catalog_entry','save_campaign_trait_catalog_entry_v2','save_campaign_trait_catalog_entry_v3','archive_campaign_trait_catalog_entry','adjust_character_trait','adjust_character_trait_v2','adjust_character_global_trait','purchase_character_global_perk','list_campaign_notifications','mark_campaign_notification_read');
 
 select tests.assert(
   not exists (
@@ -56,7 +56,8 @@ select tests.assert(
          'purchase_character_attribute', 'adjust_character_attribute', 'adjust_secondary_characteristic',
          'list_campaign_notifications', 'mark_campaign_notification_read', 'adjust_character_skill',
           'list_campaign_trait_catalog', 'save_campaign_trait_catalog_entry', 'save_campaign_trait_catalog_entry_v2',
-          'save_campaign_trait_catalog_entry_v3', 'archive_campaign_trait_catalog_entry', 'adjust_character_trait', 'adjust_character_trait_v2'
+          'save_campaign_trait_catalog_entry_v3', 'archive_campaign_trait_catalog_entry', 'adjust_character_trait', 'adjust_character_trait_v2', 'adjust_character_global_trait',
+         'purchase_character_global_perk'
        )
   ),
   'authenticated имеет EXECUTE только на allowlist бизнес-RPC'

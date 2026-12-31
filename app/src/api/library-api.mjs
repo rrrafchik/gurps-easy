@@ -29,6 +29,14 @@ export function createLibraryApi(http,session) {
      ||(type==="disadvantage"&&baseCost!==null&&baseCost>=0)
      ||(type==="advantage"&&baseCost!==null&&baseCost<0)
      ||!Number.isInteger(maxLevel)||maxLevel<1||maxLevel>1000||(mode==="fixed"&&maxLevel!==1)) throw new TypeError("Проверьте стоимость и максимальный уровень.");
+   if(type==="perk"){
+    if(mode==="per_level"||mode==="none"||maxLevel!==1||entry.rulesData?.modifiable!==false) throw new TypeError("Перк должен иметь один уровень, не допускать модификаторов и иметь фиксированную или переменную стоимость.");
+    if(mode==="fixed"&&(baseCost===null||baseCost<1)) throw new TypeError("Фиксированный перк должен стоить не менее 1 CP.");
+    if(mode==="variable"){
+     const cost=entry.rulesData?.cost;
+     if(!cost||cost.type!=="range"||!Number.isInteger(cost.min)||!Number.isInteger(cost.max)||cost.min<1||cost.max<cost.min||cost.max>1000) throw new TypeError("Для перка укажите корректный диапазон CP от 1 до 1000.");
+    }
+   }
    const tags=String(entry.tags||"").split(",").map(x=>x.trim()).filter(Boolean);
    if(tags.length>50) throw new TypeError("Не более 50 тегов.");
    return rpc("save_global_library_entry",{

@@ -12,7 +12,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'modifier_character_id',30,'Бюджет модифицированных преимуществ');
+select public.award_character_points(:'modifier_character_id',30,'Бюджет модифицированных преимуществ','19191919-1919-4919-8919-191919191919');
 select (public.save_campaign_trait_catalog_entry_v2(
   :'campaign_id',null,'advantage','Усиленная черта','Проверка расчёта модификаторов.','per_level',5,3,'Basic Set p. 101',
   jsonb_build_array(

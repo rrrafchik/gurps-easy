@@ -56,7 +56,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'perk_character_id',3,'Бюджет для покупки перка');
+select public.award_character_points(:'perk_character_id',3,'Бюджет для покупки перка','20202020-2020-4020-8020-202020202020');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);

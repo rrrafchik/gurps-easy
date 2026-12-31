@@ -411,6 +411,8 @@ Assert-Equal ($revoked.Text -match 'P0001') $true 'отозванный код �
 # увидеть актуальный баланс и завершиться ошибкой недостатка CP.
 
 $cid = New-Campaign 'Concurrent perk purchases'
+Add-Member -CampaignId $cid -UserId $Gm1Id -Role 'gm'
+Add-Member -CampaignId $cid -UserId $PlayerId -Role 'player'
 $perkA = Invoke-SqlValue @"
 select set_config('request.jwt.claims','$($Claims.gm1)',false);
 select (public.save_global_library_entry(

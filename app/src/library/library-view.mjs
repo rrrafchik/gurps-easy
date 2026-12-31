@@ -1,6 +1,6 @@
 import { button, card, el, field, notice, selectField } from "../core/dom.mjs";
 
-const TYPES=[["","Все категории"],["skill","Навыки"],["advantage","Преимущества"],["disadvantage","Недостатки"],["quirk","Причуды"],["technique","Техники"],["spell","Заклинания"],["equipment","Снаряжение"],["template","Шаблоны"],["other","Прочее"]];
+const TYPES=[["","Все категории"],["skill","Навыки"],["advantage","Преимущества"],["disadvantage","Недостатки"],["quirk","Причуды"],["perk","Перки"],["technique","Техники"],["spell","Заклинания"],["equipment","Снаряжение"],["template","Шаблоны"],["other","Прочее"]];
 const LABELS=Object.fromEntries(TYPES);
 
 const RULE_LABELS={kind:"Тип",levels:"Есть уровни",level_unit:"Шаг уровня",cp_value:"Стоимость",cp_value_options:"Варианты стоимости",attribute:"Базовая характеристика",difficulty:"Сложность",default:"Значение по умолчанию",effect:"Эффект",notes:"Примечания",variants:"Варианты",requires_build:"Требует настройки",cost_factors:"Факторы стоимости",selectable_senses:"Выбираемые чувства",mutually_exclusive:"Несовместимо с",requires_custom_description:"Требует собственного описания"};
@@ -48,7 +48,7 @@ export function createLibraryRenderer({root,libraryApi}) {
      item.append(el("h3","",entry.name));
      if(entry.name_original)item.append(el("p","campaign-status",entry.name_original));
      if(entry.summary)item.append(el("p","",entry.summary));
-     const meta=[LABELS[entry.entry_type]||entry.entry_type,entry.cost_mode==="fixed"?`${entry.base_cost} CP`:entry.cost_mode==="per_level"?`${entry.base_cost} CP за уровень`:"Стоимость по описанию",entry.source,entry.source_page].filter(Boolean).join(" · ");
+     const meta=[LABELS[entry.entry_type]||entry.entry_type,entry.cost_mode==="fixed"?`${entry.base_cost} CP`:entry.cost_mode==="per_level"?`${entry.base_cost} CP за уровень`:entry.entry_type==="perk"&&entry.rules_data?.cost?.type==="range"?`${entry.rules_data.cost.min}–${entry.rules_data.cost.max} CP`:"Стоимость по описанию",entry.source,entry.source_page].filter(Boolean).join(" · ");
      item.append(el("p","campaign-status",meta));
      const details=el("details","library-entry-details");
      details.append(el("summary","","Полное описание"));

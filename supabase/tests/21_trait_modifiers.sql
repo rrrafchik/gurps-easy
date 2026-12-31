@@ -168,7 +168,7 @@ select tests.assert_raises(
 select tests.assert(has_function_privilege('authenticated','public.adjust_character_trait(uuid,uuid,integer,uuid)','EXECUTE'),
   'legacy no-modifier RPC remains available through safe compatibility wrapper');
 select tests.assert(
-  jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=7,
+  jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=9,
   'GM can read the complete persistent character trait history'
 );
 reset role;

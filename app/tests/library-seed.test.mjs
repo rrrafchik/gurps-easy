@@ -97,3 +97,21 @@ test("Basic Set advantages added in the 2026-12-31 source pass keep verified pri
   assert.equal(entry.source_page,"47");
  }
 });
+
+test("Basic Set healing and Rapier Wit entries preserve verified variants and mechanics",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byName=new Map(data.entries.map(entry=>[entry.name,entry]));
+ const healing=byName.get("Быстрое заживление");
+ assert.ok(healing);
+ assert.equal(healing.cost_mode,"variable");
+ assert.deepEqual(healing.rules_data.variants.map(item=>[item.cp_value,item.minimum_ht]),[[5,10],[15,12]]);
+ assert.equal(healing.source_page,"79");
+ const wit=byName.get("Острый язык");
+ assert.ok(wit);
+ assert.equal(wit.cost_mode,"fixed");
+ assert.equal(wit.base_cost,5);
+ assert.equal(wit.rules_data.contest.attacker_skill,"public_speaking");
+ assert.equal(wit.rules_data.contest.defender_attribute,"will");
+ assert.equal(wit.source_page,"79");
+});

@@ -19,7 +19,7 @@ function harness() {
       calls.push(["POST", path, body, options]);
       if (path.includes("list_campaign_characters")) return [sheet];
       if (path.includes("create_character_idempotent")) return { character_id: "ch1", replayed: false };
-      if (path.includes("get_character_creation_result")) return "ch1";
+      if (path.includes("get_character_creation_status")) return { operation_found: true, character_id: "ch1", character_exists: true };
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
       if (path.includes("list_character_point_ledger")) return [{ id: "l1", entry_type: "spend", category: "skills", delta: -2, description: "Навык", created_at: "2026-12-30T12:00:00Z" }];
@@ -84,10 +84,12 @@ test("creates a character through the atomic idempotent RPC and reads its safe r
   assert.equal(calls[1][1], "/rest/v1/rpc/get_character_sheet");
 });
 
-test("looks up an actor-scoped pending character creation result", async () => {
+test("looks up an actor-scoped character creation status including deletion tombstones", async () => {
   const { api, calls } = harness();
-  assert.equal(await api.getCreationResult("12345678-1234-4234-8234-123456789012"), "ch1");
-  assert.equal(calls[0][1], "/rest/v1/rpc/get_character_creation_result");
+  assert.deepEqual(await api.getCreationResult("12345678-1234-4234-8234-123456789012"), {
+    operation_found: true, character_id: "ch1", character_exists: true
+  });
+  assert.equal(calls[0][1], "/rest/v1/rpc/get_character_creation_status");
   assert.deepEqual(calls[0][2], { p_idempotency_key: "12345678-1234-4234-8234-123456789012" });
   await assert.rejects(api.getCreationResult(""), TypeError);
 });

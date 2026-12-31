@@ -293,3 +293,28 @@ test("Basic Set advantages batch from printed pages 77-89 preserves verified cos
  assert.equal(byOriginal.get("Sealed").base_cost,15);
  assert.equal(byOriginal.get("Super Luck").base_cost,100);
 });
+
+
+test("Basic Set advantages batch from printed pages 92-97 preserves verified costs and variants",()=>{
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
+ const data=JSON.parse(fs.readFileSync(path.join(root,"data/reference/gurps4e-advantages-basic-set-seed.json"),"utf8"));
+ const byOriginal=new Map(data.entries.map(entry=>[entry.name_original,entry]));
+ const expected=[["Telescopic Vision","92"],["Temperature Tolerance","93"],["Temporal Inertia","93"],["Tenure","93"],["Terrain Adaptation","93"],["Ultrahearing","94"],["Ultrasonic Speech","94"],["Ultravision","94"],["Unaging","95"],["Unfazeable","95"],["Universal Digestion","95"],["Vacuum Support","96"],["Versatile","96"],["Voice","97"],["Walk on Air","97"],["Walk on Liquid","97"]];
+ for(const [name,page] of expected){const entry=byOriginal.get(name);assert.ok(entry,"Нет записи "+name);assert.equal(entry.entry_type,"advantage");assert.equal(entry.source_page,page);}
+ assert.equal(byOriginal.get("Telescopic Vision").base_cost,5);
+ assert.equal(byOriginal.get("Temperature Tolerance").base_cost,1);
+ assert.equal(byOriginal.get("Temporal Inertia").base_cost,15);
+ assert.equal(byOriginal.get("Tenure").base_cost,5);
+ assert.deepEqual(byOriginal.get("Terrain Adaptation").rules_data.variants.map(x=>x.cp_value),[0,5]);
+ assert.deepEqual(byOriginal.get("Ultrahearing").rules_data.variants.map(x=>x.cp_value),[0,5]);
+ assert.deepEqual(byOriginal.get("Ultrasonic Speech").rules_data.variants.map(x=>x.cp_value),[0,10]);
+ assert.deepEqual(byOriginal.get("Ultravision").rules_data.variants.map(x=>x.cp_value),[0,10]);
+ assert.equal(byOriginal.get("Unaging").base_cost,15);
+ assert.equal(byOriginal.get("Unfazeable").base_cost,15);
+ assert.equal(byOriginal.get("Universal Digestion").base_cost,5);
+ assert.equal(byOriginal.get("Vacuum Support").base_cost,5);
+ assert.equal(byOriginal.get("Versatile").base_cost,5);
+ assert.equal(byOriginal.get("Voice").base_cost,10);
+ assert.equal(byOriginal.get("Walk on Air").base_cost,20);
+ assert.equal(byOriginal.get("Walk on Liquid").base_cost,15);
+});

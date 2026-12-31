@@ -103,6 +103,17 @@ select tests.assert_raises(
  format('update public.characters set data=jsonb_set(data,''{perks}'',''[]''::jsonb,true) where id=%L',:'perk_character_id'),
  '42501','ordinary character update cannot remove a purchased perk'
 );
+select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
+set local role authenticated;
+select tests.assert_raises(
+ format('select public.save_global_library_entry(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,%L,false)',
+  :'test_perk_id','perk','Shtick · тест','','Покупка перка с диапазонной ценой.','','variable',null,1,
+  '{"modifiable":false,"cost":{"type":"range","min":2,"max":4}}'::jsonb,
+  array['test'],'Basic Set test','101','',''),
+ '22023','mechanical price range cannot change after a character purchases the referenced perk'
+);
+reset role;
+
 reset role;
 
 rollback;

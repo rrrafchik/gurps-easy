@@ -52,3 +52,11 @@ node scripts/search-gurps-sources.mjs "Danger Sense" --limit=10 --context=260
 - Существующий `gurps4e-advantages-basic-set-seed.json` не заменялся и не расширялся записями с неподтверждённой механикой.
 
 **Проверка извлечения:** 120 записей, 120 уникальных оригинальных названий, у всех заполнены стоимость и печатная страница. Проверка выполнена локальным Python-скриптом по координатам текстовых блоков PDF; это проверяет полноту извлечения таблицы, но не подтверждает корректность всех механик.
+
+## Пакет преимуществ, сверенный по подробным страницам 39–56
+
+В основной seed добавлены 17 записей, сверенных с русским Basic Set: Characters по печатным страницам 39–56: Alternate Identity, Ambidexterity, Binding, Breath-Holding, Catfall, Combat Reflexes, Common Sense, Discriminatory Hearing, Discriminatory Smell, Discriminatory Taste, Doesn't Breathe, Doesn't Eat or Drink, Doesn't Sleep, Eidetic Memory, Fearlessness, Fit и Flexibility.
+
+Для записей сохранены различия фиксированной и переменной стоимости, варианты, уровни и существенные механические параметры. В частности, Eidetic Memory, Fit и Flexibility представлены вариантами с разной стоимостью; Binding, Breath-Holding и Fearlessness — стоимостью за уровень.
+
+Это пакетная выборка по подробным страницам, а не утверждение о полноте всего каталога. Индекс из 120 строк остаётся контрольным инвентарём. Неописанные в этой выборке преимущества не считаются готовыми к импорту.

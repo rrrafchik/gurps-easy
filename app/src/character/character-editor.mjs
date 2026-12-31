@@ -1101,7 +1101,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         if (section === "perks") {
           if (creating) {
             content.append(el("p", "campaign-status", "Начальные перки пока нельзя добавить: проверка стартового бюджета CP ещё не реализована."));
-          } else if (canEdit && libraryApi && characterApi.purchaseGlobalPerk) {
+          } else if (character.owner_id === user.id && libraryApi && characterApi.purchaseGlobalPerk) {
             const box = el("section", "feature-card character-global-library-picker");
             box.append(el("strong", "", "Покупка перка из общей библиотеки"));
             const search = field(box, "globalPerkSearch", "Найти перк", { required: false, maxLength: 120 });

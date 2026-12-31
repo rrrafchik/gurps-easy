@@ -224,16 +224,21 @@ test("does not send an update for unknown or malformed character schema versions
 });
 
 
-test("supports GM CP awards without exposing approval workflows", async () => {
+test("supports idempotent GM CP awards without exposing approval workflows", async () => {
   const { api, calls } = harness();
+  const key = "abababab-abab-4bab-8bab-abababababab";
   assert.deepEqual(await api.getPointAccount("ch1"), { earned: 10, spent: 2, available: 8 });
-  await api.awardPoints("ch1", 5, "Награда");
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/award_character_points"));
+  await api.awardPoints("ch1", 5, "Награда", key);
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/award_character_points");
+  assert.deepEqual(call[2], {
+    p_character_id: "ch1", p_amount: 5, p_description: "Награда", p_idempotency_key: key
+  });
   assert.equal(api.requestSecondaryAdvancement, undefined);
   assert.equal(api.reviewSecondaryAdvancement, undefined);
   assert.equal(api.getAdvancementPolicy, undefined);
   assert.equal(api.setAdvancementPolicy, undefined);
-  await assert.rejects(api.awardPoints("ch1", 0, "bad"), TypeError);
+  await assert.rejects(api.awardPoints("ch1", 0, "bad", key), TypeError);
+  await assert.rejects(api.awardPoints("ch1", 5, "Награда"), TypeError);
 });
 
 

@@ -309,8 +309,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
           awardButton.disabled = true;
           try {
-            await characterApi.awardPoints(character.id, amount, awardReason.value);
+            const storageKey = `gurps-easy:cp-award:${character.id}:${amount}:${awardReason.value.trim()}`;
+            let idempotencyKey = null;
+            try { idempotencyKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
+            idempotencyKey ||= globalThis.crypto?.randomUUID?.();
+            if (!idempotencyKey) throw new Error("Не удалось создать ключ безопасного начисления. Обновите страницу.");
+            try { globalThis.localStorage?.setItem(storageKey, idempotencyKey); } catch {}
+            await characterApi.awardPoints(character.id, amount, awardReason.value, idempotencyKey);
             await refreshAccount("Очки начислены.");
+            try { globalThis.localStorage?.removeItem(storageKey); } catch {}
           } catch (error) { accountStatus.textContent = errorText(error); }
           finally { awardButton.disabled = false; }
         });

@@ -16,7 +16,17 @@ reset role;
 
 select set_config('request.jwt.claims', :'gm', true);
 set local role authenticated;
-select public.award_character_points(:'character_id',10,'Награда за тестовую сессию');
+select public.award_character_points(:'character_id',10,'Награда за тестовую сессию','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+select public.award_character_points(:'character_id',10,'Награда за тестовую сессию','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+select tests.assert(
+ (select count(*) from public.character_point_ledger where character_id=:'character_id' and entry_type='award')=1,
+ 'повтор начисления с тем же ключом не создаёт вторую запись'
+);
+select tests.assert_raises(
+ format('select public.award_character_points(%L,11,%L,%L)',
+  :'character_id','Другая награда','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+ '22023','тот же ключ нельзя использовать с другим содержимым'
+);
 reset role;
 
 select set_config('request.jwt.claims', :'owner', true);

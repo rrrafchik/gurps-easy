@@ -92,10 +92,14 @@ export function createCharacterApi(http, session) {
       return Array.isArray(result) ? result : [];
     },
 
-    async awardPoints(characterId, amount, description) {
-      if (!characterId || !Number.isInteger(amount) || amount < 1 || amount > 1000) throw new TypeError("Некорректное начисление очков.");
+    async awardPoints(characterId, amount, description, idempotencyKey) {
+      if (!characterId || !Number.isInteger(amount) || amount < 1 || amount > 1000 || !idempotencyKey) {
+        throw new TypeError("Некорректное начисление очков.");
+      }
       const clean = requiredText(description, "Причина начисления", 500);
-      return run(() => http.post("/rest/v1/rpc/award_character_points", { p_character_id: characterId, p_amount: amount, p_description: clean }));
+      return run(() => http.post("/rest/v1/rpc/award_character_points", {
+        p_character_id: characterId, p_amount: amount, p_description: clean, p_idempotency_key: idempotencyKey
+      }));
     },
 
     async adjustAttribute(characterId, key, direction, idempotencyKey) {

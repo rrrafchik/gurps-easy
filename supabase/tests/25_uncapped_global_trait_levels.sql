@@ -42,7 +42,7 @@ select tests.assert_raises(
   null,'advantage','Invalid zero level','','Test','','per_level',2,0,
   '{}','{}','Test source','1','','',false
  )$$,
- '23514',
+ '22023',
  'non-null maximum level must remain in the supported positive range'
 );
 

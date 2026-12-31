@@ -9,12 +9,12 @@ export function createLibraryApi(http,session) {
  const rpc=(name,body)=>run(()=>http.post(`/rest/v1/rpc/${name}`,body));
  return Object.freeze({
   async list({type=null,search="",includeArchived=false}={}) {
-   if(type!==null&&!["skill","advantage","disadvantage","quirk","technique","spell","equipment","template","other"].includes(type)) throw new TypeError("Неизвестная категория библиотеки.");
+   if(type!==null&&!["skill","advantage","disadvantage","perk","quirk","technique","spell","equipment","template","other"].includes(type)) throw new TypeError("Неизвестная категория библиотеки.");
    const rows=await rpc("list_global_library_entries",{p_entry_type:type,p_search:clean(search,120,"Поиск"),p_include_archived:Boolean(includeArchived)});
    return Array.isArray(rows)?rows:[];
   },
   async save(entry={}) {
-   const types=["skill","advantage","disadvantage","quirk","technique","spell","equipment","template","other"];
+   const types=["skill","advantage","disadvantage","perk","quirk","technique","spell","equipment","template","other"];
    const modes=["none","fixed","per_level","variable"];
    const name=clean(entry.name,160,"Название",{required:true});
    const description=clean(entry.description,20000,"Описание");

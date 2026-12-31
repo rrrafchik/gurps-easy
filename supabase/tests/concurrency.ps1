@@ -129,7 +129,7 @@ function Start-Session {
     [int]$DelayMs = 0
   )
 
-  $dir = Join-Path $env:TEMP ('ge004-r1-' + [guid]::NewGuid().ToString('N'))
+  $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('ge004-r1-' + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Path $dir | Out-Null
   $script:TempDirs += $dir
 

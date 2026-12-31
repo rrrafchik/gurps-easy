@@ -2,8 +2,13 @@
 begin;
 
 do $$
-declare v_definition text;
+declare v_definition text; v_constraint text;
 begin
+ select pg_get_constraintdef(oid) into v_constraint from pg_constraint
+ where conrelid='public.character_point_ledger'::regclass and conname='character_point_ledger_category_check';
+ if v_constraint is null or position('perks' in v_constraint)=0 then
+  raise exception 'GE-027.11 FAIL: CP ledger category does not allow perks';
+ end if;
  select pg_get_functiondef('public.purchase_character_global_perk(uuid,uuid,integer,uuid)'::regprocedure) into v_definition;
  if position('entry_type' in v_definition)=0 or position('perk' in v_definition)=0
   or position('p_selected_cost' in v_definition)=0 or position('character_point_ledger' in v_definition)=0

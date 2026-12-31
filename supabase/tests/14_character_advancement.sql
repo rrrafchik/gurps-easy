@@ -16,8 +16,8 @@ reset role;
 
 select set_config('request.jwt.claims', :'gm', true);
 set local role authenticated;
-select public.award_character_points(:'character_id',10,'Награда за тестовую сессию','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') as first_award \\gset
-select public.award_character_points(:'character_id',10,'Награда за тестовую сессию','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') as repeated_award \\gset
+select public.award_character_points(:'character_id',10,'Награда за тестовую сессию','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') as first_award \gset
+select public.award_character_points(:'character_id',10,'Награда за тестовую сессию','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') as repeated_award \gset
 select tests.assert(
  (:'first_award'::jsonb->>'id') = (:'repeated_award'::jsonb->>'id'),
  'повтор начисления с тем же ключом возвращает исходную запись'

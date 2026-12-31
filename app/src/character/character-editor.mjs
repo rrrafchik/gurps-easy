@@ -1099,9 +1099,77 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
         };
         if (section === "perks") {
-          content.append(el("p", "campaign-status", creating
-            ? "Начальные перки пока нельзя добавить: проверка стартового бюджета CP ещё не реализована."
-            : "Перки отображаются из данных персонажа. Покупка и снятие будут доступны после подключения защищённой серверной операции."));
+          if (creating) {
+            content.append(el("p", "campaign-status", "Начальные перки пока нельзя добавить: проверка стартового бюджета CP ещё не реализована."));
+          } else if (canEdit && libraryApi && characterApi.purchaseGlobalPerk) {
+            const box = el("section", "feature-card character-global-library-picker");
+            box.append(el("strong", "", "Покупка перка из общей библиотеки"));
+            const search = field(box, "globalPerkSearch", "Найти перк", { required: false, maxLength: 120 });
+            const select = selectField(box, "globalPerkSelect", "Выберите перк", [["", "Введите запрос для поиска"]]);
+            const costLabel = el("label", "form-field");
+            costLabel.append(el("span", "", "Стоимость покупки, CP"));
+            const costInput = document.createElement("input");
+            costInput.type = "number"; costInput.min = "1"; costInput.max = "1000"; costInput.step = "1"; costInput.value = "1";
+            costLabel.append(costInput);
+            const description = el("p", "campaign-status", "Найдите перк и проверьте его стоимость.");
+            const buy = button("Купить перк", "button button-secondary");
+            buy.type = "button"; buy.disabled = true;
+            let entries = []; let selected = null; let purchasing = false;
+            const refresh = async () => {
+              try {
+                entries = await libraryApi.list({ type: "perk", search: search.value });
+                select.replaceChildren(new Option(entries.length ? "Выберите перк…" : "Ничего не найдено", ""));
+                for (const entry of entries) select.append(new Option(entry.name, entry.id));
+                selected = null; buy.disabled = true;
+                description.textContent = entries.length ? `Найдено: ${entries.length}. Выберите запись.` : "По запросу ничего не найдено.";
+              } catch (error) {
+                description.textContent = `Не удалось загрузить перки: ${errorText(error)}`;
+                buy.disabled = true;
+              }
+            };
+            search.addEventListener("change", refresh);
+            select.addEventListener("change", () => {
+              selected = entries.find(entry => entry.id === select.value) || null;
+              const range = selected?.rules_data?.cost;
+              const fixed = selected?.cost_mode === "fixed" ? Number(selected.base_cost) : null;
+              const min = fixed ?? Number(range?.min ?? 1);
+              const max = fixed ?? Number(range?.max ?? min);
+              costInput.min = String(min); costInput.max = String(max); costInput.value = String(min);
+              costInput.disabled = !selected || min === max;
+              description.textContent = selected
+                ? [selected.summary, selected.description, selected.source, selected.source_page].filter(Boolean).join(" · ") + ` · Стоимость: ${min === max ? min : min + "–" + max} CP`
+                : "Выберите перк.";
+              buy.disabled = !selected;
+            });
+            buy.addEventListener("click", async () => {
+              if (!selected || purchasing) return;
+              const cost = Number(costInput.value);
+              if (!Number.isInteger(cost) || cost < Number(costInput.min) || cost > Number(costInput.max)) {
+                description.textContent = "Укажите целую стоимость в разрешённом диапазоне.";
+                return;
+              }
+              purchasing = true; buy.disabled = true; buy.textContent = "Покупаем…";
+              try {
+                const key = globalThis.crypto?.randomUUID?.();
+                if (!key) throw new Error("Не удалось создать ключ безопасной операции. Обновите страницу.");
+                const result = await characterApi.purchaseGlobalPerk(character.id, selected.id, cost, key);
+                character = await characterApi.get(character.id);
+                draft.perks = structuredClone(character.data.perks || []);
+                description.textContent = `Перк «${result.perk_name || selected.name}» куплен за ${result.cost} CP. Остаток: ${result.available} CP.`;
+                status.textContent = "Покупка перка сохранена сервером.";
+                renderEntries();
+              } catch (error) {
+                description.textContent = `Не удалось купить перк: ${errorText(error)}`;
+              } finally {
+                purchasing = false; buy.disabled = !selected; buy.textContent = "Купить перк";
+              }
+            });
+            box.append(search, select, costLabel, description, buy);
+            content.append(box);
+            refresh();
+          } else if (!creating) {
+            content.append(el("p", "campaign-status", "Перки доступны только владельцу персонажа и мастеру."));
+          }
           for (const perk of draft.perks) {
             const row = el("article", "feature-card character-entry-card");
             row.append(el("h3", "", perk.name));

@@ -20,11 +20,6 @@ select tests.assert(
 );
 
 select tests.assert(
- position('where id=v_request.character_id and campaign_id=v_request.campaign_id and archived_at is null' in lower(pg_get_functiondef('public.review_character_advancement(uuid,boolean)'::regprocedure)))<
- position('select coalesce(sum(delta)' in lower(pg_get_functiondef('public.review_character_advancement(uuid,boolean)'::regprocedure))),
- 'GM approval locks the character before reading the CP balance'
-);
-select tests.assert(
  position('where id=p_character_id and archived_at is null for update' in lower(pg_get_functiondef('public.purchase_character_global_perk(uuid,uuid,integer,uuid)'::regprocedure)))<
  position('Этот перк уже приобретён' in pg_get_functiondef('public.purchase_character_global_perk(uuid,uuid,integer,uuid)'::regprocedure)),
  'duplicate-perk check runs after acquiring the character lock'

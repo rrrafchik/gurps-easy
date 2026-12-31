@@ -40,4 +40,7 @@ begin
  return jsonb_build_object('id',v_request.id,'status',v_request.status,'reviewed_at',v_request.reviewed_at);
 end $$;
 
+revoke all on function public.review_character_advancement(uuid,boolean) from public,anon,authenticated;
+grant execute on function public.review_character_advancement(uuid,boolean) to authenticated,service_role;
+
 commit;

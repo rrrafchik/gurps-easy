@@ -38,6 +38,7 @@ export function createLibraryRenderer({root,libraryApi,session}) {
   const results=el("div","library-results");
   panel.append(controls,status,results);
   let editingEntryId=null;
+  let editingEntryArchived=false;
   let renderSequence=0;
   let searchTimer=null;
   const render=async()=>{
@@ -67,7 +68,7 @@ export function createLibraryRenderer({root,libraryApi,session}) {
       const actions=el("div","library-entry-actions");
       const edit=button("Редактировать","button button-secondary");edit.type="button";
       edit.addEventListener("click",()=>{
-       editingEntryId=entry.id;name.value=entry.name||"";original.value=entry.name_original||"";
+       editingEntryId=entry.id;editingEntryArchived=Boolean(entry.archived_at);name.value=entry.name||"";original.value=entry.name_original||"";
        category.value=entry.entry_type;summary.value=entry.summary||"";description.value=entry.description||"";
        costMode.value=entry.cost_mode||"none";cost.value=entry.base_cost??"";
        maxLevel.value=entry.max_level??"";rulesData.value=JSON.stringify(entry.rules_data||{},null,2);
@@ -119,7 +120,7 @@ export function createLibraryRenderer({root,libraryApi,session}) {
   const save=button("Добавить в общую библиотеку","button button-primary"); save.type="button";
   const cancel=button("Отменить редактирование","button button-secondary");cancel.type="button";cancel.hidden=true;
   form.append(cancel);
-  const resetForm=()=>{editingEntryId=null;name.value="";original.value="";summary.value="";description.value="";
+  const resetForm=()=>{editingEntryId=null;editingEntryArchived=false;name.value="";original.value="";summary.value="";description.value="";
    costMode.value="none";cost.value="0";maxLevel.value="1";rulesData.value="";tags.value="";source.value="";
    sourcePage.value="";translation.value="";license.value="";save.textContent="Добавить в общую библиотеку";cancel.hidden=true;};
   cancel.addEventListener("click",resetForm);
@@ -129,7 +130,7 @@ export function createLibraryRenderer({root,libraryApi,session}) {
    try {
     await libraryApi.save({id:editingEntryId,name:name.value,originalName:original.value,type:category.value,summary:summary.value,description:description.value,
      costMode:costMode.value,baseCost:cost.value,maxLevel:maxLevel.value.trim()===""?null:Number(maxLevel.value),rulesData:rulesData.value.trim()===""?{}:JSON.parse(rulesData.value),tags:tags.value,source:source.value,sourcePage:sourcePage.value,
-     translationCredit:translation.value,licenseNote:license.value});
+     translationCredit:translation.value,licenseNote:license.value,archived:editingEntryArchived});
     status.textContent=editingEntryId?"Изменения Homebrew сохранены.":"Материал добавлен в общую библиотеку.";
     form.open=false;resetForm();
     await render();

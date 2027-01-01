@@ -73,3 +73,11 @@ test("does not match different English entries that share a Russian display name
  assert.equal(plan.items[0].action,"insert");
  assert.equal(plan.summary.insert,1);
 });
+
+
+test("reports exact fields for content conflicts",()=>{
+ const existing={...entry,name:"Дальтонизм",id:"existing-id",base_cost:-5};
+ const plan=createImportPlan(seed,[existing]);
+ assert.equal(plan.items[0].reason,"content_mismatch");
+ assert.deepEqual(plan.items[0].changed_fields,["base_cost"]);
+});

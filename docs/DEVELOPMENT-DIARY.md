@@ -1929,3 +1929,19 @@ CI на момент записи:
 Исправлено: для library-linked quirks владелец персонажа может удалить snapshot из листа; исходная запись общей библиотеки остаётся нетронутой. Редактирование связанной записи не включалось. Добавлен unit test, подтверждающий удаление из копии данных без мутации исходного объекта.
 
 Коммиты: 0ac32942 (UI), f6ebb26a (regression test). CI запускается на актуальном HEAD; результат будет зафиксирован после проверки. Production Supabase не изменялась.
+
+
+## GE-027.11 — обновление GitHub Actions и повторная проверка (2027-01-01)
+
+По результатам CI run #959 обнаружены два предупреждения о том, что `actions/checkout@v4` и `actions/setup-node@v4` используют Node.js 20, который GitHub runner переводит на Node.js 24.
+
+В `.github/workflows/javascript-checks.yml` обновлены Actions до `actions/checkout@v5` и `actions/setup-node@v5`. Версия Node.js приложения оставлена 22. Изменение опубликовано commit `704800005bdedfc05db70ae62444e5ad26c11dcb`.
+
+CI push run #960 (`53136549653`):
+- JavaScript — SUCCESS; шаги Checkout, Set up Node.js, syntax check и unit tests завершились успешно.
+- Database — SUCCESS; PostgreSQL container, bootstrap, все миграции, concurrency regression suite и SQL regression suite завершились успешно.
+- Production Supabase не затрагивалась.
+
+Локальная проверка до этого изменения: `node --test app/tests/*.test.mjs` — 247 passed, 0 failed; `node --check app/src/main.mjs` — успешно; `git status` — clean на синхронизированном предыдущем commit. После workflow-only commit локальные тесты повторно не запускались; CI запустил полную JavaScript и database проверки.
+
+Следующий шаг GE-027.11 остаётся функциональным: ручная браузерная приёмка сценариев библиотеки и решение открытого вопроса о lifecycle перков. Успешный CI не заменяет эти проверки и не означает завершение всего блока.

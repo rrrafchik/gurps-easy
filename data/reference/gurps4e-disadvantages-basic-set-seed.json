@@ -1020,17 +1020,32 @@
       "name": "Общительный",
       "name_original": "Chummy",
       "entry_type": "disadvantage",
-      "summary": "Персонаж любит компанию и нуждается в общении. Он получает -1 к проверкам, когда вынужден долго обходиться без общества; в одиночестве ему трудно",
-      "description": "Персонаж любит компанию и нуждается в общении. Он получает -1 к проверкам, когда вынужден долго обходиться без общества; в одиночестве ему трудно сосредоточиться.",
-      "cost_mode": "fixed",
-      "base_cost": -5,
-      "max_level": 1,
+      "summary": "Дружелюбный и командный персонаж, предпочитающий общество; два уровня с разными бонусами реакции и штрафами в одиночестве.",
+      "description": "Общительный (Chummy): чаще всего вы реагируете на окружающих с +2. В одиночестве вы несчастливы и расстроены, отчего получаете -1 к умениям, зависящим от ИН. -5 очков. Стайный (Gregarious): обычно вы реагируете на окружающих с +4. Вы несчастны, если остаетесь в одиночестве, и получаете -2 к зависящим от ИН умениям, либо -1, если работаете в группе из четырех или менее человек. -10 очков.",
+      "cost_mode": "variable",
+      "base_cost": null,
+      "max_level": 2,
       "rules_data": {
         "kind": "mental",
-        "levels": false,
-        "cp_value": -5,
-        "social_need": true,
-        "source_status": "needs_page_visual_review"
+        "levels": true,
+        "level_options": [
+          {
+            "level": 1,
+            "name": "Chummy",
+            "cp_value": -5,
+            "reaction_bonus": 2,
+            "iq_skill_penalty_when_alone": -1
+          },
+          {
+            "level": 2,
+            "name": "Gregarious",
+            "cp_value": -10,
+            "reaction_bonus": 4,
+            "iq_skill_penalty_when_alone": -2,
+            "iq_skill_penalty_in_group_of_four_or_less": -1
+          }
+        ],
+        "source_status": "verified_text"
       },
       "tags": [
         "ментальное",

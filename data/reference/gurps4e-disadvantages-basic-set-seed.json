@@ -617,6 +617,98 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "143",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Лунатизм",
+      "name_original": "Lunacy",
+      "entry_type": "disadvantage",
+      "summary": "Луна серьёзно влияет на характер персонажа; во время полнолуния он становится чрезвычайно эмоциональным. Полный текст эффекта требует визуальной сверк",
+      "description": "Луна серьёзно влияет на характер персонажа; во время полнолуния он становится чрезвычайно эмоциональным. Полный текст эффекта требует визуальной сверки страницы 143.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "source_status": "partial_text_extraction_review_required"
+      },
+      "tags": [
+        "GURPS 4e",
+        "недостаток"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "143",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Мания величия",
+      "name_original": "Megalomania",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж считает себя избранным для великой цели, должен поставить грандиозную цель и добиваться её любой ценой. Молодые, наивные люди и фанатики в по",
+      "description": "Персонаж считает себя избранным для великой цели, должен поставить грандиозную цель и добиваться её любой ценой. Молодые, наивные люди и фанатики в поисках нового объекта веры реагируют с +2, остальные — с -2.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "GURPS 4e",
+        "недостаток"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "144",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Морская болезнь",
+      "name_original": "Motion Sickness",
+      "entry_type": "disadvantage",
+      "summary": "В движущемся транспорте персонаж делает проверку ЗД. При провале получает тошноту и -5 ко всем проверкам ЛВ, ИН и умений до конца поездки; при успехе ",
+      "description": "В движущемся транспорте персонаж делает проверку ЗД. При провале получает тошноту и -5 ко всем проверкам ЛВ, ИН и умений до конца поездки; при успехе — -2. В долгом путешествии проверка ежедневная. Управлять такими транспортными средствами он научиться не может.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -10,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "GURPS 4e",
+        "недостаток"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "144",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Медленно ест",
+      "name_original": "Slow Eater",
+      "entry_type": "disadvantage",
+      "summary": "Каждый приём пищи длится около двух часов вместо обычных получаса, что отнимает 4,5 часа в день у учёбы, продолжительной работы и пеших путешествий.",
+      "description": "Каждый приём пищи длится около двух часов вместо обычных получаса, что отнимает 4,5 часа в день у учёбы, продолжительной работы и пеших путешествий.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -10,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "GURPS 4e",
+        "недостаток"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "155",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

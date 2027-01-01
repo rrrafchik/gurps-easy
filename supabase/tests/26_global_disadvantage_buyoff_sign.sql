@@ -67,8 +67,12 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 set local role authenticated;
 select tests.assert(
- (public.get_character_sheet(:'test_character_id')->'data'->'disadvantages')='[]'::jsonb,
- 'bought-off disadvantage is removed from the character sheet'
+ (public.get_character_sheet(:'test_character_id')->'data'->'disadvantages'->0->>'level')::integer=0,
+ 'bought-off disadvantage remains as a zero-level historical reference'
+);
+select tests.assert(
+ (public.get_character_sheet(:'test_character_id')->'data'->'disadvantages'->0->>'points')::integer=0,
+ 'bought-off disadvantage has zero point value'
 );
 
 -- Idempotent retry returns the original result and does not add another ledger row.

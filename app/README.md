@@ -41,3 +41,19 @@ node --check app/src/auth/session-manager.mjs
 ## Ограничения
 
 Полная ручная приёмка GE-021–GE-025 описана в docs/testing/GE-021-025-manual-acceptance.md. Production email confirmation, redirect URLs и доставка recovery email зависят от конфигурации конкретного Supabase deployment. Self-host deployment и полный backup/restore пока не подтверждены; см. docs/architecture/GE-026-operational-readiness.md.
+
+
+## Публикация на GitHub Pages
+
+Публикация выполняется GitHub Actions из ветки `ge-027-11-global-library`. Сборщик не нужен: workflow берёт содержимое `app/`, создаёт временный `config.mjs` и публикует каталог как статический сайт.
+
+Перед первым запуском в настройках репозитория откройте **Settings → Secrets and variables → Actions → Variables** и добавьте:
+
+- `SUPABASE_URL` — URL тестового Supabase проекта;
+- `SUPABASE_ANON_KEY` — публичный publishable/anon key этого проекта.
+
+Это именно Variables, не Secrets: оба значения являются публичной конфигурацией браузерного клиента. Не добавляйте service_role key или пароль базы данных.
+
+В **Settings → Pages → Build and deployment** выберите **Source: GitHub Actions**. После этого push в `ge-027-11-global-library` автоматически запускает проверку JavaScript, тесты и публикацию. Ручной запуск доступен через **Actions → Deploy GURPS Easy to GitHub Pages → Run workflow**.
+
+Ожидаемый адрес проекта: `https://rrrafchik.github.io/gurps-easy/`.

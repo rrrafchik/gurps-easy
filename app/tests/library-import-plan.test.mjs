@@ -12,17 +12,17 @@ const seed={schema_version:1,entries:[entry]};
 
 test("plans new library records without writing to a database",()=>{
  const plan=createImportPlan(seed);
- assert.deepEqual(plan.summary,{insert:1,unchanged:0,conflict:0});
+ assert.deepEqual(plan.summary,{insert:1,unchanged:0,update:0,conflict:0});
  assert.equal(plan.items[0].action,"insert");
 });
 test("marks identical existing records unchanged for repeatable imports",()=>{
  const plan=createImportPlan(seed,[{...entry,id:"existing-id"}]);
- assert.deepEqual(plan.summary,{insert:0,unchanged:1,conflict:0});
+ assert.deepEqual(plan.summary,{insert:0,unchanged:1,update:0,conflict:0});
  assert.equal(plan.items[0].action,"unchanged");
 });
 test("reports same-name records with different mechanics as conflicts",()=>{
  const plan=createImportPlan(seed,[{...entry,id:"existing-id",base_cost:-5}]);
- assert.deepEqual(plan.summary,{insert:0,unchanged:0,conflict:1});
+ assert.deepEqual(plan.summary,{insert:0,unchanged:0,update:0,conflict:1});
  assert.equal(plan.items[0].action,"conflict");
  assert.equal(plan.items[0].existing[0].id,"existing-id");
 });

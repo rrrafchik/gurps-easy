@@ -522,6 +522,101 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "155",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Куриная слепота",
+      "name_original": "Night Blindness",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж плохо видит в темноте и сильнее страдает от штрафов за плохое освещение.",
+      "description": "Если штраф за плохое освещение к зрению или в бою составляет от -1 до -4 для большинства людей, штраф персонажа вдвое хуже или равен -3. Если обычный штраф -5 или больше, персонаж вообще ничего не видит. Обострённое зрение применяется только при отсутствии штрафа за темноту. Недостаток несовместим с Адаптацией к темноте и Зрением в темноте.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -10,
+        "effects": {
+          "lighting_penalty_multiplier": 2,
+          "minimum_personal_penalty": -3,
+          "ordinary_penalty_at_least": -5,
+          "visibility": "ничего не видит"
+        },
+        "mutually_exclusive": [
+          "Night Vision",
+          "Dark Adaptation"
+        ],
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "физическое",
+        "зрение",
+        "освещение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "144",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Маниакально-депрессивный психоз",
+      "name_original": "Manic-Depressive",
+      "entry_type": "disadvantage",
+      "summary": "Настроение персонажа циклически переключается между маниакальным и депрессивным состояниями.",
+      "description": "В начале каждой игровой сессии бросьте 1к: результат 1–3 означает маниакальное состояние, 4–6 — депрессивное. Затем каждые пять часов игрового времени бросайте 3к; результат 10 или меньше означает, что настроение изменится на противоположное в течение следующего часа. Новое состояние сохраняется не менее пяти часов. В маниакальном состоянии персонаж получает Самоуверенность и Трудоголизм; он дружелюбен, общителен и возбуждён. В депрессивном состоянии он испытывает Хроническую депрессию и почти не хочет ничего делать; эффективный показатель самоконтроля равен Воле.",
+      "cost_mode": "fixed",
+      "base_cost": -20,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -20,
+        "session_start_roll": "1d",
+        "initial_state": {
+          "1": "manic",
+          "2": "manic",
+          "3": "manic",
+          "4": "depressive",
+          "5": "depressive",
+          "6": "depressive"
+        },
+        "transition_check": {
+          "dice": "3d",
+          "interval_game_hours": 5,
+          "threshold_max": 10,
+          "change_duration_hours": 1,
+          "minimum_state_duration_hours": 5
+        },
+        "states": {
+          "manic": {
+            "temporary_disadvantages": [
+              "Overconfidence",
+              "Workaholic"
+            ],
+            "traits": [
+              "дружелюбный",
+              "общительный",
+              "возбуждённый"
+            ]
+          },
+          "depressive": {
+            "temporary_disadvantages": [
+              "Chronic Depression"
+            ],
+            "self_control_effective_value": "Will",
+            "behavior": "почти не хочет ничего делать"
+          }
+        },
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "ментальное",
+        "настроение",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "143",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

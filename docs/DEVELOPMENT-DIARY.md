@@ -1835,3 +1835,18 @@ Feature branch: ge-027-11-global-library. Commit блока 17: 479cda7e756fcfa2
 Seed, продуктовый код, тесты, миграции, SQL и live Supabase не менялись. CI для документационного коммита не запускался; продуктовые тесты не запускались, поскольку код и seed не менялись. Локальная копия пользователя не синхронизировалась.
 
 **Следующий шаг:** продолжить аудит с последующих записей S (начиная после Sleepy) и далее по алфавиту. Особо проверить открытый вопрос по Secret и полные варианты фобий; не менять seed и продуктовую реализацию до окончания инвентаризации и отдельного сопоставления со схемой.
+
+
+## 60. Выполнен аудит блока Slow Eater–Xenophilia — 2027-01-02
+
+Продолжена задача GE-027.11. По русскому GURPS Basic Set: Characters проверены PDF pages 156–163, соответствующие печатным страницам 155–162. В feature branch `ge-027-11-global-library` добавлен блок 18 в `docs/reference/GURPS-BASIC-SET-DISADVANTAGES-INVENTORY.md`.
+
+Добавлены и механически описаны Slow Eater, Slow Healing, Slow Riser, Social Disease, Social Stigma (семейство вариантов), Split Personality, Squeamish, Stress Atavism, Space Sickness, Stubbornness, Stuttering, Supernatural Features, Supersensitive, Susceptible, Terminally Ill, Timesickness, Trademark, Trickster, Truthfulness, Unfit/Very Unfit, Unhealing, Unique, Unusual Biochemistry, Unluckiness, Vow, Vulnerability, Weak Bite, Weakness, Weirdness Magnet, Wounded и Xenophilia. Ссылки на Status, Total Klutz, Unnatural Features и Wealth отмечены как не-дублируемые записи.
+
+Сверка с общей структурированной библиотекой GMentor выполнена повторным live scrape и поиском точных английских названий в извлечённом содержимом. Соответствующие основные записи и доступные варианты обнаружены. Зафиксированы сложные модели Social Stigma, Split Personality, Stress Atavism, Susceptible, Terminally Ill, Trademark, Vulnerability и Weakness. Полнота каждого поля/варианта отдельно не объявляется подтверждённой сверх извлечённого содержимого.
+
+Feature branch commit блока 18: `9065fc9a471bb506622790bd40b685580bb62d97`. Новый blob SHA инвентаризации: `f88dbca3a13a88a63a71683a53d35bafb14bbb69`.
+
+На development обновлена эта запись дневника и актуальный отчёт. Seed (39 записей на последней подтверждённой проверке), продуктовый код, тесты, миграции, SQL и live Supabase не менялись. CI документационных коммитов не запускался; продуктовые тесты не запускались, поскольку продуктовый код и seed не менялись. Локальная копия пользователя не синхронизировалась.
+
+**Следующий шаг:** проверить оставшиеся записи указателя Basic Set, включая возможные короткие/ссылочные записи на соседних страницах, затем выполнить полный аудит покрытия указателя и сверку identity/variants с seed schema до подготовки тест-плана импорта.

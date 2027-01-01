@@ -873,6 +873,172 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "157",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Неприятный запах",
+      "name_original": "Bad Smell",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж источает отталкивающий запах, от которого невозможно избавиться. Большинство людей и животных реагирует с -2. Парфюмерия не решает пробл",
+      "description": "Персонаж источает отталкивающий запах, от которого невозможно избавиться. Большинство людей и животных реагирует с -2. Парфюмерия не решает проблему: потребуется столько, что она сама вызовет тот же штраф.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -10,
+        "reaction": -2,
+        "concealable_with_perfume": false,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "физическое",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "124",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Зависть",
+      "name_original": "Jealousy",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж плохо относится к тем, кто умнее, привлекательнее или состоятельнее его. Он выступает против планов соперников и ненавидит, когда они ок",
+      "description": "Персонаж плохо относится к тем, кто умнее, привлекательнее или состоятельнее его. Он выступает против планов соперников и ненавидит, когда они оказываются в центре внимания. Завистливые NPC получают от Мастера штраф реакции от -2 до -4 к тем, кому завидуют.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "npc_reaction_penalty_range": [
+          -2,
+          -4
+        ],
+        "behavior": "противодействует планам соперников",
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "140",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Обжорство",
+      "name_original": "Gluttony",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж слишком любит хорошую еду и напитки. При возможности запасается дополнительной провизией, не должен сознательно пропускать приём пищи и ",
+      "description": "Персонаж слишком любит хорошую еду и напитки. При возможности запасается дополнительной провизией, не должен сознательно пропускать приём пищи и делает проверку самоконтроля, если аппетитная еда или хорошее вино недоступны для него по какой-либо причине. При провале пробует их независимо от последствий.",
+      "cost_mode": "fixed",
+      "base_cost": -5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -5,
+        "self_control_trigger": "аппетитная еда или хорошее вино, которые не следует пробовать",
+        "failure": "пробует независимо от последствий",
+        "must_not_skip_meals": true,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "137",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Заикание",
+      "name_original": "Stuttering",
+      "entry_type": "disadvantage",
+      "summary": "Заикание или другой дефект речи даёт -2 к реакции при беседе и -2 к Дипломатии, Заговариванию зубов, Выступлению, Публичному выступлению, Сексапи",
+      "description": "Заикание или другой дефект речи даёт -2 к реакции при беседе и -2 к Дипломатии, Заговариванию зубов, Выступлению, Публичному выступлению, Сексапильности и Пению. Некоторые профессии (например, переводчик или диктор) навсегда закрыты.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -10,
+        "reaction": -2,
+        "skill_penalties": {
+          "Diplomacy": -2,
+          "Fast-Talk": -2,
+          "Acting": -2,
+          "Public_Speaking": -2,
+          "Sex Appeal": -2,
+          "Singing": -2
+        },
+        "career_restrictions": [
+          "переводчик",
+          "диктор"
+        ],
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "физическое",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "157",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Нет обоняния/вкуса",
+      "name_original": "No Sense of Smell/Taste",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж не чувствует запахов и вкусов. Он не может распознавать опасности, которые обнаруживаются только по запаху или вкусу, и лишён соответств",
+      "description": "Персонаж не чувствует запахов и вкусов. Он не может распознавать опасности, которые обнаруживаются только по запаху или вкусу, и лишён соответствующих сенсорных преимуществ.",
+      "cost_mode": "fixed",
+      "base_cost": -5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -5,
+        "lost_senses": [
+          "smell",
+          "taste"
+        ],
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "физическое",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "146",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Общительный",
+      "name_original": "Chummy",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж любит компанию и нуждается в общении. Он получает -1 к проверкам, когда вынужден долго обходиться без общества; в одиночестве ему трудно",
+      "description": "Персонаж любит компанию и нуждается в общении. Он получает -1 к проверкам, когда вынужден долго обходиться без общества; в одиночестве ему трудно сосредоточиться.",
+      "cost_mode": "fixed",
+      "base_cost": -5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -5,
+        "social_need": true,
+        "source_status": "needs_page_visual_review"
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "126",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

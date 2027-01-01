@@ -17,11 +17,14 @@ const signature=row=>JSON.stringify({
  source:row.source||"",source_page:row.source_page||"",translation_credit:row.translation_credit||"",license_note:row.license_note||""
 });
 const SIGNATURE_FIELDS=["entry_type","summary","description","cost_mode","base_cost","max_level","rules_data","tags","source","source_page","translation_credit","license_note"];
-const diffFields=(left,right)=>SIGNATURE_FIELDS.filter(key=>{
- const a=key==="tags"?[...(left[key]||[])].sort():canonical(left[key]??(key==="max_level"?null:""));
- const b=key==="tags"?[...(right[key]||[])].sort():canonical(right[key]??(key==="max_level"?null:""));
- return JSON.stringify(a)!==JSON.stringify(b);
-});
+const normalizedField=(row,key)=>{
+ if(key==="summary"||key==="description"||key==="source"||key==="translation_credit"||key==="license_note")return row[key]||"";
+ if(key==="base_cost")return row[key]??null;
+ if(key==="rules_data")return canonical(row[key]||{});
+ if(key==="tags")return [...(row[key]||[])].sort();
+ return row[key];
+};
+const diffFields=(left,right)=>SIGNATURE_FIELDS.filter(key=>JSON.stringify(normalizedField(left,key))!==JSON.stringify(normalizedField(right,key)));
 export function createImportPlan(seed,existing=[]) {
  const errors=validateLibrarySeed(seed);
  if(!Array.isArray(existing)) return {valid:false,errors:["existing: ожидается массив"],summary:{insert:0,unchanged:0,conflict:0},items:[]};

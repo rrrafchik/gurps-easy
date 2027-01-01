@@ -1616,4 +1616,4 @@ Clueless, Code of Honor, Cold-Blooded, Colorblindness, Lunacy, Megalomania, Moti
 
 Изменения seed: commits `f97e886` и `7f4afff` (ветка feature). JavaScript CI для последнего коммита — success; database CI на момент записи ещё выполняется. Никаких изменений Supabase/live rows или локальной рабочей копии не делалось.
 
-Остальные четыре записи из исходного набора конфликтов (Megalomania, Motion Sickness, Slow Eater и Bad Smell) на этом проходе не требуют изменения подтверждённой механики seed; оставшиеся различия — редакционные или metadata. Перед импортом нужен отдельный reviewed diff и явное решение по обновлению live rows.
+Из остальных записей исходного набора конфликтов Megalomania, Motion Sickness и Slow Eater не требуют изменения подтверждённой механики seed; различия редакционные или metadata. Bad Smell уже исправлен в seed ранее, но live DB всё ещё содержит старое значение и требует отдельного reviewed update. Перед импортом нужен отдельный reviewed diff и явное решение по обновлению live rows.

@@ -1617,3 +1617,23 @@ Clueless, Code of Honor, Cold-Blooded, Colorblindness, Lunacy, Megalomania, Moti
 Изменения seed: commits `f97e886` и `7f4afff` (ветка feature). JavaScript CI для последнего коммита — success; database CI на момент записи ещё выполняется. Никаких изменений Supabase/live rows или локальной рабочей копии не делалось.
 
 Из остальных записей исходного набора конфликтов Megalomania, Motion Sickness и Slow Eater не требуют изменения подтверждённой механики seed; различия редакционные или metadata. Bad Smell уже исправлен в seed ранее, но live DB всё ещё содержит старое значение и требует отдельного reviewed update. Перед импортом нужен отдельный reviewed diff и явное решение по обновлению live rows.
+
+
+## 49. Подготовлена guarded migration для шести проверенных недостатков — 2027-01-02
+
+Повторно проверен статус CI последнего seed commit `7f4afff`: JavaScript, database и deploy завершились успешно.
+
+Изучены действующие ограничения Supabase:
+- `save_global_library_entry` разрешает обновлять только собственные Homebrew-записи (`created_by=auth.uid()` и `is_homebrew=true)); использовать RPC для изменения системных записей нельзя.
+- Миграции 0056 и 0058 защищают механические поля записей, которые уже используются персонажами или присутствуют в истории операций.
+- Все 35 активных системных недостатков имеют `is_homebrew=false`.
+- Для шести записей, которые нужно синхронизировать (Bad Smell, Clueless, Code of Honor, Cold-Blooded, Colorblindness, Lunacy), read-only проверка не обнаружила текущих ссылок в JSON персонажей, записей в `character_global_trait_operations` или `character_global_perk_operations`.
+
+На feature branch создана миграция `supabase/migrations/0059_sync_reviewed_basic_disadvantages.sql` (commit `6a699e1`). Она:
+- проверяет наличие ровно шести целевых системных записей;
+- перед изменениями прекращает работу, если на любую из них уже есть текущая или историческая ссылка персонажа;
+- обновляет только summary, description, rules_data и updated_at;
+- не меняет identity, цену CP, cost_mode, max_level и другие записи;
+- выполняется транзакционно.
+
+Это подготовленный migration artifact, а не применение к живой базе. Supabase migration не запускалась. CI для `6a699e1` на момент записи ещё выполняется. До слияния/применения миграции требуется проверить её CI и согласовать факт обновления системных записей. Локальная рабочая копия не синхронизировалась.

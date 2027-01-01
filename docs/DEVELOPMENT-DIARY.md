@@ -943,3 +943,32 @@ GE-023 CI confirmation: run `51125146892` completed successfully on commit `d4e2
 - PR #11: https://github.com/rrrafchik/gurps-easy/pull/11
 - Ветка GE-027.11: https://github.com/rrrafchik/gurps-easy/tree/ge-027-11-global-library
 - PR #10 base branch: https://github.com/rrrafchik/gurps-easy/tree/ge-027-10-trait-prerequisites
+
+
+## 30. Проверка prerequisite chain GE-027.4–GE-027.11 — 2027-01-01
+
+### Состояние PR
+
+Проверены метаданные PR #7–#11:
+
+- PR #7 — GE-027 self-service CP progression, head `ge-027-4-attribute-purchases`, base `development`, draft/open. В описании заявлены миграции 0032–0035 и самостоятельные покупки характеристик.
+- PR #8 — GE-027.5 skill advancement, head `ge-027-5-skill-advancement`, base также `development`, draft/open, mergeable=false. Описание говорит, что ветка включает prerequisite GE-027.3.2 и миграции 0032/0033; при этом PR #7 также содержит эту prerequisite-цепочку. В PR #8 прямо указано, что нельзя сливать отдельно от PR #7 и после согласования PR #7 потребуется retarget/rebase и повторная проверка diff.
+- PR #9 — GE-027.6 advantages/disadvantages, head `ge-027-6-traits-design`, base PR #8 branch `ge-027-5-skill-advancement`, draft/open.
+- PR #10 — GE-027.7 CP ledger history, head `ge-027-7-cp-ledger-history`, base PR #9 branch `ge-027-6-traits-design`, draft/open.
+- PR #11 — GE-027.11 global library, head `ge-027-11-global-library`, base PR #10 branch `ge-027-10-trait-prerequisites`, draft/open.
+
+### Риски интеграции
+
+- GE-027.4–GE-027.11 не интегрированы в development, хотя Supabase migration history показывает миграции 0032–0058.
+- PR #7 и PR #8 оба указывают base development, при этом их описания говорят о пересекающейся prerequisite-цепочке GE-027.3.2 / миграциях 0032–0033. Это потенциальный duplicate-migration / stacked-PR риск. Требуется сравнить фактические merge-base и file diffs; нельзя делать вывод только из текстов PR.
+- PR #9–#11 образуют stacked chain, их нельзя независимо менять на base development без корректного переноса prerequisite history.
+- PR #11 содержит 436 commits и 74 changed files; mergeable=true по GitHub metadata, но это не заменяет проверки всей цепочки и не означает готовность к merge.
+- PR descriptions содержат утверждения CI PASS, однако в рамках этого прохода сами workflow runs не открывались повторно; эти PASS здесь считаются заявлением PR, не независимой повторной проверкой.
+- Текущая БД имеет миграции 0049–0058 с датой 2027-01-01, а PR #11 описание говорит, что пользовательский Supabase не менялся. Неизвестно, к какому именно окружению подключён текущий Supabase connector и кто применил эти миграции. Не делать предположений о production/local до подтверждения.
+
+### Вывод и запреты
+
+- Сейчас нет основания сливать PR #7–#11 или выполнять миграции на подключённой БД.
+- Следующая проверка должна сравнить commit ancestry и migration file hashes по веткам PR #7–#11 с зарегистрированными в Supabase migration names, отдельно проверить PR #5/GE-027.3.2 и текущие open PR dependencies.
+- Пользователь ранее просил не синхронизировать локальные файлы. Локальная приёмка GE-027.3.1/GE-021 остаётся невыполненной и не должна быть отмечена как завершённая.
+- Никаких merge/rebase/retarget, миграций, кода или записей Supabase в этом проходе не выполнялось.

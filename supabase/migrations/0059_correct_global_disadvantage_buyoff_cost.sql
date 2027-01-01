@@ -1,5 +1,7 @@
--- 0059: correct disadvantage buy-off CP sign and stored point value.
--- Append-only correction for the signed-cost variant recorded in the live 0043 history.
+-- 0059: correct global disadvantage buy-off CP sign and stored point value.
+-- Append-only correction for databases that received the signed-cost variant
+-- recorded in the historical 0043 migration. Fresh installs already have the
+-- corrected expressions from the checked-in 0043 and must remain compatible.
 begin;
 
 do $$
@@ -16,8 +18,9 @@ begin
   E'if v_type=''disadvantage'' then\n   v_cost:=v_entry.base_cost;\n   v_delta:=-v_cost;',
   E'if v_type=''disadvantage'' then\n   v_cost:=abs(v_entry.base_cost);\n   v_delta:=-v_cost;'
  );
- if v_updated=v_definition then
-  raise exception 'GE-027 correction 0059: expected signed disadvantage buy-off block was not found';
+ if v_updated=v_definition
+  and position('v_cost:=abs(v_entry.base_cost);' in v_definition)=0 then
+  raise exception 'GE-027 correction 0059: unrecognized disadvantage buy-off cost expression';
  end if;
  v_definition:=v_updated;
 
@@ -27,8 +30,9 @@ begin
   '(case when v_type=''advantage'' then 1 else -1 end)*v_entry.base_cost*v_new_level',
   'v_entry.base_cost*v_new_level'
  );
- if v_updated=v_definition then
-  raise exception 'GE-027 correction 0059: expected inverted trait points expression was not found';
+ if v_updated=v_definition
+  and position('v_entry.base_cost*v_new_level' in v_definition)=0 then
+  raise exception 'GE-027 correction 0059: unrecognized trait points expression';
  end if;
 
  execute v_updated;

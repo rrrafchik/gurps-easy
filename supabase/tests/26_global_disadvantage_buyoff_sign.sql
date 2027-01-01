@@ -7,7 +7,7 @@ select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-6666666
 set local role authenticated;
 select (public.save_global_library_entry(
  null,'disadvantage','Buy-off sign regression','','Test','','fixed',-3,1,
- '{"kind":"mental"}','{}','GURPS Basic Set 4e','Bxxx','','',false
+ '{"kind":"mental"}','{}','Test fixture','','','',false
 )).id as disadvantage_id \gset
 reset role;
 

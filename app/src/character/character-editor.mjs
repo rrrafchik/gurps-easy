@@ -6,6 +6,12 @@ import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
 import { filterInventoryEntries, summarizeInventory, sortInventoryEntries } from "./inventory.mjs";
 
+export function isGlobalTraitIncreaseDisabled(entry, catalogDefinition, level) {
+  return !catalogDefinition || Boolean(catalogDefinition.archived_at)
+    || (entry.cost_mode === "fixed" && level > 0)
+    || (Number.isInteger(catalogDefinition.max_level) && level >= catalogDefinition.max_level);
+}
+
 export function getCharacterEditorReturnPath(campaignId) {
   return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
 }
@@ -1039,9 +1045,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   const catalogDefinition = entry.library_entry_id
                     ? globalTraitCatalog.find(item => item.id === entry.library_entry_id)
                     : traitCatalog.find(item => item.id === entry.catalog_id);
-                  increase.disabled = !catalogDefinition || Boolean(catalogDefinition.archived_at)
-                    || (entry.cost_mode === "fixed" && level > 0)
-                    || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
+                  increase.disabled = entry.library_entry_id
+                    ? isGlobalTraitIncreaseDisabled(entry, catalogDefinition, level)
+                    : !catalogDefinition || Boolean(catalogDefinition.archived_at)
+                      || (entry.cost_mode === "fixed" && level > 0)
+                      || (Number.isInteger(catalogDefinition.max_level) && level >= catalogDefinition.max_level);
                   decrease.disabled = level === 0;
                   const adjustTrait = async (direction, control) => {
                     if (dirty) {

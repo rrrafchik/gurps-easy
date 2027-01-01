@@ -1233,3 +1233,34 @@ Regression test 26 проверяет:
 ### Следующий шаг
 
 Дождаться полного результата run 53201610585. Если SQL suite пройдёт, провести дополнительную проверку migration 0059 на clean install и drifted live function, проверить PR diff и затем подготовить безопасную интеграцию. Если появятся новые ошибки, разбирать фактический вывод тестов, не ослабляя assertions.
+
+
+## 38. Исправление последнего permission failure в regression test 26 — 2027-01-02
+
+### CI run 53201610585
+
+- JavaScript job: success.
+- Миграции: success.
+- PostgreSQL concurrency regression suite: success.
+- SQL regression suite дошёл до теста 26 и завершился на permission denied при повторном чтении `character_point_ledger`.
+
+### Причина
+
+Первая проверка ledger уже выполнялась под `service_role`, но после неё тест возвращался под `authenticated` и повторно читал закрытую таблицу для проверки отсутствия дублирующей записи. Это была ошибка тестового контекста доступа, а не ошибка RPC.
+
+### Исправление
+
+В тесте 26 повторная проверка количества ledger rows теперь также выполняется под `service_role`. Проверки character sheet и CP account остаются под `authenticated`, чтобы тестировать пользовательский контракт через публичные функции.
+
+Commit: `67976a4d3b286de51b3a4afe49d438ce4edc2483`.
+
+### Текущий статус
+
+- PR #12 остаётся draft.
+- GitHub показывает `mergeable=true`, `mergeable_state=unstable`; для нового head commit пока не появился workflow run.
+- Предыдущий SQL suite failure устранён в тесте, но новый полный прогон ещё не подтверждён.
+- Не применял миграцию к live Supabase, не менял данные, development/main и локальные файлы.
+
+### Следующий шаг
+
+Дождаться нового pull_request workflow для head `67976a4d3b286de51b3a4afe49d438ce4edc2483`. После успешного полного SQL suite отдельно проверить migration 0059 на clean и drifted исходных состояниях и только затем рассматривать merge/deploy. Не снимать draft и не применять миграцию к production без подтверждения целевого окружения и согласованной интеграции.

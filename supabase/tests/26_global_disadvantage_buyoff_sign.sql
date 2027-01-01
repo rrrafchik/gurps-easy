@@ -80,6 +80,8 @@ select public.adjust_character_global_trait(:'test_character_id',:'disadvantage_
  'dddddddd-dddd-4ddd-8ddd-dddddddddddd') as repeated_result \gset
 select tests.assert(:'repeated_result'::jsonb=:'buyoff_result'::jsonb,
  'repeating the same buy-off key returns the original result');
+reset role;
+set local role service_role;
 select tests.assert(
  (select count(*) from public.character_point_ledger
   where character_id=:'test_character_id' and category='disadvantages')=1,

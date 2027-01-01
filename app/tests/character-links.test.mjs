@@ -26,3 +26,21 @@ test("removing an unlinked item leaves quick access unchanged", () => {
   assert.deepEqual(next.equipment, []);
   assert.deepEqual(next.combat.quick_access, { attributes: [], skills: [], weapons: [] });
 });
+
+
+test("removing a library-linked quirk removes only the character snapshot", () => {
+  const data = emptyCharacterData();
+  data.quirks.push({
+    id: "quirk-1",
+    library_entry_id: "library-quirk-1",
+    name: "Не переносит запах дыма",
+    notes: "Старается держаться подальше от костров.",
+    source: "Общая библиотека"
+  });
+
+  const next = removeCharacterEntryAndReferences(data, "quirks", "quirk-1");
+
+  assert.deepEqual(next.quirks, []);
+  assert.equal(data.quirks.length, 1);
+  assert.equal(data.quirks[0].library_entry_id, "library-quirk-1");
+});

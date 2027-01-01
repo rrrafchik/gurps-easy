@@ -709,6 +709,170 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "155",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Нет чувства юмора",
+      "name_original": "No Sense of Humor",
+      "entry_type": "disadvantage",
+      "summary": "Не понимает шуток, сам никогда не шутит и всегда серьёзен. Когда это становится очевидно, окружающие реагируют с -2.",
+      "description": "Не понимает шуток, сам никогда не шутит и всегда серьёзен. Когда это становится очевидно, окружающие реагируют с -2.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "reaction": -2,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "146",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Непонимающий",
+      "name_original": "Oblivious",
+      "entry_type": "disadvantage",
+      "summary": "Различает эмоции, но не понимает их причин. Получает -1 при использовании или сопротивлении умениям Влияния: Дипломатия, Заговаривание зубов, Зап",
+      "description": "Различает эмоции, но не понимает их причин. Получает -1 при использовании или сопротивлении умениям Влияния: Дипломатия, Заговаривание зубов, Запугивание, Хорошие манеры, Сексапильность и Знание улиц.",
+      "cost_mode": "fixed",
+      "base_cost": -5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -5,
+        "influence_skill_penalty": -1,
+        "skills": [
+          "Diplomacy",
+          "Fast-Talk",
+          "Intimidation",
+          "Savoir-Faire",
+          "Sex Appeal",
+          "Streetwise"
+        ],
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "146",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Однорукий",
+      "name_original": "One Arm",
+      "entry_type": "disadvantage",
+      "summary": "У персонажа только одна рука. Нельзя использовать двуручное оружие, держать оружие в каждой руке или оружие и щит, выполнять действия, требующие ",
+      "description": "У персонажа только одна рука. Нельзя использовать двуручное оружие, держать оружие в каждой руке или оружие и щит, выполнять действия, требующие двух рук. Штраф -4 к задачам, обычно требующим двух рук, но выполнимым одной; окончательное решение за Мастером.",
+      "cost_mode": "fixed",
+      "base_cost": -20,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -20,
+        "two_hand_tasks_penalty": -4,
+        "restrictions": [
+          "no_two_handed_weapons",
+          "no_weapon_and_shield",
+          "no_dual_wielding"
+        ],
+        "gm_adjudication": true,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "физическое",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "147",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Одноглазый",
+      "name_original": "One Eye",
+      "entry_type": "disadvantage",
+      "summary": "У персонажа только один глаз. Получает -1 к ЛВ в бою и задачах, требующих координации рук и глаз; -3 к дистанционным атакам (если не прицелился) ",
+      "description": "У персонажа только один глаз. Получает -1 к ЛВ в бою и задачах, требующих координации рук и глаз; -3 к дистанционным атакам (если не прицелился) и проверкам управления транспортом быстрее лошади или багги. В некоторых культурах потеря глаза снижает Внешность на один уровень; при создании персонажа это уже учтено.",
+      "cost_mode": "fixed",
+      "base_cost": -15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -15,
+        "dx_penalty": -1,
+        "ranged_attack_penalty": -3,
+        "aim_removes_ranged_penalty": true,
+        "vehicle_operation_penalty": -3,
+        "appearance_may_drop_one_level": true,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "физическое",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "147",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Паранойя",
+      "name_original": "Paranoia",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж считает, что окружающие плетут против него интриги, никому не доверяет, кроме старых друзей, за которыми тоже присматривает. Большинство",
+      "description": "Персонаж считает, что окружающие плетут против него интриги, никому не доверяет, кроме старых друзей, за которыми тоже присматривает. Большинство людей реагирует с -2; НИП-параноик реагирует с -4.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "reaction_general": -2,
+        "reaction_paranoid_npc": -4,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "148",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Упрямство",
+      "name_original": "Stubbornness",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж всегда поступает по-своему, с ним трудно работать в команде; чтобы убедить его согласиться с разумным планом, друзьям, вероятно, придётс",
+      "description": "Персонаж всегда поступает по-своему, с ним трудно работать в команде; чтобы убедить его согласиться с разумным планом, друзьям, вероятно, придётся использовать Заговаривание зубов. Другие реагируют с -1.",
+      "cost_mode": "fixed",
+      "base_cost": -5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -5,
+        "reaction": -1,
+        "teamwork_roleplay_required": true,
+        "source_status": "verified_text"
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "157",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

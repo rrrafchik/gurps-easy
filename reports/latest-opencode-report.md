@@ -39,7 +39,7 @@ GMentor проверялся повторным live scrape общей стру�
 
 Status, Total Klutz, Unnatural Features и Wealth отмечены как ссылки, которые не следует импортировать повторно.
 
-Основные архитектурные риски: Social Stigma, Split Personality, Stress Atavism, Susceptible, Terminally Ill, Trademark, Vulnerability и Weakness. В инвентаризации сохранены границы автоматизации и роль решения Мастера.
+Дополнение после контрольного перечитывания: в блок 18 также включён Uncontrollable Appetite (−15 CP*, две последовательные проверки SC: начать и прекратить питание).\n\nОсновные архитектурные риски: Social Stigma, Split Personality, Stress Atavism, Susceptible, Terminally Ill, Trademark, Vulnerability и Weakness. В инвентаризации сохранены границы автоматизации и роль решения Мастера.
 
 ## 4. Документация и коммиты
 

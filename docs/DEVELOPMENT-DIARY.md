@@ -1198,3 +1198,8 @@ Regression test 26 проверяет:
 - PR #12 draft; mergeability GitHub на момент создания вернул `false`, требуется выяснить причину перед интеграцией.
 - Следующий шаг: получить фактический diff/check status PR #12, выяснить mergeability, запустить SQL regression suite в подходящем CI окружении и проверить корректную миграцию как на clean migration chain, так и на drifted live definition. Затем отдельно согласовать целевое Supabase окружение и путь интеграции.
 - Наполнение канонической библиотеки пока не начинать в подключённой БД. Подготовку и проверку seed manifest можно вести параллельно, не меняя данные.
+
+
+### Уточнение статуса PR #12 (повторная проверка)
+
+После первичного ответа GitHub metadata была перечитана: PR #12 сейчас `mergeable=true`, `mergeable_state=clean`. На head commit `af1bb3e08b12b4db046adecbf23ffad41776af42` check-runs пока отсутствуют (`total_count=0`). Следовательно, конфликтов merge не обнаружено, но CI/SQL tests не запускались. PR остаётся draft.

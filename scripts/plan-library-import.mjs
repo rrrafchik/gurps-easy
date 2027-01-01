@@ -16,6 +16,12 @@ const signature=row=>JSON.stringify({
  rules_data:canonical(row.rules_data||{}),tags:[...(row.tags||[])].sort(),
  source:row.source||"",source_page:row.source_page||"",translation_credit:row.translation_credit||"",license_note:row.license_note||""
 });
+const SIGNATURE_FIELDS=["entry_type","summary","description","cost_mode","base_cost","max_level","rules_data","tags","source","source_page","translation_credit","license_note"];
+const diffFields=(left,right)=>SIGNATURE_FIELDS.filter(key=>{
+ const a=key==="tags"?[...(left[key]||[])].sort():canonical(left[key]??(key==="max_level"?null:""));
+ const b=key==="tags"?[...(right[key]||[])].sort():canonical(right[key]??(key==="max_level"?null:""));
+ return JSON.stringify(a)!==JSON.stringify(b);
+});
 export function createImportPlan(seed,existing=[]) {
  const errors=validateLibrarySeed(seed);
  if(!Array.isArray(existing)) return {valid:false,errors:["existing: ожидается массив"],summary:{insert:0,unchanged:0,conflict:0},items:[]};
@@ -41,7 +47,7 @@ export function createImportPlan(seed,existing=[]) {
    if(String(current.name||"").trim()!==String(entry.name||"").trim())return {action:"update",key,entry,reason:"display_name_changed",existing:{id:current.id,name:current.name,name_original:current.name_original}};
    return {action:"unchanged",key,entry};
   }
-  return {action:"conflict",key,entry,reason:"content_mismatch",existing:[{id:current.id,name:current.name,name_original:current.name_original,source:current.source,source_page:current.source_page}]};
+  return {action:"conflict",key,entry,reason:"content_mismatch",changed_fields:diffFields(current,entry),existing:[{id:current.id,name:current.name,name_original:current.name_original,source:current.source,source_page:current.source_page}]};
  });
  return {valid:true,errors:[],summary:{
   insert:items.filter(x=>x.action==="insert").length,

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCharacterEditorRenderer, getCharacterEditorReturnPath, getOrCreatePersistentIdempotencyKey } from "../src/character/character-editor.mjs";
+import { createCharacterEditorRenderer, getCharacterEditorReturnPath, getOrCreatePersistentIdempotencyKey, isGlobalTraitIncreaseDisabled } from "../src/character/character-editor.mjs";
 
 test("character editor returns to the owning campaign overview", () => {
   assert.equal(getCharacterEditorReturnPath("campaign-123"), "/campaigns/campaign-123/characters");
@@ -93,4 +93,15 @@ test("CP award is not sent when persistent idempotency storage is unavailable", 
     () => getOrCreatePersistentIdempotencyKey("award-1", environment),
     /Начисление не отправлено/
   );
+});
+
+
+test("archived global traits cannot be increased, but can still be decreased", () => {
+  const trait = { cost_mode: "per_level" };
+  assert.equal(isGlobalTraitIncreaseDisabled(trait, { archived_at: "2026-12-31T00:00:00Z", max_level: 5 }, 2), true);
+  assert.equal(isGlobalTraitIncreaseDisabled(trait, null, 2), true);
+  assert.equal(isGlobalTraitIncreaseDisabled(trait, { archived_at: null, max_level: 5 }, 2), false);
+  assert.equal(isGlobalTraitIncreaseDisabled(trait, { archived_at: null, max_level: 2 }, 2), true);
+  assert.equal(isGlobalTraitIncreaseDisabled({ cost_mode: "fixed" }, { archived_at: null, max_level: 1 }, 1), true);
+  assert.equal(isGlobalTraitIncreaseDisabled({ cost_mode: "per_level" }, { archived_at: null, max_level: null }, 1000), false);
 });

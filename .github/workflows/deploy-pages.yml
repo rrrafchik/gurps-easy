@@ -47,7 +47,7 @@ jobs:
               supabaseUrl: process.env.SUPABASE_URL,
               supabaseAnonKey: process.env.SUPABASE_ANON_KEY
             };
-            writeFileSync("config.mjs", "export default Object.freeze(" + JSON.stringify(config, null, 2) + ");\\n");
+            writeFileSync("config.mjs", "export default Object.freeze(" + JSON.stringify(config, null, 2) + ");\n");
           '
 
       - name: Check JavaScript syntax

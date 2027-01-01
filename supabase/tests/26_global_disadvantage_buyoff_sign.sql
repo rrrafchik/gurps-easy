@@ -54,11 +54,18 @@ select tests.assert(
  (public.get_character_point_account(:'test_character_id')->>'available')::integer=7,
  'CP account reflects the buy-off spend'
 );
+-- Ledger is intentionally not directly readable by authenticated users.
+-- Inspect it as the privileged test role, matching the production access boundary.
+reset role;
+set local role service_role;
 select tests.assert(
  (select coalesce(sum(delta),0) from public.character_point_ledger
   where character_id=:'test_character_id' and category='disadvantages')=-3,
  'buy-off ledger delta is negative three'
 );
+reset role;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+set local role authenticated;
 select tests.assert(
  (public.get_character_sheet(:'test_character_id')->'data'->'disadvantages')='[]'::jsonb,
  'bought-off disadvantage is removed from the character sheet'

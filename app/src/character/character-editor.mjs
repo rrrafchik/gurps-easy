@@ -713,6 +713,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           refreshGlobalSkills();
         }
         let globalTraitCatalog = [];
+        let globalTraitCatalogPromise = null;
         let catalogSelect = null;
         let catalogAddButton = null;
         let modifierPicker = null;
@@ -749,8 +750,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             try {
               // Full status set is used only to decide whether already-owned traits
               // are archived. The searchable picker remains limited to active entries.
+              if (!globalTraitCatalogPromise) {
+                globalTraitCatalogPromise = libraryApi.list({ type: entryType, includeArchived: true });
+              }
               const [allTraits, visibleTraits] = await Promise.all([
-                libraryApi.list({ type: entryType, includeArchived: true }),
+                globalTraitCatalogPromise,
                 libraryApi.list({ type: entryType, search: traitSearch.value })
               ]);
               globalTraitCatalog = allTraits;
@@ -761,6 +765,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               }
               refreshModifierPicker();
             } catch (error) {
+              globalTraitCatalogPromise = null;
               modifierPicker.replaceChildren(el("p", "notice-error", `Не удалось загрузить общую библиотеку: ${errorText(error)}`));
               if (catalogAddButton) catalogAddButton.disabled = true;
             }

@@ -397,6 +397,131 @@
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "160",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Безжалостный",
+      "name_original": "Callous",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж понимает чужие эмоции, но не испытывает сочувствия и готов использовать чувства других в своих целях.",
+      "description": "Персонаж способен понимать чужие эмоции, но не заботится о чужих чувствах или боли. Получает -3 к проверкам Обучения, к проверкам Психологии с целью помочь кому-либо (но не для выявления слабостей или научного исследования), а также к проверкам взаимодействия с теми, кто ранее пострадал от его бесчувственности. Жертвы такого отношения и персонажи с Эмпатией реагируют с -1.",
+      "cost_mode": "fixed",
+      "base_cost": -5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -5,
+        "source_status": "verified_text",
+        "effects": {
+          "teaching": -3,
+          "psychology_help": -3,
+          "interaction_with_past_victims": -3
+        },
+        "reaction_modifiers": {
+          "victims_of_callousness": -1,
+          "empathy": -1
+        }
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "125",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Безрадостный",
+      "name_original": "Killjoy",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж не способен получать удовольствие от приятных переживаний и развлечений.",
+      "description": "Персонаж не способен оценить вкус хорошей еды, радость секса или другие удовольствия. Получает -3 ко всем проверкам Пирушек, Знатока, Эротического искусства и Азартных игр. Окружающие реагируют с -1 до -3 в ситуациях, когда отсутствие радости становится очевидным; величину определяет Мастер.",
+      "cost_mode": "fixed",
+      "base_cost": -15,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -15,
+        "source_status": "verified_text",
+        "effects": {
+          "carousing": -3,
+          "connoisseur": -3,
+          "erotic_art": -3,
+          "gambling": -3
+        },
+        "reaction_modifier": {
+          "min": -3,
+          "max": -1,
+          "context": "когда отсутствие радости становится очевидным"
+        }
+      },
+      "tags": [
+        "физическое",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "140",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Лень",
+      "name_original": "Laziness",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж крайне не любит работать и старается избегать работы, особенно тяжёлой.",
+      "description": "Вероятность получить прибавку или повышение на любой работе вдвое ниже. Если персонаж работает не по найму, его ежемесячная плата уменьшается вдвое. Он должен избегать работы, особенно тяжёлой, любой ценой.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "source_status": "verified_text",
+        "effects": {
+          "promotion_chance_multiplier": 0.5,
+          "self_employed_monthly_pay_multiplier": 0.5
+        },
+        "roleplay_requirement": "избегает работы, особенно тяжёлой"
+      },
+      "tags": [
+        "ментальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "142",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Медленно просыпается",
+      "name_original": "Slow Riser",
+      "entry_type": "disadvantage",
+      "summary": "После продолжительного сна персонажу требуется время, чтобы полностью прийти в себя.",
+      "description": "Проснувшись после любого сна продолжительностью более часа, персонаж в течение часа получает -2 к проверкам самоконтроля и -1 к ИН и умениям на её основе. Каждый раз, когда Мастер назначает штраф к атрибутам за пропущенный сон, персонаж получает дополнительный -1.",
+      "cost_mode": "fixed",
+      "base_cost": -5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -5,
+        "source_status": "verified_text",
+        "effects": {
+          "self_control_after_sleep": -2,
+          "iq_after_sleep": -1,
+          "iq_based_skills_after_sleep": -1,
+          "additional_penalty_when_sleep_deprived": -1
+        },
+        "duration_hours": 1,
+        "trigger": "пробуждение после сна продолжительностью более часа"
+      },
+      "tags": [
+        "физическое",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "155",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]
 }

@@ -84,7 +84,6 @@ test("reports exact fields for content conflicts",()=>{
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import path from "node:path";
 
 test("newly reviewed Basic Set mental disadvantages retain self-control triggers and sources",()=>{
  const seedPath=new URL("../../data/reference/gurps4e-disadvantages-basic-set-seed.json",import.meta.url);

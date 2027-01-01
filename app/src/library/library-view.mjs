@@ -120,7 +120,7 @@ export function createLibraryRenderer({root,libraryApi,session}) {
   const save=button("Добавить в общую библиотеку","button button-primary"); save.type="button";
   const cancel=button("Отменить редактирование","button button-secondary");cancel.type="button";cancel.hidden=true;
   form.append(cancel);
-  const resetForm=()=>{editingEntryId=null;editingEntryArchived=false;name.value="";original.value="";summary.value="";description.value="";
+  const resetForm=()=>{editingEntryId=null;editingEntryArchived=false;name.value="";original.value="";category.value="other";summary.value="";description.value="";
    costMode.value="none";cost.value="0";maxLevel.value="1";rulesData.value="";tags.value="";source.value="";
    sourcePage.value="";translation.value="";license.value="";save.textContent="Добавить в общую библиотеку";cancel.hidden=true;};
   cancel.addEventListener("click",resetForm);

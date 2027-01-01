@@ -11,8 +11,7 @@ const readJson=file=>{
 };
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==="object"?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
 const signature=row=>JSON.stringify({
- entry_type:row.entry_type,name:String(row.name||"").trim().toLocaleLowerCase("ru"),
- name_original:row.name_original||"",summary:row.summary||"",description:row.description||"",
+ entry_type:row.entry_type,summary:row.summary||"",description:row.description||"",
  cost_mode:row.cost_mode,base_cost:row.base_cost??null,max_level:row.max_level,
  rules_data:canonical(row.rules_data||{}),tags:[...(row.tags||[])].sort(),
  source:row.source||"",source_page:row.source_page||"",translation_credit:row.translation_credit||"",license_note:row.license_note||""
@@ -21,22 +20,33 @@ export function createImportPlan(seed,existing=[]) {
  const errors=validateLibrarySeed(seed);
  if(!Array.isArray(existing)) return {valid:false,errors:["existing: ожидается массив"],summary:{insert:0,unchanged:0,conflict:0},items:[]};
  if(errors.length) return {valid:false,errors,summary:{insert:0,unchanged:0,conflict:0},items:[]};
+ const identity=row=>String(row.entry_type)+":"+String(row.name_original||"").trim().toLocaleLowerCase("en-US");
  const index=new Map();
  for(const row of existing){
-  const key=`${row.entry_type}:${String(row.name||"").trim().toLocaleLowerCase("ru")}`;
+  const key=identity(row);
+  if(!row.name_original||!String(row.name_original).trim())continue;
   if(!index.has(key))index.set(key,[]);
   index.get(key).push(row);
  }
+ const seen=new Set();
  const items=seed.entries.map(entry=>{
-  const key=`${entry.entry_type}:${entry.name.trim().toLocaleLowerCase("ru")}`;
+  const key=identity(entry);
+  if(seen.has(key))return {action:"conflict",key,entry,reason:"duplicate_seed_identity",existing:[]};
+  seen.add(key);
   const matches=index.get(key)||[];
   if(!matches.length)return {action:"insert",key,entry};
-  if(matches.length===1&&signature(matches[0])===signature(entry))return {action:"unchanged",key,entry};
-  return {action:"conflict",key,entry,existing:matches.map(row=>({id:row.id,name:row.name,source:row.source,source_page:row.source_page}))};
+  if(matches.length>1)return {action:"conflict",key,entry,reason:"duplicate_existing_identity",existing:matches.map(row=>({id:row.id,name:row.name,name_original:row.name_original,source:row.source,source_page:row.source_page}))};
+  const current=matches[0];
+  if(signature(current)===signature(entry)){
+   if(String(current.name||"").trim()!==String(entry.name||"").trim())return {action:"update",key,entry,reason:"display_name_changed",existing:{id:current.id,name:current.name,name_original:current.name_original}};
+   return {action:"unchanged",key,entry};
+  }
+  return {action:"conflict",key,entry,reason:"content_mismatch",existing:[{id:current.id,name:current.name,name_original:current.name_original,source:current.source,source_page:current.source_page}]};
  });
  return {valid:true,errors:[],summary:{
   insert:items.filter(x=>x.action==="insert").length,
   unchanged:items.filter(x=>x.action==="unchanged").length,
+  update:items.filter(x=>x.action==="update").length,
   conflict:items.filter(x=>x.action==="conflict").length
  },items};
 }

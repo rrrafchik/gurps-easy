@@ -1122,3 +1122,35 @@ Read-only проверены текущие определения:
 - Проверить grants/RLS на operation tables, write permits, notifications и ledger отдельно.
 - Проверить все 58 migration history statements против соответствующих GitHub files. Отдельно уделить внимание 0041 (в PR #11 изменён относительно base) и 0043 (известное расхождение).
 - Не менять функции, данные, миграции, seed или локальные файлы до согласования и завершения read-only аудита. PR chain остаётся draft.
+
+
+## 35. RLS/GRANTS и готовность канонической библиотеки к наполнению — 2027-01-01
+
+### RLS и прямой доступ
+
+Read-only проверены RLS flags, policies, table grants и execute grants для ключевых таблиц/функций.
+
+- На `global_library_entries`, `character_global_trait_operations`, `character_global_perk_operations`, `character_point_ledger`, `roll_requests` и таблицах операций progression включён RLS; FORCE ROW LEVEL SECURITY не включён.
+- Запрос `pg_policies` для ключевых таблиц вернул 0 policies. Значит, обычный доступ через PostgREST не опирается на row policies; чтение библиотеки и работа с операциями должны идти через контролируемые RPC. Не считать включённый RLS сам по себе достаточной защитой.
+- Из проверенных table grants: `authenticated` имеет SELECT на `global_library_entries`; прямых grants authenticated на операции global trait/perk, ledger и roll_requests не обнаружено. `service_role` и postgres имеют широкие права, как ожидается для серверных ролей.
+- Ключевые RPC (`save_global_library_entry`, `list_global_library_entries`, `adjust_character_global_trait`, `purchase_character_global_perk`, `create_roll_request`, `submit_roll_request`, `list_session_rolls`) доступны authenticated и недоступны anon. Все перечисленные — SECURITY DEFINER; у save/list библиотеки внутри проверяется `auth.uid()`. Это делает особенно важными строгую проверку владельца/прав внутри каждой SECURITY DEFINER функции и фиксированный search_path (в проверенных save/list он пустой с fully-qualified object names).
+- Нужна отдельная проверка grants/policies для всех публичных таблиц и всех SECURITY DEFINER RPC; текущая проверка ограничена ключевыми сущностями и не является полным security sign-off.
+
+### Текущая наполненность библиотеки
+
+- В `global_library_entries` сейчас 35 записей, все типа `disadvantage`, все активные и канонические (`is_homebrew=false`); других типов записей в выборке нет.
+- `save_global_library_entry` создаёт только Homebrew-записи (`is_homebrew=true`, `created_by=auth.uid()`) либо изменяет собственные Homebrew-записи. Следовательно, это не подходящий путь загрузки официального Basic Set seed.
+- Канонические записи должны загружаться отдельным контролируемым seed/migration/admin-процессом с проверкой дубликатов, source attribution и стабильных идентификаторов. Конкретный механизм и его расположение необходимо сверить с feature branch и проектной политикой миграций прежде чем использовать.
+- Наличие 35 недостатков подтверждено, но полнота/корректность их содержания не подтверждена. Не заменять их новыми карточками до инвентаризации и reconciliation.
+
+### Ответ на вопрос о начале наполнения
+
+Технически начинать **подготовку содержимого** библиотеки можно уже сейчас: аудит Basic Set/GMentor, структура карточек и seed manifest не требуют записи в Supabase. Но безопасно загружать канонические записи в подключённую БД пока нельзя по двум причинам:
+1. подтверждённая ошибка в live `adjust_character_global_trait` из migration 0043 (signed cost для недостатков);
+2. migration history/DB связаны с незавершённой GE-027 feature chain, а целевая интеграционная ветка и окружение БД ещё не согласованы.
+
+Не нужно ждать полного аудита всего приложения. Минимальный gate перед первым seed: зафиксировать целевую ветку/окружение, подготовить append-only исправление 0043 с регрессионными тестами, проверить его в изолированном окружении и определить контролируемый seed path. После этого можно наполнять библиотеку поэтапно, не ожидая завершения всех остальных экранов и функций.
+
+### Изменения
+
+- Выполнялись только read-only запросы. Данные, код, миграции, seed и локальная копия не менялись.

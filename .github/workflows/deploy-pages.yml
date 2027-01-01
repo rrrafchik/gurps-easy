@@ -1,4 +1,5 @@
 name: Deploy GURPS Easy to GitHub Pages
+run-name: Deploy GURPS Easy to GitHub Pages
 
 on:
   push:

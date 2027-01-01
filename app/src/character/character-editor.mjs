@@ -1105,49 +1105,53 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 ? "На хранении · не влияет на нагрузку"
                 : "Персонаж несёт · учитывается в нагрузке"));
             }
-            if (canEdit && !entry.catalog_id && !entry.library_entry_id) {
+            const removableGlobalQuirk = section === "quirks" && Boolean(entry.library_entry_id);
+            if (canEdit && ((!entry.catalog_id && !entry.library_entry_id) || removableGlobalQuirk)) {
               const actions = el("div", "home-actions");
-              const quickSection = section === "skills" ? "skills" : section === "equipment" && entry.kind === "weapon" ? "weapons" : null;
-              if (quickSection) {
-                const isPinned = draft.combat.quick_access[quickSection].includes(entry.id);
-                const pin = el("button", "button button-secondary", isPinned ? "Убрать из быстрого доступа" : "В быстрый доступ");
-                pin.type = "button";
-                pin.disabled = !isPinned && section === "equipment" && entry.carried === false;
-                pin.addEventListener("click", () => {
-                  const ids = draft.combat.quick_access[quickSection];
-                  draft.combat.quick_access[quickSection] = isPinned ? ids.filter(id => id !== entry.id) : [...ids, entry.id];
-                  markDirty();
-                  renderEntries();
+              if (!removableGlobalQuirk) {
+                const quickSection = section === "skills" ? "skills" : section === "equipment" && entry.kind === "weapon" ? "weapons" : null;
+                if (quickSection) {
+                  const isPinned = draft.combat.quick_access[quickSection].includes(entry.id);
+                  const pin = el("button", "button button-secondary", isPinned ? "Убрать из быстрого доступа" : "В быстрый доступ");
+                  pin.type = "button";
+                  pin.disabled = !isPinned && section === "equipment" && entry.carried === false;
+                  pin.addEventListener("click", () => {
+                    const ids = draft.combat.quick_access[quickSection];
+                    draft.combat.quick_access[quickSection] = isPinned ? ids.filter(id => id !== entry.id) : [...ids, entry.id];
+                    markDirty();
+                    renderEntries();
+                  });
+                  actions.append(pin);
+                }
+                const edit = el("button", "button button-secondary", "Изменить");
+                edit.type = "button";
+                edit.addEventListener("click", () => {
+                  editingId = entry.id;
+                  nameInput.value = entry.name;
+                  notesInput.value = entry.notes;
+                  if (skillDifficultyInput) {
+                    skillDifficultyInput.value = entry.difficulty || "easy";
+                    skillDifficultyInput.disabled = entry.progression_locked === true;
+                  }
+                  if (skillAttributeInput) {
+                    skillAttributeInput.value = entry.attribute || "dx";
+                    skillAttributeInput.disabled = entry.progression_locked === true;
+                  }
+                  if (kindInput) kindInput.value = entry.kind || "item";
+                  if (quantityInput) quantityInput.value = String(entry.quantity ?? 1);
+                  if (equippedInput) equippedInput.checked = entry.equipped === true;
+                  if (weaponFields) for (const [key, input] of Object.entries(weaponFields)) input.value = entry.weapon?.[key] || "";
+                  if (armorFields) for (const [key, input] of Object.entries(armorFields)) input.value = entry.armor?.[key] || "";
+                  if (weaponGroup) weaponGroup.hidden = entry.kind !== "weapon";
+                  if (armorGroup) armorGroup.hidden = entry.kind !== "armor";
+                  if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
+                  if (carriedInput) carriedInput.checked = entry.carried !== false;
+                  submitEntry.textContent = "Сохранить изменения";
+                  editor.hidden = false;
+                  nameInput.focus();
                 });
-                actions.append(pin);
+                actions.append(edit);
               }
-              const edit = el("button", "button button-secondary", "Изменить");
-              edit.type = "button";
-              edit.addEventListener("click", () => {
-                editingId = entry.id;
-                nameInput.value = entry.name;
-                notesInput.value = entry.notes;
-                if (skillDifficultyInput) {
-                  skillDifficultyInput.value = entry.difficulty || "easy";
-                  skillDifficultyInput.disabled = entry.progression_locked === true;
-                }
-                if (skillAttributeInput) {
-                  skillAttributeInput.value = entry.attribute || "dx";
-                  skillAttributeInput.disabled = entry.progression_locked === true;
-                }
-                if (kindInput) kindInput.value = entry.kind || "item";
-                if (quantityInput) quantityInput.value = String(entry.quantity ?? 1);
-                if (equippedInput) equippedInput.checked = entry.equipped === true;
-                if (weaponFields) for (const [key, input] of Object.entries(weaponFields)) input.value = entry.weapon?.[key] || "";
-                if (armorFields) for (const [key, input] of Object.entries(armorFields)) input.value = entry.armor?.[key] || "";
-                if (weaponGroup) weaponGroup.hidden = entry.kind !== "weapon";
-                if (armorGroup) armorGroup.hidden = entry.kind !== "armor";
-                if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
-                if (carriedInput) carriedInput.checked = entry.carried !== false;
-                submitEntry.textContent = "Сохранить изменения";
-                editor.hidden = false;
-                nameInput.focus();
-              });
               const remove = el("button", "button button-secondary", "Удалить");
               remove.type = "button";
               remove.addEventListener("click", () => {
@@ -1161,7 +1165,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 markDirty();
                 renderEntries();
               });
-              actions.append(edit, remove);
+              actions.append(remove);
               row.append(actions);
             }
             list.append(row);

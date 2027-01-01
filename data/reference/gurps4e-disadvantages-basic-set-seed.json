@@ -4,15 +4,15 @@
     "rules": "GURPS Basic Set: Characters, Fourth Edition",
     "pages": "126–127 (русское издание; сверка текста)",
     "status": "curated_seed",
-    "note": "Первая выборка недостатков. Формулировки кратко пересказаны; варианты стоимости вынесены в rules_data. Это не полный каталог."
+    "note": "Первый пакет из 13 базовых недостатков, внесённых в global_library_entries. Это не полный каталог; записи с неполной сверкой помечены в rules_data."
   },
   "entries": [
     {
-      "name": "Несообразительность",
+      "name": "Несообразительный",
       "name_original": "Clueless",
       "entry_type": "disadvantage",
       "summary": "Персонажу трудно понимать юмор, намёки и тонкости социального общения.",
-      "description": "Персонаж редко понимает шутки, особенно направленные на него, и не улавливает образные выражения. Он получает +4 к сопротивлению обольщению, -4 к умению «Хорошие манеры» и обычно -2 к реакции окружающих.",
+      "description": "Персонаж редко понимает шутки, особенно направленные на него, и не улавливает образные выражения. Для распознавания того, что шутят именно над ним, требуется проверка ИН-4. Он получает +4 к сопротивлению Сексапильности и -4 к Хорошим манерам.",
       "cost_mode": "fixed",
       "base_cost": -10,
       "max_level": 1,
@@ -23,7 +23,11 @@
         "notes": [
           "Не путать с отсутствием чувства юмора.",
           "Некоторые ситуации дают бонусы к сопротивлению обольщению, указанные в описании."
-        ]
+        ],
+        "effects": {
+          "sex_appeal_resistance": 4,
+          "etiquette": -4
+        }
       },
       "tags": [
         "социальное",
@@ -77,7 +81,7 @@
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
     },
     {
-      "name": "Холоднокровие",
+      "name": "Холоднокровный",
       "name_original": "Cold-Blooded",
       "entry_type": "disadvantage",
       "summary": "Температура тела персонажа зависит от температуры окружающей среды; холод может ухудшать его физические возможности.",
@@ -158,6 +162,240 @@
       ],
       "source": "GURPS Basic Set: Characters, Fourth Edition",
       "source_page": "127",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Боязливость",
+      "name_original": "Fearfulness",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж нервный и опасливый; недостаток снижает эффективность сопротивления страху и запугивания.",
+      "description": "Каждый уровень вычитается из Воли при проверках на испуг и при сопротивлении допросу или сверхъестественным силам, вызывающим страх. Каждый уровень также добавляется к проверкам Запугивания против персонажа. Волю нельзя снизить ниже 3; максимальный уровень недостатка равен Воле минус 3.",
+      "cost_mode": "per_level",
+      "base_cost": -2,
+      "max_level": null,
+      "rules_data": {
+        "kind": "mental",
+        "levels": true,
+        "cp_value_per_level": -2,
+        "max_level_rule": "Will-3",
+        "effects": {
+          "fright_check_will": -1,
+          "interrogation_resistance_will": -1,
+          "fear_effect_resistance_will": -1,
+          "intimidation_against_character": 1
+        }
+      },
+      "tags": [
+        "ментальное",
+        "страх",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "136",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Боязнь",
+      "name_original": "Dread",
+      "entry_type": "disadvantage",
+      "summary": "Сверхъестественное отторжение от определённого предмета или вещества; персонаж обязан держаться от него на заданном расстоянии.",
+      "description": "Базовая цена -10 CP при запретной дистанции 1 ярд. Каждый дополнительный ярд увеличивает абсолютную цену на 1 CP, максимум до -20 CP при 11 ярдах. Итоговая стоимость умножается на модификатор редкости предмета, по правилам Ослабления. При вынужденном пересечении границы персонаж должен немедленно удалиться; если не может достичь требуемой дистанции, становится беспомощным.",
+      "cost_mode": "variable",
+      "base_cost": null,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "supernatural",
+        "levels": false,
+        "base_cost": -10,
+        "distance_yards": {
+          "min": 1,
+          "max": 11,
+          "base_cost_at_min": -10,
+          "additional_cost_per_yard": -1
+        },
+        "rarity_multiplier_reference": "Weakness",
+        "special_limitation": {
+          "name": "Cannot Be Trapped",
+          "value_percent": -50
+        }
+      },
+      "tags": [
+        "ментальное",
+        "сверхъестественное",
+        "дистанция",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "132",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Брезгливость",
+      "name_original": "Squeamish",
+      "entry_type": "disadvantage",
+      "summary": "Персонажа отталкивают мерзкие и отвратительные вещи; их вид вызывает реакцию как при фобии.",
+      "description": "При виде крови, мелких насекомых и ползучих тварей, мертвецов, слизи и других отталкивающих вещей персонаж реагирует как при Фобии. Это не обычный страх конкретного вида насекомых, рептилий, грязи или призраков.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "self_control": true,
+        "trigger": "вид отвратительных или мерзких вещей",
+        "resolution": "как Phobias"
+      },
+      "tags": [
+        "ментальное",
+        "самоконтроль",
+        "фобия",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "156",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Космическая болезнь",
+      "name_original": "Space Sickness",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж плохо переносит невесомость.",
+      "description": "В невесомости персонаж испытывает недомогание и не может нормально изучать Free Fall. Подробные игровые эффекты следует применять по описанию черты и контексту космической кампании; не смешивать с Временной болезнью (Timesickness).",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "physical",
+        "levels": false,
+        "cp_value": -10,
+        "environment": "zero_gravity",
+        "skill_restriction": "Free Fall",
+        "source_status": "partial_text_extraction_review_required"
+      },
+      "tags": [
+        "физическое",
+        "невесомость",
+        "космос",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "156",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Косный",
+      "name_original": "Hidebound",
+      "entry_type": "disadvantage",
+      "summary": "Персонажу трудно порождать оригинальные мысли и находить творческие решения.",
+      "description": "Персонаж получает штраф -2 ко всем заданиям, требующим творческого или изобретательного подхода.",
+      "cost_mode": "fixed",
+      "base_cost": -5,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -5,
+        "effects": {
+          "creative_tasks": -2
+        }
+      },
+      "tags": [
+        "ментальное",
+        "творчество",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "138",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Кровожадность",
+      "name_original": "Bloodlust",
+      "entry_type": "disadvantage",
+      "summary": "Персонаж стремится убивать врагов и с трудом позволяет им сдаться или отступить.",
+      "description": "В бою персонаж обязан использовать смертельные удары и контрольный выстрел, чтобы убедиться в смерти врага. Проверка самоконтроля нужна, если требуется позволить противнику сдаться, пройти мимо вражеского караула или взять пленного. При провале персонаж пытается убить врага, даже если это нарушает закон, раскрывает его позицию, тратит боеприпасы или нарушает приказ.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "self_control": true,
+        "triggers": [
+          "позволить противнику сдаться",
+          "пройти мимо вражеского караула",
+          "захватить пленного"
+        ],
+        "failure_behavior": "пытается убить врага"
+      },
+      "tags": [
+        "ментальное",
+        "самоконтроль",
+        "бой",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "125",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Ксенофилия",
+      "name_original": "Xenophilia",
+      "entry_type": "disadvantage",
+      "summary": "Персонажа подсознательно привлекают незнакомцы и чужаки, даже если они выглядят опасными или пугающими.",
+      "description": "При каждой встрече с незнакомцем или чужаком требуется проверка самоконтроля. При провале персонаж считает, что тот заинтересован в общении, и стремится к контакту. Бонус к проверкам на испуг при встрече со странными существами: самоконтроль 6 — +4; 9 — +3; 12 — +2; 15 — +1.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "self_control": true,
+        "fright_check_bonus_by_self_control": {
+          "6": 4,
+          "9": 3,
+          "12": 2,
+          "15": 1
+        },
+        "failure_behavior": "стремится к контакту"
+      },
+      "tags": [
+        "ментальное",
+        "самоконтроль",
+        "социальное",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "163",
+      "translation_credit": "Русское издание GURPS Basic Set: Characters"
+    },
+    {
+      "name": "Невезение",
+      "name_original": "Unluckiness",
+      "entry_type": "disadvantage",
+      "summary": "Судьба регулярно вмешивается в дела персонажа самым неподходящим образом.",
+      "description": "Один раз за игровую сессию Мастер может намеренно вмешаться и устроить персонажу неприятность: сорвать важную проверку или обеспечить появление врага в неподходящий момент. Мастер не может напрямую убить персонажа одним лишь Невезением.",
+      "cost_mode": "fixed",
+      "base_cost": -10,
+      "max_level": 1,
+      "rules_data": {
+        "kind": "mental",
+        "levels": false,
+        "cp_value": -10,
+        "frequency": "once_per_session",
+        "gm_complication": true,
+        "cannot_directly_kill_character": true
+      },
+      "tags": [
+        "ментальное",
+        "судьба",
+        "GURPS 4e"
+      ],
+      "source": "GURPS Basic Set: Characters, Fourth Edition",
+      "source_page": "160",
       "translation_credit": "Русское издание GURPS Basic Set: Characters"
     }
   ]

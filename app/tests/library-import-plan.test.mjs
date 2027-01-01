@@ -81,3 +81,27 @@ test("reports exact fields for content conflicts",()=>{
  assert.equal(plan.items[0].reason,"content_mismatch");
  assert.deepEqual(plan.items[0].changed_fields,["base_cost"]);
 });
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+test("newly reviewed Basic Set mental disadvantages retain self-control triggers and sources",()=>{
+ const seedPath=new URL("../../data/reference/gurps4e-disadvantages-basic-set-seed.json",import.meta.url);
+ const catalog=JSON.parse(readFileSync(fileURLToPath(seedPath),"utf8"));
+ const expected={
+  Berserk:"124",
+  Bully:"125",
+  Charitable:"125",
+  "Chronic Depression":"126"
+ };
+ for(const [name,page] of Object.entries(expected)){
+  const entry=catalog.entries.find(item=>item.name_original===name);
+  assert.ok(entry, name+" is present in seed");
+  assert.equal(entry.entry_type,"disadvantage");
+  assert.equal(entry.source_page,page);
+  assert.equal(entry.rules_data.self_control,true);
+  assert.ok(entry.rules_data.trigger||entry.rules_data.triggers, name+" has a trigger");
+  assert.equal(entry.rules_data.source_status,"verified_text");
+ }
+});

@@ -741,9 +741,15 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           catalogSelect.addEventListener("change", refreshModifierPicker);
           const refreshGlobalTraits = async () => {
             try {
-              globalTraitCatalog = await libraryApi.list({ type: entryType, search: traitSearch.value });
-              catalogSelect.replaceChildren(new Option(globalTraitCatalog.length ? "Выберите черту…" : "Ничего не найдено", ""));
-              for (const trait of globalTraitCatalog) {
+              // Full status set is used only to decide whether already-owned traits
+              // are archived. The searchable picker remains limited to active entries.
+              const [allTraits, visibleTraits] = await Promise.all([
+                libraryApi.list({ type: entryType, includeArchived: true }),
+                libraryApi.list({ type: entryType, search: traitSearch.value })
+              ]);
+              globalTraitCatalog = allTraits;
+              catalogSelect.replaceChildren(new Option(visibleTraits.length ? "Выберите черту…" : "Ничего не найдено", ""));
+              for (const trait of visibleTraits) {
                 const cost = trait.base_cost === null ? "стоимость не задана" : `${trait.base_cost} CP${trait.cost_mode === "per_level" ? "/уровень" : ""}`;
                 catalogSelect.append(new Option(`${trait.name} · ${cost}`, trait.id));
               }
@@ -752,8 +758,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               modifierPicker.replaceChildren(el("p", "notice-error", `Не удалось загрузить общую библиотеку: ${errorText(error)}`));
               if (catalogAddButton) catalogAddButton.disabled = true;
             }
-          };
-          traitSearch.addEventListener("change", refreshGlobalTraits);
+          };          traitSearch.addEventListener("change", refreshGlobalTraits);
           modifierPicker.append(el("p", "campaign-status", "Выберите черту для просмотра описания и стоимости."));
           catalogAddButton = button(section === "advantages" ? "Добавить преимущество" : "Добавить недостаток", "button button-secondary");
           catalogAddButton.type = "button";
@@ -1032,16 +1037,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   );
                   increase.type = "button"; decrease.type = "button";
                   const catalogDefinition = entry.library_entry_id
-                    ? (globalTraitCatalog.find(item => item.id === entry.library_entry_id) || {
-                      max_level: entry.max_level, archived_at: null
-                    })
+                    ? globalTraitCatalog.find(item => item.id === entry.library_entry_id)
                     : traitCatalog.find(item => item.id === entry.catalog_id);
-                  increase.disabled = entry.library_entry_id
-                    ? !catalogDefinition || (entry.cost_mode === "fixed" && level > 0)
-                      || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level)
-                    : !catalogDefinition || Boolean(catalogDefinition.archived_at)
-                      || (entry.cost_mode === "fixed" && level > 0)
-                      || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
+                  increase.disabled = !catalogDefinition || Boolean(catalogDefinition.archived_at)
+                    || (entry.cost_mode === "fixed" && level > 0)
+                    || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
                   decrease.disabled = level === 0;
                   const adjustTrait = async (direction, control) => {
                     if (dirty) {

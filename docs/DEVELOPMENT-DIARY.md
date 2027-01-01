@@ -1154,3 +1154,47 @@ Read-only проверены RLS flags, policies, table grants и execute grants
 ### Изменения
 
 - Выполнялись только read-only запросы. Данные, код, миграции, seed и локальная копия не менялись.
+
+
+## 36. Подготовлена append-only коррекция global disadvantage buy-off — 2027-01-02
+
+### Изменения в отдельной feature branch
+
+Создана ветка `fix/ge-027-global-trait-negative-cost` от HEAD `ge-027-11-global-library` (`6ce346d9b65b1e5cced83b2e3a194e2cd8d155ff`).
+
+Добавлены:
+- `supabase/migrations/0059_correct_global_disadvantage_buyoff_cost.sql`
+- `supabase/tests/26_global_disadvantage_buyoff_sign.sql`
+
+Migration 0059:
+- не переписывает опубликованную 0043;
+- читает текущую функцию `adjust_character_global_trait` через `pg_get_functiondef`;
+- заменяет отрицательный `base_cost` на `abs(base_cost)` в расчёте стоимости снятия недостатка;
+- оставляет ledger delta отрицательным, чтобы CP списывались;
+- убирает ошибочный переворот знака при записи points недостатка в character JSON;
+- принимает оба известных исходных состояния: drifted live function и чистую миграционную последовательность, где 0043 уже содержит правильные выражения;
+- останавливается с исключением при неизвестном SQL варианте вместо молчаливого применения.
+
+Regression test 26 проверяет:
+- отрицательное значение points у взятого недостатка;
+- отсутствие автоматического начисления CP при получении недостатка;
+- положительную величину цены buy-off при отрицательном ledger delta;
+- уменьшение available CP;
+- удаление снятого недостатка;
+- повторный idempotent запрос без второго списания.
+
+### PR и проверки
+
+- Открыт draft PR #12: https://github.com/rrrafchik/gurps-easy/pull/12
+- Base: `ge-027-11-global-library`; PR stacked на GE-027.11, не направлен прямо в development.
+- PR содержит только два новых файла (migration + regression test).
+- Статический review проведён по текущей live-функции и checked-in миграции 0043.
+- PostgreSQL SQL regression suite **не запускался**. Текущий workflow не запускается для PR, target которого — `ge-027-11-global-library`; его pull_request filters включают `development` и `ge-027-10-trait-prerequisites`, а push filters — только `development` и `ge-027-11-global-library`. Требуется отдельный способ запустить/расширить CI после согласования, не менять workflow ради одного запуска без необходимости.
+- Не применял migration 0059 к подключённой Supabase. Не запускал изменяющий RPC. Не изменял данные, development, main или локальную рабочую копию.
+
+### Статус / следующий шаг
+
+- Исправление подготовлено, но не проверено исполняемым PostgreSQL тестом и не готово к merge/deploy.
+- PR #12 draft; mergeability GitHub на момент создания вернул `false`, требуется выяснить причину перед интеграцией.
+- Следующий шаг: получить фактический diff/check status PR #12, выяснить mergeability, запустить SQL regression suite в подходящем CI окружении и проверить корректную миграцию как на clean migration chain, так и на drifted live definition. Затем отдельно согласовать целевое Supabase окружение и путь интеграции.
+- Наполнение канонической библиотеки пока не начинать в подключённой БД. Подготовку и проверку seed manifest можно вести параллельно, не меняя данные.

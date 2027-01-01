@@ -20,8 +20,9 @@ export function validateLibrarySeed(data,{maxEntries=10000}={}) {
   if(!name||name.length>160) errors.push(`${at}.name: требуется 1–160 символов`);
   const type=entry.entry_type;
   if(!TYPES.has(type)) errors.push(`${at}.entry_type: неизвестная категория`);
-  const key=`${type}:${name.toLocaleLowerCase("ru")}`;
-  if(name&&seen.has(key)) errors.push(`${at}: дубликат ${name}`); else if(name) seen.add(key);
+  const original=typeof entry.name_original==="string"?entry.name_original.trim():"";
+  const key=`${type}:${original.toLocaleLowerCase("en-US")}`;
+  if(original&&seen.has(key)) errors.push(`${at}: дубликат канонического имени ${original}`); else if(original) seen.add(key);
   if(typeof entry.name_original!=="string"||entry.name_original.length>160) errors.push(`${at}.name_original: требуется строка до 160 символов`);
   for(const field of ["summary","description"]) if(typeof entry[field]!=="string"||entry[field].length>(field==="summary"?2000:20000)) errors.push(`${at}.${field}: некорректная строка`);
   if(!COST_MODES.has(entry.cost_mode)) errors.push(`${at}.cost_mode: неизвестная модель стоимости`);
@@ -37,11 +38,21 @@ export function validateLibrarySeed(data,{maxEntries=10000}={}) {
   if(entry.license_note!==undefined&&(typeof entry.license_note!=="string"||entry.license_note.length>1000)) errors.push(`${at}.license_note: строка до 1000 символов`);
   if(type==="disadvantage"&&["fixed","per_level"].includes(entry.cost_mode)&&entry.base_cost>=0) errors.push(`${at}.base_cost: недостаток должен иметь отрицательную стоимость CP`);
   if(type==="advantage"&&["fixed","per_level"].includes(entry.cost_mode)&&entry.base_cost<0) errors.push(`${at}.base_cost: преимущество не может иметь отрицательную стоимость CP`);
-  if(["advantage","disadvantage"].includes(type)&&entry.cost_mode==="variable"&&Array.isArray(entry.rules_data?.variants)){
-   entry.rules_data.variants.forEach((variant,i)=>{
-    const perLevel=type==="advantage"&&entry.rules_data?.levels===true&&variant?.cp_per_level!==undefined;
-     const value=perLevel?variant.cp_per_level:(type==="disadvantage"?variant?.cp_value:(variant?.cp_value??variant?.cost));
+  if(["advantage","disadvantage"].includes(type)&&entry.cost_mode==="variable"){
+   const rules=entry.rules_data||{};
+   const variants=Array.isArray(rules.variants)?rules.variants:null;
+   const levelOptions=Array.isArray(rules.level_options)?rules.level_options:null;
+   const hasFormula=type==="disadvantage"&&rules.distance_yards&&Number.isInteger(rules.distance_yards.min)&&Number.isInteger(rules.distance_yards.max)&&rules.distance_yards.max>=rules.distance_yards.min&&typeof rules.rarity_multiplier_reference==="string";
+   const hasEnumerated=variants&&variants.length>0;
+   const hasLevels=rules.levels===true&&levelOptions&&levelOptions.length>0;
+   if([hasFormula,hasEnumerated,hasLevels].filter(Boolean).length!==1) errors.push(`${at}.rules_data: variable требует ровно одну явную модель — variants, level_options или проверяемую формулу`);
+   if(variants) variants.forEach((variant,i)=>{
+    const perLevel=type==="advantage"&&rules.levels===true&&variant?.cp_per_level!==undefined;
+    const value=perLevel?variant.cp_per_level:(type==="disadvantage"?variant?.cp_value:(variant?.cp_value??variant?.cost));
     if(!Number.isInteger(value)||(type==="disadvantage"?value>=0:value<0)||(perLevel&&value<1)) errors.push(`${at}.rules_data.variants[${i}]: некорректная стоимость CP`);
+   });
+   if(levelOptions) levelOptions.forEach((option,i)=>{
+    if(!Number.isInteger(option?.level)||option.level<1||!Number.isInteger(option?.cp_value)||(type==="disadvantage"?option.cp_value>=0:option.cp_value<0)) errors.push(`${at}.rules_data.level_options[${i}]: некорректный уровень или стоимость CP`);
    });
   }
   if(type==="perk"){

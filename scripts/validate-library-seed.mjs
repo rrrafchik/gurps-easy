@@ -42,7 +42,7 @@ export function validateLibrarySeed(data,{maxEntries=10000}={}) {
    const rules=entry.rules_data||{};
    const variants=Array.isArray(rules.variants)?rules.variants:null;
    const levelOptions=Array.isArray(rules.level_options)?rules.level_options:null;
-   const hasFormula=type==="disadvantage"&&rules.distance_yards&&Number.isInteger(rules.distance_yards.min)&&Number.isInteger(rules.distance_yards.max)&&rules.distance_yards.max>=rules.distance_yards.min&&typeof rules.rarity_multiplier_reference==="string";
+   const hasFormula=(type==="disadvantage"&&rules.distance_yards&&Number.isInteger(rules.distance_yards.min)&&Number.isInteger(rules.distance_yards.max)&&rules.distance_yards.max>=rules.distance_yards.min&&typeof rules.rarity_multiplier_reference==="string")||(type==="advantage"&&Array.isArray(rules.cost_factors)&&rules.cost_factors.length>0)||(type==="advantage"&&Array.isArray(rules.group_costs)&&rules.group_costs.length>0);
    const hasEnumerated=variants&&variants.length>0;
    const hasLevels=rules.levels===true&&levelOptions&&levelOptions.length>0;
    if([hasFormula,hasEnumerated,hasLevels].filter(Boolean).length!==1) errors.push(`${at}.rules_data: variable требует ровно одну явную модель — variants, level_options или проверяемую формулу`);

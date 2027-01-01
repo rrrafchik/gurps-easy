@@ -342,3 +342,25 @@ test("validates Talent variants using positive CP-per-level costs", () => {
   assert.deepEqual(talent.rules_data.variants.map(variant=>variant.cp_per_level),[5,10,15]);
   assert.equal(validateLibrarySeed(data).some(error=>error.includes("entries[109].rules_data.variants")),false);
 });
+
+
+test("rejects variable traits without an explicit cost model",()=>{
+ const data=structuredClone(valid);
+ data.entries[0]={...data.entries[0],entry_type:"disadvantage",name:"Неясная цена",name_original:"Unclear Cost",cost_mode:"variable",rules_data:{}};
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes("variable требует ровно одну явную модель")));
+});
+test("accepts Chummy discrete level options as a variable cost model",()=>{
+ const data=structuredClone(valid);
+ data.entries[0]={...data.entries[0],entry_type:"disadvantage",name:"Общительный",name_original:"Chummy",cost_mode:"variable",rules_data:{levels:true,level_options:[{level:1,cp_value:-5},{level:2,cp_value:-10}]}};
+ assert.deepEqual(validateLibrarySeed(data),[]);
+});
+test("accepts Dread parameterized distance formula metadata",()=>{
+ const data=structuredClone(valid);
+ data.entries[0]={...data.entries[0],entry_type:"disadvantage",name:"Боязнь",name_original:"Dread",cost_mode:"variable",rules_data:{distance_yards:{min:1,max:11},rarity_multiplier_reference:"Weakness"}};
+ assert.deepEqual(validateLibrarySeed(data),[]);
+});
+test("detects duplicate canonical English identities even when Russian names differ",()=>{
+ const data=structuredClone(valid);
+ data.entries.push({...data.entries[0],name:"Другое название"});
+ assert.ok(validateLibrarySeed(data).some(error=>error.includes("дубликат канонического имени")));
+});

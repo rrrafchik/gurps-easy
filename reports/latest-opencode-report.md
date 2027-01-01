@@ -1,62 +1,60 @@
-# Latest development report — GE-024.4, GE-027 and GE-026 handoff
+# Отчёт — универсальная инструкция продолжения работы
 
-## Scope
+## Задача
 
-User approved two fixes: (1) consolidate NPC editor into one short NPC card plus one JSON import/stat block supporting GURPS Easy and external JSON; (2) add CP progression, with GM awards, owner spending and campaign-configurable self/approval/disabled policy. User also asked to proceed to the next item in the development diary.
+Создать постоянную инструкцию для восстановления контекста и продолжения разработки GURPS Easy в новом чате.
 
-## NPC card — GE-024.4
+## Исходное состояние
 
-- Replaced fragmented NPC JSON fields with one public-facing NPC card and one stat-block import field.
-- Supports `.json` file upload or pasted JSON, 32 KB limit, malformed/non-object rejection, native GURPS Easy and common external wrapper recognition. Unknown source fields remain preserved in the GM-only stat block.
-- GM sees a collapsible JSON stat block; player-visible projection excludes stat_block and GM notes.
-- Append-only migration 0027 consolidates legacy stats/skills/advantages/disadvantages/abilities/equipment/secrets into stat_block and tightens player visibility allowlist.
-- JavaScript and database CI passed for the NPC slice (run 51652326115, commit c803376052a142cee51651eaa5d9993d92bf0d95).
-- Manual Chrome role acceptance after local migration 0027 remains pending.
+- Репозиторий: `rrrafchik/gurps-easy`
+- Ветка: `development`
+- Исходный HEAD: `d6c397c769bb6bc1e8e15c021ee467da36e75982`
+- Требование пользователя: поместить универсальную инструкцию в GitHub рядом с `docs/DEVELOPMENT-DIARY.md`.
 
-## Character progression — GE-027 (partial)
+## Выполнено
 
-- Added `secondary_adjustments` to normalized character data, validation and derived calculations.
-- Added append-only migration 0028 with campaign advancement policies, CP ledger and secure RPCs for account balance, GM awards, policy read/update and atomic +HP/+FP purchases.
-- UI shows earned/spent/available CP; GM can award CP; character owner can buy +1 maximum HP (2 CP) or +1 maximum FP (3 CP).
-- HP/FP purchases are performed in one SQL transaction with balance validation and character update; current HP/FP remain separate in character_states.
-- GM campaign policy can set categories to self, approval or disabled. HP/FP purchase RPC explicitly blocks non-self policy. Default policy: self for basic/secondary stats, approval for skills/advantages/disadvantages/abilities.
-- Security hardening allowlist contains only implemented authenticated business RPCs. Draft generic request/review functions/tables are not granted to authenticated until each purchase can be atomically applied to a structured trait; UI does not expose a false-positive request flow.
-- Added SQL regression for GM award, account balance, HP cost, insufficient funds, player award denial, stranger privacy, and campaign approval blocking self-purchase.
-- JavaScript and database jobs passed in CI run 51652431706 on commit 48a4340ab0214d8cb1b4574f0369c48ee1ef77ce.
-- GE-027 is NOT complete: request queue and real purchases for attributes/skills/advantages/disadvantages/abilities require further implementation, GURPS source-backed cost/prerequisite catalog, concurrency tests and UI. Current base attribute editing still needs integration with CP accounting before full advancement acceptance.
-- Manual browser acceptance for CP/HP/FP not run.
+Создан файл `docs/CONTINUATION-INSTRUCTIONS.md`.
 
-## Next diary stage — GE-026 operational readiness
+Он задаёт воспроизводимый порядок:
+- чтение `AGENTS.md`, инструкции продолжения, дневника, статуса проекта, README отчётов и latest report;
+- чтение документов активной задачи и доступного контекста чата;
+- проверка HEAD, веток, PR, фактического состояния файлов и CI;
+- разрешение конфликтов между пользовательскими указаниями, проектными инструкциями и историческими записями;
+- выбор ближайшего согласованного незавершённого шага;
+- правила GURPS source verification, проектной архитектуры, GitHub и Supabase;
+- планирование, реализация, тестирование, отчётность и критерии достоверности статусов;
+- условия обращения к пользователю;
+- защита от ложных заявлений о локальной синхронизации, изменениях БД и прохождении тестов.
 
-- GE-026 documentation baseline exists and local Node/Supabase instructions are current.
-- Actual staging deployment, reverse proxy/HTTPS, SMTP configuration and full backup/restore drill cannot be executed from this repository-only session. They require a separate staging host/environment and operator-provided access/configuration.
-- No production server was changed; no database reset or destructive operation performed.
-- Next actionable external dependency: user provides/chooses a staging server or local clean test host, deployment topology and a safe backup destination. Restore must be tested in a separate clean environment, never over the user's working database.
+В `docs/DEVELOPMENT-DIARY.md` добавлена сводная запись №53 со ссылкой на назначение и содержание инструкции.
 
-## Branch and checks
+## Изменённые файлы
 
-- All work was committed to `development`; `main` untouched.
-- Latest code-validation commit: `48a4340ab0214d8cb1b4574f0369c48ee1ef77ce` (CI run 51652431706: JavaScript PASS, Database PASS).
-- Subsequent commits update documentation and diary; their CI is checked separately before reporting final completion.
-- Local Chrome, Docker and Supabase were not run by the assistant. The user must pull and apply migrations 0027–0028 locally before browser acceptance.
+- `docs/CONTINUATION-INSTRUCTIONS.md` — новый документ.
+- `docs/DEVELOPMENT-DIARY.md` — запись №53.
 
-## Required user-side verification after pull
+## Проверки
 
-1. `git pull --ff-only origin development`
-2. `npx supabase migration list` — Local and Local DB should match through 0028.
-3. `npx supabase migration up` — apply pending append-only migrations; do not reset.
-4. Start `npx --yes http-server app -p 5173`.
-5. Test NPC JSON import as Owner/GM, confirm player sees only published short fields and never the stat block.
-6. Test GM CP award, player balance, +HP/+FP purchases, insufficient balance, reload persistence, and campaign policy `approval` blocking direct purchase.
+- Инструкция повторно прочитана из GitHub после создания.
+- Дневник обновлён с проверкой исходного HEAD и актуального blob SHA.
+- Текущий HEAD проверен перед обновлением отчёта.
+- Продуктовые unit/integration/SQL тесты не запускались: изменения документационные.
+- GitHub Actions для этой документационной задачи отдельно не запускался/не проверялся.
 
-Do not mark GE-024.4 or GE-027 manually accepted until these browser checks are reported.
+## База данных и локальная копия
 
+- Supabase не изменялась.
+- Локальная рабочая копия пользователя не синхронизировалась.
+- Продуктовый код не изменялся.
 
-## Corrective UI slice — NPC sheet and character advancement
+## Коммиты
 
-- Branch: fix/npc-sheet-and-character-advancement.
-- NPC materials now render as file-like icon cards. Opening a card displays a sheet with sections for overview, attributes, skills, advantages, disadvantages, abilities, equipment, secrets and unknown data.
-- GM can edit/save the source stat block in the sheet's JSON section. Arbitrary external formats are preserved and grouped where recognized; semantic conversion into native GURPS fields is not claimed.
-- Secrets are again a separate GM-only NPC field. Append-only migration 0029 extracts legacy secrets from stat_block and keeps secrets outside the player-visible allowlist.
-- The ordinary character editor now has a dedicated Development tab. CP balance, GM awards and owner purchases (+1 max HP for 2 CP, +1 max FP for 3 CP) are placed there. Current HP/FP remain separate.
-- JavaScript syntax/unit tests and database migration/regression CI are pending PR run. No local browser test was performed. Do not mark the slice manually accepted until Owner/GM/Player browser checks pass.
+- Инструкция: `5b8964678a6c7390868eb9a34dd1219c43e12273`
+- Дневник: `3a477bc29e05e2df20c0b0b88fb834d9249f5c11`
+- Отчёт: будет зафиксирован отдельным коммитом.
+
+## Ограничения и следующий шаг
+
+Это универсальная инструкция процесса, а не замена актуальным спецификациям, коду, CI или истории чата. В новом диалоге необходимо перепроверять текущие факты, а не считать статусы из старых записей действующими.
+
+Следующий рабочий этап определяется актуальными пользовательскими указаниями и документами проекта. Последняя конкретная рабочая линия перед этой документационной задачей — расширение и проверка каталога недостатков GURPS Basic Set; состояние CI миграции 0060 требует повторной проверки. Не применять миграции в live Supabase без требуемого согласования.

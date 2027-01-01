@@ -32,22 +32,16 @@ begin
    select value from jsonb_array_elements(case when jsonb_typeof(c.data->'perks')='array' then c.data->'perks' else '[]'::jsonb end)
   ) trait
   where trait.value->>'library_entry_id' in (
-   '1f1339cf-6fba-44d9-9557-2455539f8a62',
-   '173c8226-7de3-4cbe-848f-6757224e8500',
-   '7fc4c8eb-6679-4faf-a755-cec33dfdf26d',
-   'a8e78267-4868-4441-8378-1ab6bc1b4900',
-   'af78c654-8c91-4662-8be2-6b165097bdb5',
-   'a2d3fc28-d020-44c1-8688-c9029d48210b'
+   select id::text from public.global_library_entries
+   where entry_type='disadvantage' and is_homebrew=false
+   and name_original in ('Bad Smell','Clueless','Code of Honor','Cold-Blooded','Colorblindness','Lunacy')
   )
  ) or exists(
   select 1 from public.character_global_trait_operations
   where library_entry_id in (
-   '1f1339cf-6fba-44d9-9557-2455539f8a62',
-   '173c8226-7de3-4cbe-848f-6757224e8500',
-   '7fc4c8eb-6679-4faf-a755-cec33dfdf26d',
-   'a8e78267-4868-4441-8378-1ab6bc1b4900',
-   'af78c654-8c91-4662-8be2-6b165097bdb5',
-   'a2d3fc28-d020-44c1-8688-c9029d48210b'
+   select id from public.global_library_entries
+   where entry_type='disadvantage' and is_homebrew=false
+   and name_original in ('Bad Smell','Clueless','Code of Honor','Cold-Blooded','Colorblindness','Lunacy')
   )
  ) then
   raise exception '0059 aborted: at least one entry is referenced by current or historical character data';

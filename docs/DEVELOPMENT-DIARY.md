@@ -2212,3 +2212,12 @@ PR #11 остаётся open/Draft; head branch `ge-027-11-global-library`, base
 Каждая запись имеет entry_type=disadvantage, cost_mode=fixed, отрицательную стоимость в base_cost, краткий пересказ последствий и источник B25. Записи вставляются идемпотентно по entry_type + нормализованному name_original. Не добавлялись положительные уровни Wealth (это преимущества), и не дублировался Debt.
 
 Feature commit: `456ae2702f4fc7b4182acadd94cf4402cccb9bc4`. На момент записи push CI запущен, результат ещё не получен. Live Supabase не менялась.
+
+
+## 85. First Basic Set advantages batch — 2027-01-02
+
+После закрытия проверки недостатков и причуд продолжено заполнение общей библиотеки: создана migration 0072 с первыми 20 преимуществами из curated seed `data/reference/gurps4e-advantages-basic-set-seed.json` (всего в seed 120 записей). Добавлены: 360° Vision, Absolute Direction, Absolute Timing, Acute Senses, Affliction, Allies, Amphibious, Animal Empathy, Brachiator, Channeling, Clairsentience, Danger Sense, Daredevil, Dark Vision, Rapid Healing, Rapier Wit, Alternate Identity, Ambidexterity, Binding, Breath-Holding.
+
+Данные перенесены из структурированного seed с сохранением cost_mode, base_cost, max_level, rules_data, tags и источников. Для NULL integer-полей применён явный cast `NULL::integer`. Импорт идемпотентен по entry_type + canonical English name.
+
+Commit: `c94e428e3961cab6584a10e505ade4682ae42802`, blob `85addb6c59cdf7ea506e6d6b18d995b1fc13593c`. Push CI запущен, результат ожидается. Миграции 0071 до этого прошли Database CI; JavaScript/Deploy также успешны. Live Supabase не менялась.

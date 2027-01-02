@@ -3037,3 +3037,64 @@ Read-only only: БД, код, seed, миграции и тесты не изме
 Для текущего reconciliation классифицировать rules_data conflicts как **контентные/отображаемые**, а не как действующие вычислительные изменения. Приоритет всё равно высокий для достоверности данных. Не строить автоматические effects на текущем свободном JSON без отдельной спецификации. Перед будущим внедрением расчётов недостатков потребуется отдельная domain schema и тест-план.
 
 Read-only audit: код, тесты, DB и seed не изменялись.
+
+
+## Блок 31 — reconciliation disposition и review миграций 0059/0060 — 2027-01-02
+
+Цель блока — завершить бесконечное сравнение и зафиксировать исполнимое решение. Статус решений ниже — рабочая рекомендация, не разрешение на live deployment.
+
+### 1. Disposition по 22 conflicts
+
+**Preserve DB (пока):**
+- Motion Sickness — DB содержит полную проверенную механику HT и модификаторов; seed её опускает.
+- Slow Eater — DB содержит длительность еды и дневную потерю времени; seed опускает.
+- Megalomania — DB содержит реакционные модификаторы, подтверждённые текстом B144; seed их опускает.
+- Clueless — сохранить подтверждённые эффекты и отдельную реакцию; перед унификацией устранить дублирование root/effects на уровне схемы.
+- Callous — сохранить DB note, не теряя совпадающие механические поля.
+
+**Adopt/merge seed after normalization (контентная рекомендация):**
+- Colorblindness — добавить в DB шесть skill modifiers из seed; они прямо подтверждаются B127.
+- Cold-Blooded — заменить review-only placeholders на два температурных порога 50°F/65°F и профили; подтверждаются B126–127. Проверить текст целиком перед применением.
+- Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness — удалить только технический source_status drift либо унифицировать его в общей схеме; mechanics не менять.
+- Killjoy, Laziness, Slow Riser, Space Sickness — редакционные различия требуют выбрать более полный/точный текст, но не менять rules_data механики.
+- Code of Honor — не принимать миграционную схему трёх вариантов без переработки: Basic Set B127–128 описывает несколько конкретных кодексов и общую формулу стоимости −5/−10/−15; «три фиксированных варианта» не являются исчерпывающей моделью. Нужна модель custom code description + pricing rubric.
+- Bad Smell — migration 0059 формулирует возможность скрыть запах парфюмерией, но точный текст статьи не был получен в текущем extracted range; сохранить unresolved до просмотра точной страницы.
+- Lunacy — migration 0059 содержит фазы Луны, Will−2/SC−2 и временную Laziness, которых нет в доступном извлечённом фрагменте B143. Сохранить unresolved; не применять неподтверждённые эффекты.
+
+### 2. Migration 0059 — не готова к применению
+
+Файл `supabase/migrations/0059_sync_reviewed_basic_disadvantages.sql` делает UPDATE шести live rows и меняет summary/description/rules_data. Identity, цена и max_level не меняются.
+
+Однако:
+- Lunacy содержит расширенную фазовую механику, не подтверждённую доступным source extract.
+- Code of Honor упрощён до трёх вариантов и может неверно представлять набор кодексов/ценовую модель Basic Set.
+- Bad Smell содержит unresolved perfume interpretation.
+- Guard проверяет текущие character arrays и operations, но не все возможные исторические snapshots/JSON shapes; отсутствие найденных references не доказывает абсолютную безопасность.
+- Миграция целиком abort-ится, если хотя бы одна из шести строк отсутствует или архивирована, а не обрабатывает подтверждённые записи независимо.
+
+**Disposition:** 0059 — HOLD. Переделать на атомарные, независимо guarded updates для подтверждённых записей; Lunacy/Code of Honor/Bad Smell вынести из этого пакета до source verification. Не применять к live.
+
+### 3. Migration 0060 — условно пригодна, но требует hardening
+
+Файл `0060_add_four_basic_mental_disadvantages.sql` вставляет Berserk, Bully, Charitable, Chronic Depression; проверяет 0 или 4 canonical identities и вставляет только при нуле.
+
+Плюсы: одна транзакция, явная identity guard, source/page fields, seed additions уже имеют test assertions.
+
+Риски:
+- guard использует lower(name_original), но не фильтрует archived_at/is_homebrew; архивные записи могут вызвать «all four exist» и пропустить отсутствующие active entries.
+- all-four check не сравнивает содержимое существующих строк; 4 неправильные/дубликатные записи приводят к skip.
+- миграция не сверяет данные с canonical seed, поэтому seed/migration drift возможен.
+- нет отдельного preflight output по каждой identity.
+
+**Disposition:** 0060 не применять как есть. Перед deployment сделать проверку identity с active/archive/homebrew breakdown, сверить каждую вставляемую строку с seed и добавить тесты partial/archived/duplicate/conflicting existing identities. После hardening миграция может быть применена отдельно от 0059.
+
+### 4. Следующий шаг — уже реализация, не новый аудит
+
+Подготовить конкретный patch:
+1. 0059 разделить/сузить и исключить неподтверждённые три записи.
+2. 0060 harden identity guard и тесты.
+3. Подготовить reconciliation для подтверждённых контентных полей, не перезаписывая более полные DB summaries/description.
+4. Запустить локальные tests и CI.
+5. Сначала review migration diff и согласовать; live Supabase не менять автоматически.
+
+Все выводы — на основе текущих seed/migration/code и русского Basic Set. Изменения не вносились; DB/seed/code/migrations/tests остались неизменными.

@@ -1,23 +1,24 @@
-# Отчёт — GE-027.11: заполнение общей библиотеки Basic Set
+# Отчёт — GE-027.11: наполнение общей библиотеки Basic Set
 
-## Последний завершённый пакет недостатков
+## Преимущества
 
-Migration 0071 добавила три отрицательных уровня Wealth из Basic Set B25: Dead Broke (−25 CP), Poor (−15 CP), Struggling (−10 CP). Database CI для 0071 прошёл успешно.
+Curated seed содержит 120 преимуществ Basic Set. Миграции 0072–0074 добавляют первые 60 записей тремя пакетами по 20:
 
-## Текущий пакет преимуществ
+- 0072: 360° Vision, Absolute Direction, Absolute Timing, Acute Senses, Affliction, Allies, Amphibious, Animal Empathy, Brachiator, Channeling, Clairsentience, Danger Sense, Daredevil, Dark Vision, Rapid Healing, Rapier Wit, Alternate Identity, Ambidexterity, Binding, Breath-Holding.
+- 0073: Catfall, Combat Reflexes, Common Sense, Discriminatory Hearing, Discriminatory Smell, Discriminatory Taste, Doesn't Breathe, Doesn't Eat or Drink, Doesn't Sleep, Eidetic Memory, Fearlessness, Fit, Flexibility, Hard to Subdue, Hermaphromorph, High Manual Dexterity, High Pain Threshold, Higher Purpose, Hyperspectral Vision, Illuminated.
+- 0074: Improved G-Tolerance, Indomitable, No Blood, No Brain, No Eyes, No Head, No Neck, No Vitals, Unliving, Intuition, Invisibility, Pressure Support, Protected Sense, Psi Static, Psychometry, Reawakened, Recovery, Reduced Consumption, Regrowth, Radiation Tolerance.
 
-Migration 0072 добавляет первые 20 записей из curated advantages seed (всего 120 записей): 360° Vision, Absolute Direction, Absolute Timing, Acute Senses, Affliction, Allies, Amphibious, Animal Empathy, Brachiator, Channeling, Clairsentience, Danger Sense, Daredevil, Dark Vision, Rapid Healing, Rapier Wit, Alternate Identity, Ambidexterity, Binding, Breath-Holding.
+Все поля миграций переносятся из seed; импорты идемпотентны по entry_type и canonical English name. Integer NULL поля имеют явный cast.
 
-Все поля перенесены из seed; NULL для integer-колонок типизирован явно. Импорт идемпотентен по entry_type и name_original.
+## CI
 
-Commit: `c94e428e3961cab6584a10e505ade4682ae42802`; blob: `85addb6c59cdf7ea506e6d6b18d995b1fc13593c`. CI push запущен, окончательный результат ещё не подтверждён.
+Для head commit `1c93465947b6b3057e0607cca42617fae862af9e` PR Application/Database checks и push Deploy запущены и выполнялись на момент обновления. Не объявлять их успешными до завершения.
 
-## Состояние
+## Предыдущие категории
 
-- Disadvantages seed: 39 записей, все canonical names сопоставлены с миграциями 0061–0068.
-- Дополнительные записи недостатков из указателя: migration 0069.
-- Quirks: 31 запись из curated seed в migration 0070.
-- Negative Wealth: 3 записи в migration 0071.
-- Advantages seed: 120 записей; пакет 0072 содержит первые 20, остальные будут добавляться последовательными пакетами.
+- Disadvantages: seed 39 + дополнительные индексные записи.
+- Quirks: 31.
+- Negative Wealth: 3.
+- Advantages: первые 60 из 120.
 
-PR #11 остаётся Draft, base `ge-027-10-trait-prerequisites`. Live Supabase не менялась.
+PR #11 остаётся Draft; base `ge-027-10-trait-prerequisites`. Live Supabase не менялась.

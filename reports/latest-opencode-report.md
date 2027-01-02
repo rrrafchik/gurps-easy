@@ -1,46 +1,40 @@
-# Отчёт — GE-027.11: трассировка summary truncation через live Supabase/API/UI
+# Отчёт — GE-027.11: reconciliation audit seed ↔ live DB
 
-## 1. Live DB — подтверждённое состояние
+## Итог по import planner signature
 
-Supabase project gurps-easy (ref ayoihlurhpsszktkveeq), ACTIVE_HEALTHY, PostgreSQL 17.12.
+Read-only export live DB (35 active disadvantage rows) сопоставлен с 39 seed entries по identity и нормализации, воспроизводящей scripts/plan-library-import.mjs:
 
-В public.global_library_entries:
-- 35 активных disadvantage rows;
-- 0 архивных;
-- 10 summary ровно по 145 символов: Bad Smell, Oblivious, One Arm, One Eye, Paranoia, Stubbornness, Jealousy, Gluttony, Stuttering, No Sense of Smell/Taste.
-- Девять из этих десяти (все, кроме Bad Smell) совпадают с текущими оборванными seed summaries. Bad Smell: DB 145 chars, seed 147 chars.
-- CHECK constraint разрешает summary до 2000 символов. Ограничения на 145/150 нет.
+| Action | Count |
+|---|---:|
+| unchanged | 13 |
+| conflict | 22 |
+| insert | 4 |
+| update | 0 |
 
-Итак, обрыв уже сохранён в БД. Это не только дефект локального seed preview.
+**Исправление предыдущего вывода:** блок 27 утверждал, что совпадений нет. Это было неверно из-за прямого сравнения без planner normalization. После canonical JSON, сортировки tags и нормализации nullable text — 13 записей unchanged.
 
-## 2. Миграции
+## 22 conflicts
 
-Live migration history заканчивается на 0058_historical_library_mechanics_immutable. 0059 и 0060 не применены. В live DB отсутствуют четыре записи seed: Berserk, Bully, Charitable, Chronic Depression. Файлы миграций в GitHub не равны факту применения миграций в live Supabase.
+`rules_data` diff есть у 17 записей: Clueless, Code of Honor, Cold-Blooded, Colorblindness, Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness, Callous, Lunacy, Megalomania, Motion Sickness, Slow Eater, Bad Smell.
 
-## 3. API/UI
+Остальные conflicts связаны с summary/description/tags/license_note. License_note drift нельзя считать косметическим без проверки атрибуции. Unchanged не означает verified against Basic Set: несколько совпадающих summary остаются оборванными.
 
-- library-api.mjs list() возвращает RPC rows без обрезки; save() trim-ит и проверяет максимум 2000 символов.
-- list_global_library_entries возвращает e.* без substring/left.
-- library-view.mjs выводит entry.summary напрямую.
+## Missing entries
 
-Текущая цепочка API/UI не обрезает summary. Вероятное место возникновения — до записи в БД (authoring/исторический импорт/ручная загрузка); конкретный источник пока unverified.
+Berserk, Bully, Charitable, Chronic Depression отсутствуют в live DB. Миграция 0060 не применена.
 
-## 4. Seed ↔ live DB
+## Usage references
 
-- Seed: 39 entries.
-- Live DB: 35 соответствующих identities, 4 отсутствуют.
-- 35 identities найдены, но ни одна запись не совпадает полностью по всем signature fields. Различия включают description, rules_data, tags, license_note и summary.
-- Массовый upsert небезопасен. Нужен построчный diff и проверка references/usage до любого обновления.
-- Выполнено read-only сопоставление по основным полям. Node import planner локально не запускался.
+FK references на global_library_entries: character_global_trait_operations.library_entry_id и character_global_perk_operations.library_entry_id. Обе таблицы пусты. Поиск ID entries в characters.data::text не нашёл совпадений. Это не исключает логические ссылки по имени, snapshots и клиентское состояние; до update требуется дополнительный аудит.
 
-## 5. Документы и ограничения
+## Рекомендация
 
-- Inventory block 27: commit 10e9b2b0b240b664bc84c68ce935f3bb9b1b1afb; blob SHA e8eeb19d7ff7037e02b1fe6804b66388ecc22124.
-- Diary entry №71 добавлена отдельным коммитом.
+Массовый upsert запрещён до ручного разбора. Следующий блок — field-level audit 17 rules_data conflicts и отдельная проверка license_note drift.
+
+## Документы
+
+- Inventory block 28: commit 8acd6acd7a28092ea5d447cee267770af0ad8df9, blob SHA f059eaa7701abdad613ac31f4328347125d08b72.
+- Diary entry №72 добавлена отдельным коммитом.
 - Latest report обновлён отдельным коммитом.
 
-Не менялись БД, миграции, код, тесты и JSON seed. Не запускались planner, Node tests, CI. 0059/0060 не применялись.
-
-## 6. Следующий шаг
-
-Построить полный diff 35 записей с классификацией расхождений, проверить references/usage и подготовить безопасный reconciliation proposal. Никаких массовых UPDATE до отдельного согласования.
+Все запросы к Supabase были read-only. DB, seed, migrations, tests и product code не менялись.

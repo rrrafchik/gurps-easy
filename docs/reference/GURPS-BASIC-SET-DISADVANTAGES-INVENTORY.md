@@ -3098,3 +3098,34 @@ Read-only audit: код, тесты, DB и seed не изменялись.
 5. Сначала review migration diff и согласовать; live Supabase не менять автоматически.
 
 Все выводы — на основе текущих seed/migration/code и русского Basic Set. Изменения не вносились; DB/seed/code/migrations/tests остались неизменными.
+
+
+## Блок 32 — hardening migration 0060 и SQL integrity test — 2027-01-02
+
+Выполнено первое прикладное исправление после завершения аудита.
+
+### Изменения migration 0060
+
+Файл `supabase/migrations/0060_add_four_basic_mental_disadvantages.sql`:
+- identity guard теперь учитывает все записи, включая archived и Homebrew;
+- проверяет одновременно общее число строк, активные строки, Homebrew и число уникальных canonical identities;
+- вставка выполняется только при полном отсутствии всех четырёх canonical identities;
+- повторный запуск пропускается только если все четыре записи активны, non-Homebrew и совпадают по source page, fixed cost, max_level и ключевым `rules_data` значениям;
+- частичный набор, архивная запись, Homebrew collision, дубликат или содержательный конфликт вызывают явную ошибку вместо тихого пропуска/дублирования.
+
+### SQL integrity test
+
+Добавлен `supabase/tests/21_basic_disadvantage_seed_integrity.sql`:
+- проверяет ровно четыре записи Berserk/Bully/Charitable/Chronic Depression;
+- проверяет отсутствие archived duplicates;
+- проверяет canonical source, страницы 124–126, CP cost, fixed mode, max_level, self_control и source_status;
+- выполняется в транзакции с rollback.
+
+### Границы проверки
+
+- Migration 0059 не изменялась и остаётся HOLD: Code of Honor, Lunacy и Bad Smell не получили достаточной source verification.
+- Migration 0060 не применялась к live Supabase.
+- Тест добавлен, но в этом блоке не запускался: локальный runtime/CI не был запущен. Не заявлять SQL PASS до CI.
+- DB и seed не изменялись. Обновлены только migration 0060 и новый SQL test.
+
+Следующий шаг: запустить PR CI и устранить ошибки. Если CI пройдёт, отдельно review SQL execution semantics и проверить миграцию на чистой CI базе; live deployment не выполнять без согласования.

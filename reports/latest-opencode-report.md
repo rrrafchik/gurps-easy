@@ -1,40 +1,29 @@
-# Отчёт — GE-027.11: parity migration 0060 и JSON seed
+# Отчёт — GE-027.11: аудит качества summaries (Motion Sickness)
 
-## Результат
+## Найденный дефект
 
-Ручное сопоставление migration 0060 и JSON seed подтвердило совпадение четырёх записей по всем общим полям:
+В JSON seed запись Motion Sickness (Basic Set B144, −10 CP) содержит оборванное поле summary: текст заканчивается на «…при успехе ». Основное description и источник указывают продолжение: при успехе персонаж просто плохо себя чувствует и получает −2 к ЛВ, ИН и умениям. Это дефект display summary; цена и основные эффекты в description совпадают с проверенным источником.
 
-| Original | Page | CP | Status |
-|---|---:|---:|---|
-| Berserk | B124 | −10 | match |
-| Bully | B125 | −10 | match |
-| Charitable | B125 | −15 | match |
-| Chronic Depression | B126 | −15 | match |
+Предлагаемое исправление summary зафиксировано в inventory, но JSON seed не изменён.
 
-Совпадают русское/английское имена, тип, summary, description, модель и стоимость CP, max_level, rules_data, tags, source, source_page, translation_credit и license_note. SQL отдельно задаёт is_homebrew=false; JSON seed не содержит соответствующего поля.
+## Контроль соседних записей
 
-## Ограничение migration 0060
+- Lunacy: русское заглавие источника действительно «Лунатизм»; механика связана с фазами Луны, не со сном. Не переименовывать автоматически.
+- Chummy: Chummy/Gregarious корректно представлены двумя уровнями одной записи.
+- Motion Sickness (транспорт, B144) и Space Sickness (невесомость, B156) — разные записи.
+- Space Sickness остаётся partial/unverified: полного текста источника не доказано в этом проходе.
+- Manic-Depressive сохраняет основные проверки и эффекты состояний.
 
-Guard миграции проверяет только наличие четырёх уникальных canonical identities. Если все четыре уже есть, миграция пропускает INSERT без проверки содержимого. Следовательно, она не устраняет drift уже существующих строк. Существующий тест проверяет JSON entries и выбранные поля, но не сравнивает JSON с SQL migration.
+## Проверки и границы
 
-## Внутренняя структура seed
-
-- 39 записей, все disadvantage.
-- fixed: 34; variable: 4; per_level: 1.
-- source_page диапазон B124–B163, 20 разных значений.
-- Code of Honor: 3 варианта; Cold-Blooded: 2; Dread: формула дистанции 1–11 ярдов; Chummy/Gregarious: два уровня.
-- Metadata source_basis.pages указывает B126–B127 и не описывает все фактические страницы entries. Значение оставлено без изменения, так как назначение поля неоднозначно. Seed помечен curated_seed и не заявляет полноту каталога.
+Текущий validator/test suite не проверяет завершённость summary. Предложен тест-кейс на оборванное поле, но тесты и код не менялись. Node tests, CI и live DB не запускались. Seed, migrations и база не менялись.
 
 ## Изменения
 
-- Inventory block 24: commit 49b0b464ef9b5fc27a39b6ddbaacc02bbdd60fe5, blob SHA 2b5612b8bd7c329559267bb3986f82ff05e741c8.
-- Diary entry №68: commit ddb70e9474985351884f150dfa9e8df9e5ee54bc, blob SHA df5d2441d6c909e565a9a7da66470371ffdb1836.
+- Inventory block 25: commit c98d9ef2e9fd9361c2a16db40a3db0046dce19c9, blob SHA ba6317a94f8ce7c78cf399db826ce3fddae33ffa.
+- Diary entry №69: commit f01e136f9e9b6b0369e0b840d633154a7541d060, blob SHA 469e9fc4dddd84e2505af9cb381513f43721004a.
 - Latest report обновлён отдельным коммитом.
-
-## Не выполнено
-
-Не запускались Node tests, CI, import dry-run с экспортом live DB и запросы к Supabase. GMentor identity и live DB parity остаются unverified. Код, JSON seed, миграции и база не менялись.
 
 ## Следующий шаг
 
-Проверить оставшиеся seed entries против Basic Set, подготовить тест-кейсы migration/seed parity и получить безопасный read-only export global_library_entries для import planner.
+Проверить оставшиеся seed entries B124–B163 на неполные summaries и механические пробелы; отдельно завершить сверку Space Sickness по исходной странице B156. После этого составить минимальный тест и пакет согласованных правок seed.

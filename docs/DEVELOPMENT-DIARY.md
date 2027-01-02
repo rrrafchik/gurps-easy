@@ -2138,3 +2138,13 @@ Migration commit: `84ae9de0391a2c1227e37b5988b68840e73a29fb`, blob `bc54c73a08d4
 Inventory block 34 commit: `43ece99bb8ced1b7aa8791a18b69c25052e6df30`.
 
 Новый Database CI queued, результата пока нет. Live Supabase не затрагивалась.
+
+
+## 79. Migration 0059 narrowed to verified entries — 2027-01-02
+
+0059 переписана и ограничена Clueless и Colorblindness. Bad Smell, Code of Honor, Cold-Blooded и Lunacy исключены до завершения source verification. Guard обрабатывает identities независимо: absent = no-op; ровно одна активная canonical non-Homebrew запись = допустимо; archived/duplicate/partial collision = exception. Обновление запрещается при текущем character JSON reference или historical trait operation. Identity matching нормализовано через lower(trim).
+
+Migration commit: `12b1e520a37e6fc8cf9b95f5e3197d03c0dfa3b5`; blob `1aca62c7bf5d7416cfd4ea10a0ae4fe76dedd620`.
+Inventory block 35: `44a3000c260bcdfeef7116872d7f9a9c55efae3a`.
+
+CI для предыдущего commit 3e99e3c был queued; после последующего case-normalization commit нужен новый CI result. Live Supabase не менялась.

@@ -2083,3 +2083,20 @@ Feature branch block 30: commit 86a7b908e051e9233f32f0ee045173f5cc0e4a32, blob S
 DB, seed, code and tests not changed. Audit read-only.
 
 **Следующий шаг:** сформировать таблицу reconciliation dispositions для 22 conflicts: preserve DB, adopt seed after source verification, merge fields, or unresolved. Отдельно разобрать license_note differences и проверить миграционные файлы 0059/0060 на безопасность применения.
+
+
+## 75. Reconciliation disposition и review migrations 0059/0060 — 2027-01-02
+
+Завершён review 22 conflicts и миграций 0059/0060. Зафиксированы рабочие dispositions:
+- Preserve DB: Motion Sickness, Slow Eater, Megalomania (DB содержит более полную механику); Clueless/Callous — сохранить подтверждённые эффекты и metadata, не дублировать реакцию.
+- Seed merge after normalization: Colorblindness (6 skill modifiers), Cold-Blooded (пороги 50°F/65°F), source_status-only drift у Fearfulness/Dread/Squeamish/Hidebound/Bloodlust/Xenophilia/Unluckiness.
+- Editorial text review: Killjoy, Laziness, Slow Riser, Space Sickness.
+- Unresolved: Code of Honor (неверно упрощённые три fixed variants), Bad Smell (perfume interpretation), Lunacy (фазовые эффекты не подтверждены доступным source extract).
+
+Migration 0059 поставлена на HOLD: содержит неподтверждённые/неполные модели Code of Honor, Lunacy и Bad Smell, общий abort guard для шести строк, а usage guard не покрывает все возможные исторические JSON snapshots. Рекомендация — сузить миграцию до отдельно подтверждённых записей и сделать независимые guards.
+
+Migration 0060 условно пригодна после hardening: текущая identity guard не фильтрует archived/homebrew, не проверяет содержимое четырёх existing rows и не выдаёт per-identity preflight. Требуются tests для partial/archived/duplicate/conflicting identities и сверка вставок с seed.
+
+Feature branch block 31: commit 012a67fe8c470cd750e5800749b035904198434a, blob SHA f7ada0b931da1a8f6ba59266ef1113d3debe0597.
+
+Не менялись DB, seed, migrations, product code или tests. Это закрывающий audit/disposition блок, следующий шаг — подготовить patch migrations 0059/0060 и reconciliation tests; live DB не менять до review и согласования.

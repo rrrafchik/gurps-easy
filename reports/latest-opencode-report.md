@@ -1,27 +1,15 @@
-# Отчёт — GE-027.11: migration 0060 hardening
+# Отчёт — GE-027.11: исправление CI failure migration 0060
 
-## Изменения
+Database CI для предыдущего head завершился failure с ошибкой PostgreSQL: `unterminated dollar-quoted string` после INSERT в migration 0060. Выявлен и второй дефект идемпотентности: RETURN в DO block не завершает оставшуюся часть SQL-файла.
 
-Migration `0060_add_four_basic_mental_disadvantages.sql` усилена:
-- guard учитывает archived и Homebrew identities;
-- допускает вставку только при отсутствии всех четырёх canonical identities;
-- повторный запуск пропускается только после проверки source/page/cost/max_level и ключевых rules_data;
-- partial/duplicate/archived/Homebrew/conflicting states приводят к явной ошибке.
+Исправление:
+- INSERT перенесён в отдельный DO block;
+- вставка обёрнута условием NOT EXISTS по четырём canonical identities;
+- dollar-quoted block закрыт корректно;
+- guard проверяет complete/active/non-Homebrew/unique identities и содержимое существующих rows.
 
-Добавлен `supabase/tests/21_basic_disadvantage_seed_integrity.sql` с проверками четырёх canonical rows, отсутствия archived duplicates, source/page/cost и основных typed mechanics.
+Migration fix commit: `7255f32fec4523145a728b09da18af2d57eac614`, blob `a3c97c88a557cb56a08d81790dfab2f7f6c47f1a`.
+Inventory block 33: `cc0a0c09e6c8b51ec5c281305350b015e3a94aa7`.
+Diary entry №77: `43a1730c0135baab704bd8446582b7775aed2a4d`.
 
-## Ограничения
-
-- Migration 0059 не менялась и остаётся HOLD.
-- Live Supabase не изменялась.
-- Seed не менялся.
-- SQL test добавлен, но пока не запускался. CI PASS не заявляется.
-
-## Commits
-
-- Migration 0060: c2b267c01bf32310741d7358c35ecede045aee74.
-- SQL test: a039b22e651adc69bcdb9a6a6f733c560f9a6293.
-- Inventory block 32: ed4c42bee30961009d5babf8bc739a65cead9cc3, blob 20a42c68ef6804688883c8e99b0034363fc42847.
-- Diary entry №76 и этот report — отдельные commits.
-
-Следующий шаг: проверить PR CI и устранить ошибки до дальнейшего deployment review.
+Новый Database CI был queued на момент последней проверки; PASS пока не подтверждён. Live Supabase не изменялась.

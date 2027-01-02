@@ -99,6 +99,6 @@ begin
   array['ментальное','самоконтроль','GURPS 4e'],
   'GURPS Basic Set: Characters, Fourth Edition','126','Русское издание GURPS Basic Set: Characters','Краткий пересказ правил; стандартный SC выбирается по общему правилу.',false);
  end if;
-end $;
+end $$;
 
 commit;

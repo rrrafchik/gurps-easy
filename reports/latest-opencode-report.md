@@ -1,43 +1,46 @@
-# Отчёт — GE-027.11: аудит обрезанных summaries
+# Отчёт — GE-027.11: трассировка summary truncation через live Supabase/API/UI
 
-## Результат
+## 1. Live DB — подтверждённое состояние
 
-Проверены все 39 summaries curated disadvantage seed. Обнаружено 11 явных обрывов (незавершённое слово/конструкция, при этом description содержит продолжение):
+Supabase project gurps-easy (ref ayoihlurhpsszktkveeq), ACTIVE_HEALTHY, PostgreSQL 17.12.
 
-| Запись | Basic Set |
-|---|---:|
-| Megalomania | B144 |
-| Motion Sickness | B144 |
-| Oblivious | B146 |
-| One Arm | B147 |
-| One Eye | B147 |
-| Paranoia | B148 |
-| Jealousy | B140 |
-| Gluttony | B137 |
-| Stuttering | B157 |
-| No Sense of Smell/Taste | B146 |
-| Stubbornness | B157 |
+В public.global_library_entries:
+- 35 активных disadvantage rows;
+- 0 архивных;
+- 10 summary ровно по 145 символов: Bad Smell, Oblivious, One Arm, One Eye, Paranoia, Stubbornness, Jealousy, Gluttony, Stuttering, No Sense of Smell/Taste.
+- Девять из этих десяти (все, кроме Bad Smell) совпадают с текущими оборванными seed summaries. Bad Smell: DB 145 chars, seed 147 chars.
+- CHECK constraint разрешает summary до 2000 символов. Ограничения на 145/150 нет.
 
-Для всех 11 подготовлены редакционные замены summary в inventory. Они основаны на полных description и сверены с соответствующими статьями русского Basic Set. JSON seed не менялся.
+Итак, обрыв уже сохранён в БД. Это не только дефект локального seed preview.
 
-## Важные выводы
+## 2. Миграции
 
-- Motion Sickness — не единственный случай; блок 25 теперь дополнен массовой проверкой.
-- One Arm и One Eye сохраняют разные механические эффекты.
-- Jealousy и Paranoia содержат отдельные реакционные эффекты, которые не следует терять в сокращённом тексте.
-- Не все summaries длиннее 140 символов повреждены: Clueless (173), Cold-Blooded (154), Lunacy (196), Slow Eater (148), Bad Smell (147) завершены. Не вводить лимит длины как единственный критерий.
-- Обрезанные строки имеют длину 145/150 символов, но техническая причина не установлена. Нельзя утверждать, что truncation происходит в БД.
+Live migration history заканчивается на 0058_historical_library_mechanics_immutable. 0059 и 0060 не применены. В live DB отсутствуют четыре записи seed: Berserk, Bully, Charitable, Chronic Depression. Файлы миграций в GitHub не равны факту применения миграций в live Supabase.
 
-## Документы
+## 3. API/UI
 
-- Inventory block 26: commit 8944e5ce7c184a4cf7644b04c0cf0c25dac03ae2, blob SHA 36a2e33cac4f16dba99293fcc8e8363bdecd18e6.
-- Diary entry №70 добавлена отдельным коммитом.
+- library-api.mjs list() возвращает RPC rows без обрезки; save() trim-ит и проверяет максимум 2000 символов.
+- list_global_library_entries возвращает e.* без substring/left.
+- library-view.mjs выводит entry.summary напрямую.
+
+Текущая цепочка API/UI не обрезает summary. Вероятное место возникновения — до записи в БД (authoring/исторический импорт/ручная загрузка); конкретный источник пока unverified.
+
+## 4. Seed ↔ live DB
+
+- Seed: 39 entries.
+- Live DB: 35 соответствующих identities, 4 отсутствуют.
+- 35 identities найдены, но ни одна запись не совпадает полностью по всем signature fields. Различия включают description, rules_data, tags, license_note и summary.
+- Массовый upsert небезопасен. Нужен построчный diff и проверка references/usage до любого обновления.
+- Выполнено read-only сопоставление по основным полям. Node import planner локально не запускался.
+
+## 5. Документы и ограничения
+
+- Inventory block 27: commit 10e9b2b0b240b664bc84c68ce935f3bb9b1b1afb; blob SHA e8eeb19d7ff7037e02b1fe6804b66388ecc22124.
+- Diary entry №71 добавлена отдельным коммитом.
 - Latest report обновлён отдельным коммитом.
 
-## Границы проверки
+Не менялись БД, миграции, код, тесты и JSON seed. Не запускались planner, Node tests, CI. 0059/0060 не применялись.
 
-Не доказана семантическая полнота всех остальных 28 summaries. Не запускались Node tests, CI или live DB. Seed, код, тесты, миграции и база не менялись. Причина обрыва в authoring/import/UI pipeline остаётся unverified.
+## 6. Следующий шаг
 
-## Следующий шаг
-
-Проверить происхождение summary truncation по цепочке seed → import planner → DB/UI, не меняя код. Затем подготовить тест-кейсы редакционной целостности и согласовать пакет из 11 текстовых исправлений.
+Построить полный diff 35 записей с классификацией расхождений, проверить references/usage и подготовить безопасный reconciliation proposal. Никаких массовых UPDATE до отдельного согласования.

@@ -3008,3 +3008,32 @@ Read-only only: БД, код, seed, миграции и тесты не изме
 - Следующий технический шаг — изучить UI/calculation consumers для rules_data, root reaction и variant IDs, чтобы понять, какие поля реально читаются и не потеряются при переносе.
 
 Проверка основана на русском Basic Set: Characters, B126–B128, B143–B144, B154. Для Lunacy/B143 отмечена неполнота извлечения текста. Статус: field-level audit выполнен; девять содержательных групп разобраны, но Code of Honor, Lunacy, Bad Smell и consumer mapping остаются открытыми. Live DB не изменялась.
+
+
+## Блок 30 — consumer audit rules_data в UI и character flow — 2027-01-02
+
+Проверены `app/src/library/library-view.mjs`, `app/src/character/character-editor.mjs`, `app/src/character-data.mjs`, `app/src/api/library-api.mjs` и тесты библиотеки.
+
+### Подтверждённое поведение
+
+1. **Общая библиотека:** `appendRulesData()` выводит все ключи `rules_data` как общий список «Параметры по правилам». Специализированной интерпретации ключей недостатков нет. Неизвестные ключи показываются по имени с подчёркиваниями, значения рекурсивно форматируются как текст.
+2. **Добавление недостатка к персонажу:** picker показывает name, summary, description, cost_mode/base_cost/max_level и source. При добавлении через adjustGlobalTrait character flow опирается на identity и стоимость/уровень. `rules_data` не переносится в character data и не применяется как автоматический эффект.
+3. **Изменение уровня/выкуп:** интерфейс использует base_cost и уровень; rules_data не участвует в расчёте CP.
+4. **Skills:** в той же character editor rules_data действительно используется для difficulty/attribute при добавлении глобального навыка. Это отдельный entry_type=skill flow и не относится к disadvantage rows.
+5. **Character data validation:** валидатор проверяет library_entry_id как идентификатор для perks; rules_data недостатков в character data не валидируется.
+6. **Import/API:** library-api сохраняет rules_data как JSON-объект; list возвращает данные RPC. Нормализация или преобразование disadvantage-specific keys в UI не обнаружены.
+
+### Последствия для reconciliation
+
+- На текущем продуктовой поверхности differences в rules_data недостатков влияют на отображаемый блок параметров, но не на автоматический расчёт персонажа/CP и не на character JSON при добавлении.
+- Это снижает риск немедленного изменения поведения листа персонажа, но не отменяет риск неверной информации, показанной игрокам/Мастеру.
+- Будущая автоматизация недостатков должна иметь явную типизированную схему и тесты, а не полагаться на произвольные JSON keys.
+- Clueless root reaction и effects reaction не имеют обнаруженного специализированного consumer; сейчас это только отображаемые параметры.
+- Variant IDs Code of Honor сейчас не потребляются отдельным variant selector в character editor; варианты показываются общим renderer как текстовые значения.
+- Colorblindness skill_modifiers, Cold-Blooded temperature thresholds и прочие поля не участвуют в проверках персонажа; пока отображаются только как общие параметры.
+
+### Рекомендация
+
+Для текущего reconciliation классифицировать rules_data conflicts как **контентные/отображаемые**, а не как действующие вычислительные изменения. Приоритет всё равно высокий для достоверности данных. Не строить автоматические effects на текущем свободном JSON без отдельной спецификации. Перед будущим внедрением расчётов недостатков потребуется отдельная domain schema и тест-план.
+
+Read-only audit: код, тесты, DB и seed не изменялись.

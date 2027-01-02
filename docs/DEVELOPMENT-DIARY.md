@@ -2044,3 +2044,25 @@ Usage check: FK references на global_library_entries обнаружены то
 Feature branch ge-027-11-global-library: block 28 inventory commit 8acd6acd7a28092ea5d447cee267770af0ad8df9, blob SHA f059eaa7701abdad613ac31f4328347125d08b72.
 
 **Следующий шаг:** field-level audit 17 rules_data conflicts: структурно сравнить JSON, выделить изменённые ключи/механические значения, сопоставить с Basic Set и решить, какие изменения seed являются исправлением, а какие исторические DB значения нужно сохранить.
+
+
+## 73. Field-level audit 17 rules_data conflicts — 2027-01-02
+
+Разобраны 17 rules_data conflicts из блока 28. Отделены девять содержательных групп от служебных source_status differences и метаданных. Сопоставлены с русским Basic Set B126–B128, B143–B144 и B154.
+
+Содержательные выводы:
+- Clueless: книга подтверждает +4 Sex Appeal resistance, −4 Etiquette, −2 reaction. Seed дублирует reaction в effects и root; DB хранит его отдельно. Требуется consumer mapping.
+- Code of Honor: seed variant IDs и DB варианты без IDs/с иной формулировкой последнего уровня; нужна проверка английского оригинала и точной структуры вариантов.
+- Cold-Blooded: книга подтверждает пороги 50°F/~10°C и 65°F/~20°C; seed содержит пороги, DB — только мягкий/тяжёлый профиль и флаг review.
+- Colorblindness: книга подтверждает шесть −1 skill modifiers; они есть в seed и отсутствуют в DB rules_data.
+- Lunacy: DB хранит только подтверждённый trigger full moon и partial extraction warning; seed добавляет эффекты фаз, Will−2/SC−2 и Laziness. Не принимать без повторной проверки страницы.
+- Megalomania: книга подтверждает грандиозную цель и стремление любой ценой; DB дополнительно хранит reaction modifiers, seed их не содержит.
+- Motion Sickness: DB содержит HT checks, success/failure penalties, daily long-trip check и запрет обучения управлению транспортом; seed эти данные опускает.
+- Slow Eater: DB содержит 2h meal, 30m usual meal и 4.5h daily loss; seed эти данные опускает.
+- Bad Smell: seed и DB расходятся по concealable_with_perfume; требуется точная сверка текста.
+
+Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness diff-ятся только наличием служебного source_status. Callous содержит дополнительную note в DB, но механические эффекты совпадают.
+
+Не применялся seed upsert. Live DB не менялась. В feature inventory добавлен block 29, commit 767423099bc0a716e99b9a78403ee8def83f9620, blob SHA ccf8aa53bcb7b333e1dfaad26857801ee9fac98e.
+
+**Следующий шаг:** проверить consumers rules_data в UI/calculation, особенно root reaction Clueless, variant IDs Code of Honor, skill modifiers Colorblindness, temperature profile Cold-Blooded, а также exact text Lunacy/Bad Smell. Затем предложить безопасную reconciliation migration.

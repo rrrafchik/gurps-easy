@@ -2160,3 +2160,23 @@ Migration commit: `62687948ccb44e128bbde523a81b08063fac7e32`, blob `445ebe7f3dbf
 Inventory block 36 commit: `bfada1392bc7b8a97789ae42a39b6de095aa3a44`, blob `96cdedc8ded2a41e3b959bf6700ec0da3fa16202`.
 
 CI queued при последней проверке; live Supabase не менялась.
+
+
+## 81. Basic Set library batches 0061–0070: schema correction and index cleanup — 2027-01-02
+
+Продолжено наполнение общей библиотеки на feature branch `ge-027-11-global-library`. Пакеты 0061–0070 содержат записи недостатков и причуд Basic Set. В этом цикле выполнена проверка фактической схемы `global_library_entries` и исправлены два дефекта данных до применения миграций:
+
+- Migration 0070 переписана на основе существующего curated seed `data/reference/gurps4e-quirks-basic-set-seed.json`: 31 запись. Для всех причуд используется поддерживаемая модель `cost_mode='none'`, `base_cost=NULL`, а `-1 CP` хранится в `rules_data.cp_value`. Предыдущая версия ошибочно использовала `fixed/-1`, что противоречило ограничениям таблицы и RPC.
+- Migration 0069 очищена от четырёх записей, которые не должны импортироваться как самостоятельные недостатки: Gigantism (нулевая стоимость), Distinctive Features, Cannot Float и Horrible Hangovers (элементы списка причуд/особенностей). Их правильная категория — отдельная quirk/feature модель, а не disadvantage.
+
+Проверка всех десяти миграций 0061–0070 по схеме: 201 SQL tuple после очистки 0069; у всех disadvantage fixed/per_level стоимость отрицательная; все 31 quirk имеют cost_mode none, base_cost NULL и rules_data.cp_value=-1. По английским canonical names обнаружено 11 межпакетных повторов; вставки защищены NOT EXISTS по entry_type + нормализованному name_original. Повторы между разными категориями сохранены там, где это отдельные механические сущности (например, полноценный недостаток и его малая quirk-форма).
+
+Commits на feature branch:
+- migration 0070 schema correction: `b7dfd7f76f675f18498a2b0581f2cddf7a741da2`, blob `338d1e2d398dfd20238760987e5ae919a624d726`;
+- migration 0069 index cleanup: `d1624618bd57da27df7912334b29f73f676c14d6`, blob `aa5dcc968a5b81612abbaefeb944eb22ea866895`.
+
+PR #11 остаётся open/Draft; head branch `ge-027-11-global-library`, base `ge-027-10-trait-prerequisites`. Head SHA на момент проверки: `5a4bf33492076e9b124ade3108c2dfc6442b54fd` (до последних двух исправляющих коммитов; GitHub PR snapshot не обновлялся повторно после них).
+
+Не запускались миграции на live Supabase, не изменялись данные live DB и продуктовый код. SQL CI для новых миграций ещё не подтверждён; статическая проверка не заменяет выполнение PostgreSQL.
+
+**Следующий шаг:** получить актуальный PR head и CI после двух исправлений, затем расширять библиотеку по следующему типу данных Basic Set, не смешивая причуды с недостатками и не добавляя неподтверждённые механики.

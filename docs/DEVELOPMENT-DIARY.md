@@ -2026,3 +2026,21 @@ Feature branch ge-027-11-global-library: block 27 inventory commit 10e9b2b0b240b
 Не изменялись DB, миграции, код, тесты и JSON seed. Не запускались planner, Node tests, CI и миграции. Не применялись 0059/0060.
 
 **Следующий шаг:** получить/собрать полный diff 35 записей с категоризацией каждого поля; определить, какие расхождения — допустимое историческое содержимое, какие — подтверждённый дефект. Отдельно проверить references/usage до любого update. После этого подготовить тест-план и безопасный reconciliation proposal.
+
+
+## 72. Reconciliation audit 39 seed ↔ 35 live DB и references — 2027-01-02
+
+Повторено read-only сопоставление seed и live DB с точным воспроизведением identity/signature normalization из scripts/plan-library-import.mjs (canonical JSON object keys, сортировка tags, normalization nullable text). Результат: 13 unchanged, 22 conflict, 4 insert, 0 update. Это исправляет ошибку блока 27: его предварительный вывод «ни одной полной совпадающей записи» не учитывал нормализацию planner. 13 записей действительно unchanged по signature planner, хотя часть из них сохраняет общие дефекты summary и не является автоматически проверенной на соответствие книге.
+
+22 conflicts:
+- rules_data различается у 17 записей: Clueless, Code of Honor, Cold-Blooded, Colorblindness, Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness, Callous, Lunacy, Megalomania, Motion Sickness, Slow Eater, Bad Smell;
+- прочие conflicts содержат summary/description/tags/license_note differences. License_note drift требует отдельной проверки атрибуции.
+Четыре отсутствующие записи: Berserk, Bully, Charitable, Chronic Depression.
+
+Usage check: FK references на global_library_entries обнаружены только в character_global_trait_operations и character_global_perk_operations; обе таблицы имеют 0 строк. Поиск ID entries в characters.data::text также вернул 0 персонажей. Это не доказывает отсутствия логических ссылок по имени или исторических snapshots; перед update ещё требуется проверка character data schema и кода операций добавления/удаления traits.
+
+Не выполнять массовый upsert. Сначала вручную разобрать 17 rules_data conflicts и license_note drift; четыре inserts вынести в отдельный deployment proposal. Вся проверка была read-only, не запускался Node planner, DB не менялась.
+
+Feature branch ge-027-11-global-library: block 28 inventory commit 8acd6acd7a28092ea5d447cee267770af0ad8df9, blob SHA f059eaa7701abdad613ac31f4328347125d08b72.
+
+**Следующий шаг:** field-level audit 17 rules_data conflicts: структурно сравнить JSON, выделить изменённые ключи/механические значения, сопоставить с Basic Set и решить, какие изменения seed являются исправлением, а какие исторические DB значения нужно сохранить.

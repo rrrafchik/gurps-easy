@@ -1,25 +1,23 @@
-# Отчёт — GE-027.11: наполнение Basic Set
+# Отчёт — GE-027.11: заполнение общей библиотеки Basic Set
 
-## Последний пакет
+## Последний завершённый пакет недостатков
 
-Добавлена migration 0071 с тремя отрицательными уровнями Wealth из Basic Set B25:
-- Dead Broke — Нищий, −25 CP;
-- Poor — Бедный, −15 CP;
-- Struggling — Небогатый, −10 CP.
+Migration 0071 добавила три отрицательных уровня Wealth из Basic Set B25: Dead Broke (−25 CP), Poor (−15 CP), Struggling (−10 CP). Database CI для 0071 прошёл успешно.
 
-Записи добавляются как disadvantage с cost_mode=fixed, корректной отрицательной стоимостью и source_page=25. Идемпотентная проверка — entry_type + нормализованное оригинальное английское название.
+## Текущий пакет преимуществ
 
-Положительные уровни Wealth не включались: они являются преимуществами. Debt уже добавлен отдельно и не дублировался.
+Migration 0072 добавляет первые 20 записей из curated advantages seed (всего 120 записей): 360° Vision, Absolute Direction, Absolute Timing, Acute Senses, Affliction, Allies, Amphibious, Animal Empathy, Brachiator, Channeling, Clairsentience, Danger Sense, Daredevil, Dark Vision, Rapid Healing, Rapier Wit, Alternate Identity, Ambidexterity, Binding, Breath-Holding.
 
-## CI
+Все поля перенесены из seed; NULL для integer-колонок типизирован явно. Импорт идемпотентен по entry_type и name_original.
 
-Commit: `456ae2702f4fc7b4182acadd94cf4402cccb9bc4`.
-Push workflows запущены; результат на момент обновления отчёта ещё не получен.
+Commit: `c94e428e3961cab6584a10e505ade4682ae42802`; blob: `85addb6c59cdf7ea506e6d6b18d995b1fc13593c`. CI push запущен, окончательный результат ещё не подтверждён.
 
-## Состояние предыдущих пакетов
+## Состояние
 
-Миграции 0061–0070 прошли Database, JavaScript и Deploy CI после исправления PostgreSQL NULL type inference в 0070. PR #11 остаётся Draft, base — `ge-027-10-trait-prerequisites`.
+- Disadvantages seed: 39 записей, все canonical names сопоставлены с миграциями 0061–0068.
+- Дополнительные записи недостатков из указателя: migration 0069.
+- Quirks: 31 запись из curated seed в migration 0070.
+- Negative Wealth: 3 записи в migration 0071.
+- Advantages seed: 120 записей; пакет 0072 содержит первые 20, остальные будут добавляться последовательными пакетами.
 
-## Ограничения
-
-Live Supabase не изменялась. Не утверждать, что новые строки уже присутствуют в production до отдельного применения миграции.
+PR #11 остаётся Draft, base `ge-027-10-trait-prerequisites`. Live Supabase не менялась.

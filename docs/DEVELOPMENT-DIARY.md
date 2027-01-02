@@ -2233,3 +2233,15 @@ Commit: `c94e428e3961cab6584a10e505ade4682ae42802`, blob `85addb6c59cdf7ea506e6d
 Оба пакета сформированы из seed с сохранением cost_mode, стоимости, max_level, rules_data, tags и source metadata. Импорт идемпотентен по entry_type + нормализованному name_original; NULL для integer полей явно типизирован.
 
 Всего migrations 0072–0074 содержат первые 60 из 120 seed advantages. Для commit 0074 запущены PR Application/Database checks и push Deploy; на момент записи выполняются. Live Supabase не менялась.
+
+
+## 87. Basic Set advantages batches 4–5 — 2027-01-02
+
+Продолжено наполнение общей библиотеки: добавлены ещё 40 преимуществ из curated seed `data/reference/gurps4e-advantages-basic-set-seed.json`.
+
+- Migration 0075, commit `5d302b5fbd1a4519688f4375defa0b33d2222d0d`: Language Talent, Less Sleep, Lifting ST, Lightning Calculator, Longevity, Luck, Magery, Magic Resistance, Mana Damper, Mana Enhancer, Medium, Metabolism Control, Microscopic Vision, Mimicry, Power Investiture, Mind Probe, Mind Reading, Mind Shield, Mindlink, Nictitating Membrane.
+- Migration 0076, commit `1ad223637894e524ab7ee09162299f400df27b4d`: Night Vision, Oracle, Parabolic Hearing, Payload, Penetrating Vision, Perfect Balance, Peripheral Vision, Plant Empathy, Precognition, Puppet, Racial Memory, Sealed, Super Luck, Telescopic Vision, Temperature Tolerance, Temporal Inertia, Tenure, Terrain Adaptation, Ultrahearing, Ultrasonic Speech.
+
+Поля cost_mode, base_cost, max_level, rules_data, tags и source metadata перенесены из curated seed. Импорт идемпотентен по entry_type + нормализованному name_original; NULL integer-поля имеют явный cast.
+
+Всего migrations 0072–0076 содержат 100 из 120 seed advantages. Для head commit `1ad223637894e524ab7ee09162299f400df27b4d` push CI запущен (queued/pending на момент записи). Live Supabase не менялась.

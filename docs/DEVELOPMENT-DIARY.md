@@ -2221,3 +2221,15 @@ Feature commit: `456ae2702f4fc7b4182acadd94cf4402cccb9bc4`. На момент з
 Данные перенесены из структурированного seed с сохранением cost_mode, base_cost, max_level, rules_data, tags и источников. Для NULL integer-полей применён явный cast `NULL::integer`. Импорт идемпотентен по entry_type + canonical English name.
 
 Commit: `c94e428e3961cab6584a10e505ade4682ae42802`, blob `85addb6c59cdf7ea506e6d6b18d995b1fc13593c`. Push CI запущен, результат ожидается. Миграции 0071 до этого прошли Database CI; JavaScript/Deploy также успешны. Live Supabase не менялась.
+
+
+## 86. Basic Set advantages batches 2–3 — 2027-01-02
+
+Продолжено наполнение общей библиотеки преимуществами из curated seed (120 записей). Добавлены два последовательных пакета по 20 записей:
+
+- Migration 0073, commit `03df444682f132cbbcf702397d291f5530a4e2dc`: Catfall, Combat Reflexes, Common Sense, Discriminatory Hearing, Discriminatory Smell, Discriminatory Taste, Doesn't Breathe, Doesn't Eat or Drink, Doesn't Sleep, Eidetic Memory, Fearlessness, Fit, Flexibility, Hard to Subdue, Hermaphromorph, High Manual Dexterity, High Pain Threshold, Higher Purpose, Hyperspectral Vision, Illuminated.
+- Migration 0074, commit `1c93465947b6b3057e0607cca42617fae862af9e`: Improved G-Tolerance, Indomitable, No Blood, No Brain, No Eyes, No Head, No Neck, No Vitals, Unliving, Intuition, Invisibility, Pressure Support, Protected Sense, Psi Static, Psychometry, Reawakened, Recovery, Reduced Consumption, Regrowth, Radiation Tolerance.
+
+Оба пакета сформированы из seed с сохранением cost_mode, стоимости, max_level, rules_data, tags и source metadata. Импорт идемпотентен по entry_type + нормализованному name_original; NULL для integer полей явно типизирован.
+
+Всего migrations 0072–0074 содержат первые 60 из 120 seed advantages. Для commit 0074 запущены PR Application/Database checks и push Deploy; на момент записи выполняются. Live Supabase не менялась.

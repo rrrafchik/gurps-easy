@@ -2,9 +2,9 @@ name: Application and database checks
 
 on:
   push:
-    branches: [development]
+    branches: [development, ge-027-11-global-library]
   pull_request:
-    branches: [development]
+    branches: [development, ge-027-10-trait-prerequisites]
 
 permissions:
   contents: read
@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Check JavaScript syntax
@@ -50,7 +50,7 @@ jobs:
       PGDATABASE: gurps_easy_test
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -66,6 +66,12 @@ jobs:
           done
       - name: Match Supabase service_role function grants in test shim
         run: psql -v ON_ERROR_STOP=1 -c "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, app TO service_role;"
+      - name: Run PostgreSQL concurrency regression suite
+        shell: pwsh
+        run: |
+          $psql = (Get-Command psql).Source
+          ./supabase/tests/concurrency.ps1 -PsqlPath $psql -PgHost 127.0.0.1 -Port 5432 -PgUser postgres -Database gurps_easy_test_conc
+
       - name: Run SQL regression suite
         shell: bash
         run: |

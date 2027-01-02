@@ -12,7 +12,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'modifier_character_id',30,'Бюджет модифицированных преимуществ');
+select public.award_character_points(:'modifier_character_id',30,'Бюджет модифицированных преимуществ','19191919-1919-4919-8919-191919191919');
 select (public.save_campaign_trait_catalog_entry_v2(
   :'campaign_id',null,'advantage','Усиленная черта','Проверка расчёта модификаторов.','per_level',5,3,'Basic Set p. 101',
   jsonb_build_array(
@@ -150,7 +150,7 @@ select public.adjust_character_trait_v2(
   :'modifier_character_id',:'dependent_trait_id',-1,'{}'::uuid[],'55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 select public.adjust_character_trait_v2(
-  :'modifier_character_id',:'prerequisite_trait_id',-1,'{}'::uuid[],'66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  :'modifier_character_id',:'incompatible_trait_id',-1,'{}'::uuid[],'66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 );
 select tests.assert(
   jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=9,
@@ -168,7 +168,7 @@ select tests.assert_raises(
 select tests.assert(has_function_privilege('authenticated','public.adjust_character_trait(uuid,uuid,integer,uuid)','EXECUTE'),
   'legacy no-modifier RPC remains available through safe compatibility wrapper');
 select tests.assert(
-  jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=7,
+  jsonb_array_length(public.list_character_trait_history(:'modifier_character_id',100))=9,
   'GM can read the complete persistent character trait history'
 );
 reset role;

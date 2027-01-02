@@ -6,6 +6,7 @@ import { createCampaignApi } from "./api/campaign-api.mjs";
 import { createCharacterApi } from "./api/character-api.mjs";
 import { createCharacterStateApi } from "./api/character-state-api.mjs";
 import { createSessionApi } from "./api/session-api.mjs";
+import { createLibraryApi } from "./api/library-api.mjs";
 import { createSessionManager } from "./auth/session-manager.mjs";
 import { createHashRouter } from "./core/router.mjs";
 import { createCharacterEditorRenderer } from "./character/character-editor.mjs";
@@ -18,6 +19,7 @@ import { createCampaignDetailRenderer } from "./campaign/campaign-detail.mjs";
 import { createCampaignMaterialsRenderer } from "./campaign/campaign-materials.mjs";
 import { createCampaignMembersRenderer } from "./campaign/campaign-members.mjs";
 import { createCampaignInvitationsRenderer } from "./campaign/campaign-invitations.mjs";
+import { createLibraryRenderer } from "./library/library-view.mjs";
 import { createAuthViews } from "./auth/auth-views.mjs";
 import { button, card, el, errorText, field, link, notice, selectField } from "./core/dom.mjs";
 import { parseRecoveryRedirect } from "./auth/recovery-flow.mjs";
@@ -31,12 +33,13 @@ let campaignApi;
 let characterApi;
 let characterStateApi;
 let sessionApi;
+let libraryApi;
 
 const routes = [
   { path: "/", name: "home" }, { path: "/login", name: "login" },
   { path: "/register", name: "register" }, { path: "/recover", name: "recover" },
   { path: "/reset-password", name: "reset-password" },
-  { path: "/profile", name: "profile" }, { path: "/campaigns/new", name: "campaign-create" },
+  { path: "/profile", name: "profile" }, { path: "/library", name: "library" }, { path: "/campaigns/new", name: "campaign-create" },
   { path: "/campaigns/:id/materials", name: "campaign-materials" },
   { path: "/campaigns/:id", name: "campaign-detail" },
   { path: "/campaigns/:id/members", name: "campaign-members" },
@@ -51,7 +54,7 @@ function updateNavigation() {
   nav.replaceChildren();
   const authenticated = session.getSnapshot().authenticated;
   const items = authenticated
-    ? [["/", "Кампании"], ["/campaigns/new", "Создать"], ["/join", "Вступить"], ["/profile", "Профиль"]]
+    ? [["/", "Кампании"], ["/library", "Библиотека"], ["/campaigns/new", "Создать"], ["/join", "Вступить"], ["/profile", "Профиль"]]
     : [["/login", "Войти"], ["/register", "Регистрация"]];
   for (const [path, label] of items) nav.append(link(path, label, "nav-link"));
   if (authenticated) {
@@ -74,6 +77,7 @@ function renderRoute(route) {
   if (!session.getSnapshot().authenticated) return router.navigate("/login");
   if (route.name === "home") return renderHome();
   if (route.name === "profile") return renderProfile();
+  if (route.name === "library") return renderLibrary();
   if (route.name === "campaign-create") return renderCreateCampaign();
   if (route.name === "campaign-detail") return renderCampaignDetail(route.params.id);
   if (route.name === "campaign-materials") return renderCampaignMaterials(route.params.id);
@@ -94,9 +98,10 @@ const authApi = (() => {
   characterApi = createCharacterApi(http, session);
   characterStateApi = createCharacterStateApi(http, session);
   sessionApi = createSessionApi(http, session);
+  libraryApi = createLibraryApi(http, session);
   return api;
 })();
-const renderCharacterEditor = createCharacterEditorRenderer({ root, getRouter: () => router, session, campaignApi, characterApi, characterStateApi, sessionApi });
+const renderCharacterEditor = createCharacterEditorRenderer({ root, getRouter: () => router, session, campaignApi, characterApi, characterStateApi, sessionApi, libraryApi });
 const renderCharacterList = createCharacterListRenderer({ root, session, campaignApi, characterApi, characterStateApi });
 const renderJoin = createCampaignJoinRenderer({ root, getRouter: () => router, campaignApi });
 const renderHome = createCampaignHomeRenderer({ root, campaignApi });
@@ -104,6 +109,7 @@ const renderCreateCampaign = createCampaignCreateRenderer({ root, getRouter: () 
 const renderProfile = createProfileRenderer({ root, session, profileApi });
 const renderCampaignDetail = createCampaignDetailRenderer({ root, getRouter: () => router, campaignApi, sessionApi, characterApi });
 const renderCampaignMaterials = createCampaignMaterialsRenderer({ root, campaignApi });
+const renderLibrary = createLibraryRenderer({ root, libraryApi, session });
 const renderMembers = createCampaignMembersRenderer({ root, campaignApi });
 const renderInvitations = createCampaignInvitationsRenderer({ root, campaignApi });
 const authViews = createAuthViews({ root, getRouter: () => router, session, authApi });

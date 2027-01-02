@@ -242,3 +242,60 @@ test("validates optional structured skill progression while preserving legacy sk
     assert.throws(() => validateCharacterData(invalid), /Навык №1/);
   }
 });
+
+test("normalizes the perks section for new and legacy character documents", () => {
+  const fresh = emptyCharacterData();
+  assert.deepEqual(fresh.perks, []);
+  const legacy = normalizeCharacterData({ advantages: [], quirks: [] });
+  assert.deepEqual(legacy.perks, []);
+  const normalized = normalizeCharacterData({
+    perks: [{ name: "Alcohol Tolerance", library_entry_id: "perk-1", cost: 1 }]
+  });
+  assert.equal(normalized.perks[0].id, "legacy-perks-1");
+  assert.equal(normalized.perks[0].name, "Alcohol Tolerance");
+  assert.equal(normalized.perks[0].cost, 1);
+  assert.equal(validateCharacterData(normalized), normalized);
+});
+
+test("validates optional perk library reference and CP cost", () => {
+  const valid = emptyCharacterData();
+  valid.perks.push({
+    id: "perk-1", library_entry_id: "library-perk-1",
+    name: "Shtick", cost: 2, notes: "Небольшая особенность"
+  });
+  assert.equal(validateCharacterData(valid), valid);
+
+  for (const cost of [0, -1, 1.5, "2", 1001, Number.NaN]) {
+    const invalid = emptyCharacterData();
+    invalid.perks.push({ id: "perk-bad", name: "Перк", cost, notes: "" });
+    assert.throws(() => validateCharacterData(invalid), /стоимость должна быть целым числом CP/);
+  }
+
+  const badReference = emptyCharacterData();
+  badReference.perks.push({ id: "perk-bad", name: "Перк", library_entry_id: "", notes: "" });
+  assert.throws(() => validateCharacterData(badReference), /некорректный идентификатор записи библиотеки/);
+});
+
+test("normalizes and validates purchased global perks with immutable CP cost", () => {
+  const data = normalizeCharacterData({
+    perks: [{
+      id: "perk-1", library_entry_id: "library-1", name: "Shtick",
+      notes: "Небольшая особенность", cost: 2, progression_locked: true
+    }]
+  });
+  assert.equal(validateCharacterData(data), data);
+  assert.equal(data.perks[0].library_entry_id, "library-1");
+  assert.equal(data.perks[0].cost, 2);
+  assert.equal(data.perks[0].progression_locked, true);
+});
+
+test("rejects invalid purchased perk costs and malformed library references", () => {
+  for (const cost of [0, -1, 1.5, 1001, "2", Number.NaN]) {
+    const data = emptyCharacterData();
+    data.perks.push({ id: "perk-1", name: "Shtick", notes: "", cost });
+    assert.throws(() => validateCharacterData(data), /стоимость должна быть целым числом CP/);
+  }
+  const badReference = emptyCharacterData();
+  badReference.perks.push({ id: "perk-1", name: "Shtick", notes: "", library_entry_id: " " });
+  assert.throws(() => validateCharacterData(badReference), /некорректный идентификатор записи библиотеки/);
+});

@@ -12,7 +12,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'ledger_character_id',20,'Награда за сессию');
+select public.award_character_points(:'ledger_character_id',20,'Награда за сессию','17171717-1717-4717-8717-171717171717');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', true);
@@ -24,7 +24,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'ledger_character_id',5,'Бонус мастера');
+select public.award_character_points(:'ledger_character_id',5,'Бонус мастера','18181818-1818-4818-8818-181818181818');
 reset role;
 
 -- Give the test rows distinct timestamps because now() is transaction-stable.

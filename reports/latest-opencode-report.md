@@ -1,62 +1,73 @@
-# Latest development report — GE-024.4, GE-027 and GE-026 handoff
+# Итоговый отчёт — GE-027.11: обновление CI workflow
 
-## Scope
+**Дата:** 2027-01-01  
+**Ветка:** `ge-027-11-global-library`  
+**Задача:** устранить предупреждения GitHub Actions о Node.js 20 в старых major-версиях Actions и повторно проверить CI.  
+**Статус:** workflow обновлён; CI push run #960 успешно завершён.
 
-User approved two fixes: (1) consolidate NPC editor into one short NPC card plus one JSON import/stat block supporting GURPS Easy and external JSON; (2) add CP progression, with GM awards, owner spending and campaign-configurable self/approval/disabled policy. User also asked to proceed to the next item in the development diary.
+## Выполнено
 
-## NPC card — GE-024.4
+В `.github/workflows/javascript-checks.yml`:
+- `actions/checkout@v4` заменён на `actions/checkout@v5`;
+- `actions/setup-node@v4` заменён на `actions/setup-node@v5`;
+- версия Node.js проекта оставлена `22`.
 
-- Replaced fragmented NPC JSON fields with one public-facing NPC card and one stat-block import field.
-- Supports `.json` file upload or pasted JSON, 32 KB limit, malformed/non-object rejection, native GURPS Easy and common external wrapper recognition. Unknown source fields remain preserved in the GM-only stat block.
-- GM sees a collapsible JSON stat block; player-visible projection excludes stat_block and GM notes.
-- Append-only migration 0027 consolidates legacy stats/skills/advantages/disadvantages/abilities/equipment/secrets into stat_block and tightens player visibility allowlist.
-- JavaScript and database CI passed for the NPC slice (run 51652326115, commit c803376052a142cee51651eaa5d9993d92bf0d95).
-- Manual Chrome role acceptance after local migration 0027 remains pending.
+Причина: CI run #959 показывал два предупреждения о Node.js 20 в целевых runtime старых версий Actions и принудительном запуске на Node.js 24. Обновлены только служебные Actions; runtime приложения не менялся.
 
-## Character progression — GE-027 (partial)
+## Изменённые файлы
 
-- Added `secondary_adjustments` to normalized character data, validation and derived calculations.
-- Added append-only migration 0028 with campaign advancement policies, CP ledger and secure RPCs for account balance, GM awards, policy read/update and atomic +HP/+FP purchases.
-- UI shows earned/spent/available CP; GM can award CP; character owner can buy +1 maximum HP (2 CP) or +1 maximum FP (3 CP).
-- HP/FP purchases are performed in one SQL transaction with balance validation and character update; current HP/FP remain separate in character_states.
-- GM campaign policy can set categories to self, approval or disabled. HP/FP purchase RPC explicitly blocks non-self policy. Default policy: self for basic/secondary stats, approval for skills/advantages/disadvantages/abilities.
-- Security hardening allowlist contains only implemented authenticated business RPCs. Draft generic request/review functions/tables are not granted to authenticated until each purchase can be atomically applied to a structured trait; UI does not expose a false-positive request flow.
-- Added SQL regression for GM award, account balance, HP cost, insufficient funds, player award denial, stranger privacy, and campaign approval blocking self-purchase.
-- JavaScript and database jobs passed in CI run 51652431706 on commit 48a4340ab0214d8cb1b4574f0369c48ee1ef77ce.
-- GE-027 is NOT complete: request queue and real purchases for attributes/skills/advantages/disadvantages/abilities require further implementation, GURPS source-backed cost/prerequisite catalog, concurrency tests and UI. Current base attribute editing still needs integration with CP accounting before full advancement acceptance.
-- Manual browser acceptance for CP/HP/FP not run.
+1. `.github/workflows/javascript-checks.yml` — обновлены major-версии Actions.
+2. `docs/architecture/GE-027.11-global-library.md` — добавлена запись о причине, изменении и CI.
+3. `docs/DEVELOPMENT-DIARY.md` — добавлен результат проверки.
+4. `reports/latest-opencode-report.md` — этот отчёт.
 
-## Next diary stage — GE-026 operational readiness
+## Проверки
 
-- GE-026 documentation baseline exists and local Node/Supabase instructions are current.
-- Actual staging deployment, reverse proxy/HTTPS, SMTP configuration and full backup/restore drill cannot be executed from this repository-only session. They require a separate staging host/environment and operator-provided access/configuration.
-- No production server was changed; no database reset or destructive operation performed.
-- Next actionable external dependency: user provides/chooses a staging server or local clean test host, deployment topology and a safe backup destination. Restore must be tested in a separate clean environment, never over the user's working database.
+### Локальные проверки до workflow-only изменения
 
-## Branch and checks
+- Команда: `node --test app/tests/*.test.mjs`.
+- Результат: 247 passed, 0 failed, 0 skipped.
+- Команда: `node --check app/src/main.mjs`.
+- Результат: успешно, синтаксических ошибок нет.
+- Команда: `git status`.
+- Результат на синхронизированном предыдущем commit: `working tree clean`, ветка была up to date с origin.
 
-- All work was committed to `development`; `main` untouched.
-- Latest code-validation commit: `48a4340ab0214d8cb1b4574f0369c48ee1ef77ce` (CI run 51652431706: JavaScript PASS, Database PASS).
-- Subsequent commits update documentation and diary; their CI is checked separately before reporting final completion.
-- Local Chrome, Docker and Supabase were not run by the assistant. The user must pull and apply migrations 0027–0028 locally before browser acceptance.
+Локальные тесты после workflow-only commit отдельно не запускались. Полная JavaScript проверка выполнена в CI.
 
-## Required user-side verification after pull
+### GitHub Actions
 
-1. `git pull --ff-only origin development`
-2. `npx supabase migration list` — Local and Local DB should match through 0028.
-3. `npx supabase migration up` — apply pending append-only migrations; do not reset.
-4. Start `npx --yes http-server app -p 5173`.
-5. Test NPC JSON import as Owner/GM, confirm player sees only published short fields and never the stat block.
-6. Test GM CP award, player balance, +HP/+FP purchases, insufficient balance, reload persistence, and campaign policy `approval` blocking direct purchase.
+- Предыдущий run #959: JavaScript SUCCESS, Database SUCCESS; в Annotations были два предупреждения об Actions на Node.js 20.
+- Новый push run #960, ID `53136549653`, commit workflow `704800005bdedfc05db70ae62444e5ad26c11dcb`.
+- JavaScript job: SUCCESS. Checkout, Set up Node.js, syntax check и unit tests завершились успешно.
+- Database job: SUCCESS. Успешно завершились запуск PostgreSQL 17, Checkout, установка PostgreSQL client, Supabase compatibility bootstrap, применение миграций по порядку, grant shim, concurrency regression suite и SQL regression suite.
+- Run завершён успешно; оба job имеют conclusion `success`.
 
-Do not mark GE-024.4 or GE-027 manually accepted until these browser checks are reported.
+Production Supabase не использовалась и не изменялась. Database CI выполнялся на временном PostgreSQL service container.
 
+## Коммиты
 
-## Corrective UI slice — NPC sheet and character advancement
+- Workflow: `704800005bdedfc05db70ae62444e5ad26c11dcb`.
+- Architecture note: `80127e67b6302945acf2ee027abf4df2739bb64b`.
+- Development diary: `ff7546841231ea19c7e71f6f6fe46960a684b1ed`.
+- Отчёт публикуется отдельным обычным commit; его SHA будет доступен после завершения этой операции.
 
-- Branch: fix/npc-sheet-and-character-advancement.
-- NPC materials now render as file-like icon cards. Opening a card displays a sheet with sections for overview, attributes, skills, advantages, disadvantages, abilities, equipment, secrets and unknown data.
-- GM can edit/save the source stat block in the sheet's JSON section. Arbitrary external formats are preserved and grouped where recognized; semantic conversion into native GURPS fields is not claimed.
-- Secrets are again a separate GM-only NPC field. Append-only migration 0029 extracts legacy secrets from stat_block and keeps secrets outside the player-visible allowlist.
-- The ordinary character editor now has a dedicated Development tab. CP balance, GM awards and owner purchases (+1 max HP for 2 CP, +1 max FP for 3 CP) are placed there. Current HP/FP remain separate.
-- JavaScript syntax/unit tests and database migration/regression CI are pending PR run. No local browser test was performed. Do not mark the slice manually accepted until Owner/GM/Player browser checks pass.
+## Ссылки
+
+- [Workflow file](https://github.com/rrrafchik/gurps-easy/blob/ge-027-11-global-library/.github/workflows/javascript-checks.yml)
+- [Workflow commit](https://github.com/rrrafchik/gurps-easy/commit/704800005bdedfc05db70ae62444e5ad26c11dcb)
+- [Architecture document](https://github.com/rrrafchik/gurps-easy/blob/ge-027-11-global-library/docs/architecture/GE-027.11-global-library.md)
+- [Development diary](https://github.com/rrrafchik/gurps-easy/blob/ge-027-11-global-library/docs/DEVELOPMENT-DIARY.md)
+- [CI run #960](https://github.com/rrrafchik/gurps-easy/actions/runs/53136549653)
+
+## Ограничения и оставшаяся работа
+
+- Успешный CI подтверждает автоматические проверки, но не заменяет браузерную приёмку UI.
+- Жизненный цикл перков остаётся открытым продуктовым вопросом: снятие/возврат CP, полномочия и журналирование нельзя менять без согласования.
+- Не подтверждена ручная приёмка всех сценариев GE-027.11.
+- Независимый аудит не проводился; статус `audited` не присваивается.
+- Отсутствие всех annotations нового run не проверялось отдельным запросом; подтверждены успешные jobs и steps.
+- SHA-256 не рассчитывался: для этой workflow-only задачи контрольные суммы не требовались.
+
+## Следующий шаг
+
+Продолжить функциональный аудит GE-027.11: проверить текущее состояние браузерной приёмки библиотеки и сформировать конкретный сценарий ручного тестирования. Отдельно получить решение пользователя по lifecycle перков до изменения правил их снятия или возврата CP.

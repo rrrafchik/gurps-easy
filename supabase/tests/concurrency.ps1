@@ -129,7 +129,7 @@ function Start-Session {
     [int]$DelayMs = 0
   )
 
-  $dir = Join-Path $env:TEMP ('ge004-r1-' + [guid]::NewGuid().ToString('N'))
+  $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('ge004-r1-' + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Path $dir | Out-Null
   $script:TempDirs += $dir
 
@@ -219,6 +219,8 @@ Get-ChildItem -Path $migrationsDir -Filter '*.sql' | Sort-Object Name | ForEach-
   $migration = Invoke-PsqlRaw -Arguments @('-h', $PgHost, '-p', "$Port", '-U', $PgUser, '-d', $Database, '-q', '-v', 'ON_ERROR_STOP=1', '-f', $_.FullName)
   if ($migration.Code -ne 0) { throw "Migration failed: $($_.Name): $($migration.Text)" }
 }
+
+$null = Invoke-Sql 'GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, app TO service_role;'
 
 $userRows = @(
   "('$OwnerId','owner@example.test','{}')",
@@ -404,6 +406,108 @@ $null = Invoke-Sql "select set_config('request.jwt.claims','$($Claims.owner)',fa
 $revoked = Invoke-Sql -AllowError -Sql "select set_config('request.jwt.claims','$($Claims.owner)',false); select public.redeem_campaign_invitation('$revokedCode')"
 Assert-Equal ($revoked.Code -ne 0) $true 'отозванный код отклонён владельцем'
 Assert-Equal ($revoked.Text -match 'P0001') $true 'отозванный код дал P0001'
+
+# 10. Две одновременные покупки разных перков при балансе на одну покупку.
+# Обе транзакции запускаются отдельными psql-процессами. Первая удерживает
+# блокировку строки персонажа после покупки; вторая должна дождаться commit,
+# увидеть актуальный баланс и завершиться ошибкой недостатка CP.
+
+$cid = New-Campaign 'Concurrent perk purchases'
+Add-Member -CampaignId $cid -UserId $Gm1Id -Role 'gm'
+Add-Member -CampaignId $cid -UserId $PlayerId -Role 'player'
+$perkA = Invoke-SqlValue @"
+select set_config('request.jwt.claims','$($Claims.gm1)',false);
+select (public.save_global_library_entry(
+ null,'perk','Concurrent perk A','','Тест конкурентной покупки A.','','fixed',2,1,
+ '{"modifiable":false}'::jsonb,array['test'],'Basic Set test','101','','',false
+)).id;
+"@
+$perkB = Invoke-SqlValue @"
+select set_config('request.jwt.claims','$($Claims.gm1)',false);
+select (public.save_global_library_entry(
+ null,'perk','Concurrent perk B','','Тест конкурентной покупки B.','','fixed',2,1,
+ '{"modifiable":false}'::jsonb,array['test'],'Basic Set test','101','','',false
+)).id;
+"@
+
+$characterId = Invoke-SqlValue @"
+select set_config('request.jwt.claims','$($Claims.player)',false);
+insert into public.characters(campaign_id,owner_id,name,concept,data)
+values ('$cid','$PlayerId','Concurrent buyer','',
+ '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"quirks":[],"perks":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'::jsonb)
+returning id;
+"@
+$null = Invoke-Sql "select set_config('request.jwt.claims','$($Claims.gm1)',false); select public.award_character_points('$characterId',3,'Конкурентный тест покупки перков','cccccccc-cccc-4ccc-8ccc-cccccccccccc')"
+
+Reset-Sessions
+Start-Session -Name 'perk-a' -ClaimsJson $Claims.player -Body "select public.purchase_character_global_perk('$characterId','$perkA',2,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');" -SleepAfter 1.2 -DelayMs 0
+Start-Session -Name 'perk-b' -ClaimsJson $Claims.player -Body "select public.purchase_character_global_perk('$characterId','$perkB',2,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');" -SleepAfter 0.2 -DelayMs 250
+Complete-Scenario 'две одновременные покупки перков, 3 CP на две покупки по 2 CP'
+$perkSuccesses = @(@('perk-a','perk-b') | Where-Object { -not (Get-SessionFailed $_) })
+Assert-Equal $perkSuccesses.Count 1 'успешна ровно одна из двух покупок'
+Assert-Equal ((Get-SessionError 'perk-a') -match 'Недостаточно CP' -or (Get-SessionError 'perk-b') -match 'Недостаточно CP') $true 'проигравшая покупка видит актуальный недостаточный баланс'
+Assert-Equal (Invoke-SqlValue "select coalesce(sum(delta),0) from public.character_point_ledger where character_id='$characterId'") 1 'после двух запросов остаток CP равен 1'
+Assert-Equal (Invoke-SqlValue "select jsonb_array_length(data->'perks') from public.characters where id='$characterId'") 1 'в листе ровно один купленный перк'
+
+# 11. Идемпотентное создание персонажа: два конкурентных запроса с одним ключом.
+# Первая транзакция удерживает уникальную запись до commit; вторая должна
+# дождаться её и вернуть тот же character_id без второго INSERT.
+
+$cid = New-Campaign 'Concurrent idempotent character creation'
+Add-Member -CampaignId $cid -UserId $PlayerId -Role 'player'
+$characterData = '{"schema_version":2,"background":{"concept":"","age":"","appearance":"","languages":""},"attributes":{"st":10,"dx":10,"iq":10,"ht":10},"secondary_adjustments":{},"skills":[],"advantages":[],"disadvantages":[],"quirks":[],"perks":[],"equipment":[],"combat":{"quick_access":{"attributes":[],"skills":[],"weapons":[]}},"notes":""}'
+$key = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+$createSql = "select public.create_character_idempotent('$cid','$PlayerId','Concurrent character','Concurrency test','$characterData'::jsonb,'$key');"
+
+Reset-Sessions
+Start-Session -Name 'character-create-a' -ClaimsJson $Claims.player -Body $createSql -SleepAfter 1.2 -DelayMs 0
+Start-Session -Name 'character-create-b' -ClaimsJson $Claims.player -Body $createSql -SleepAfter 0.2 -DelayMs 250
+Complete-Scenario 'два конкурентных создания с одинаковым ключом и payload'
+Assert-Equal (Get-SessionFailed 'character-create-a') $false 'первое конкурентное создание успешно'
+Assert-Equal (Get-SessionFailed 'character-create-b') $false 'повторное конкурентное создание успешно'
+$createdCount = Invoke-SqlValue "select count(*) from public.characters where campaign_id='$cid' and owner_id='$PlayerId' and name='Concurrent character'"
+Assert-Equal $createdCount 1 'одинаковый ключ создал ровно одного персонажа'
+$operationCount = Invoke-SqlValue "select count(*) from public.character_creation_operations where actor_id='$PlayerId' and idempotency_key='$key'"
+Assert-Equal $operationCount 1 'для ключа сохранена ровно одна операция'
+
+# 12. Один ключ с разными payload: ровно один payload должен закрепиться,
+# второй запрос обязан получить SQLSTATE 22023, не создавая вторую карточку.
+
+$cid = New-Campaign 'Concurrent idempotency payload mismatch'
+Add-Member -CampaignId $cid -UserId $PlayerId -Role 'player'
+$key = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+$sqlA = "select public.create_character_idempotent('$cid','$PlayerId','Payload A','Concurrency test','$characterData'::jsonb,'$key');"
+$sqlB = "select public.create_character_idempotent('$cid','$PlayerId','Payload B','Concurrency test','$characterData'::jsonb,'$key');"
+
+Reset-Sessions
+Start-Session -Name 'character-payload-a' -ClaimsJson $Claims.player -Body $sqlA -SleepAfter 1.2 -DelayMs 0
+Start-Session -Name 'character-payload-b' -ClaimsJson $Claims.player -Body $sqlB -SleepAfter 0.2 -DelayMs 250
+Complete-Scenario 'один ключ с разными payload'
+$payloadSuccesses = @(@('character-payload-a','character-payload-b') | Where-Object { -not (Get-SessionFailed $_) })
+Assert-Equal $payloadSuccesses.Count 1 'с разными payload успешен только один запрос'
+$payloadErrors = (Get-SessionError 'character-payload-a') + (Get-SessionError 'character-payload-b')
+Assert-Equal ($payloadErrors -match '22023') $true 'конфликт payload возвращает SQLSTATE 22023'
+$createdCount = Invoke-SqlValue "select count(*) from public.characters where campaign_id='$cid' and owner_id='$PlayerId' and name in ('Payload A','Payload B')"
+Assert-Equal $createdCount 1 'конфликт payload не создаёт второго персонажа'
+
+# 13. Первая транзакция откатывается после RPC; ожидающий запрос с тем же
+# ключом должен получить возможность создать персонажа после rollback.
+
+$cid = New-Campaign 'Concurrent idempotency rollback'
+Add-Member -CampaignId $cid -UserId $PlayerId -Role 'player'
+$key = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+$createThenFail = "select public.create_character_idempotent('$cid','$PlayerId','Rollback character','Concurrency test','$characterData'::jsonb,'$key');"
+$retrySql = "select public.create_character_idempotent('$cid','$PlayerId','Rollback character','Concurrency test','$characterData'::jsonb,'$key');"
+
+Reset-Sessions
+Start-Session -Name 'character-rollback-a' -ClaimsJson $Claims.player -Body "$createThenFail select pg_sleep(1); select 1/0;" -SleepAfter 0.1 -DelayMs 0
+Start-Sleep -Milliseconds 250
+Start-Session -Name 'character-rollback-b' -ClaimsJson $Claims.player -Body $retrySql -SleepAfter 0.2 -DelayMs 0
+Complete-Scenario 'rollback первой транзакции и повтор конкурентного создания'
+Assert-Equal (Get-SessionFailed 'character-rollback-a') $true 'первая транзакция завершилась rollback'
+Assert-Equal (Get-SessionFailed 'character-rollback-b') $false 'ожидающий запрос создал персонажа после rollback'
+$createdCount = Invoke-SqlValue "select count(*) from public.characters where campaign_id='$cid' and owner_id='$PlayerId' and name='Rollback character'"
+Assert-Equal $createdCount 1 'после rollback создан ровно один персонаж'
 
 # Итог
 

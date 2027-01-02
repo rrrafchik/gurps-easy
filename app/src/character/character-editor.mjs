@@ -6,14 +6,49 @@ import { getCharacterReferenceLabels, removeCharacterEntryAndReferences } from "
 import { canEditCharacterState, parseCurrentStateValues } from "../state/character-state.mjs";
 import { filterInventoryEntries, summarizeInventory, sortInventoryEntries } from "./inventory.mjs";
 
+export function isGlobalTraitIncreaseDisabled(entry, catalogDefinition, level) {
+  return !catalogDefinition || Boolean(catalogDefinition.archived_at)
+    || (entry.cost_mode === "fixed" && level > 0)
+    || (Number.isInteger(catalogDefinition.max_level) && level >= catalogDefinition.max_level);
+}
+
 export function getCharacterEditorReturnPath(campaignId) {
   return campaignId ? `/campaigns/${encodeURIComponent(campaignId)}/characters` : "/";
 }
 
-export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi }) {
+export function getOrCreatePersistentIdempotencyKey(storageKey, environment = globalThis) {
+  if (typeof storageKey !== "string" || !storageKey) throw new Error("Не указан ключ операции.");
+  let storage;
+  let cryptoApi;
+  try {
+    storage = environment.localStorage;
+    cryptoApi = environment.crypto;
+  } catch {
+    throw new Error("Безопасное начисление недоступно: браузер не разрешает сохранить ключ операции.");
+  }
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+    throw new Error("Безопасное начисление недоступно: хранилище браузера отключено.");
+  }
+  let key;
+  try { key = storage.getItem(storageKey); } catch {
+    throw new Error("Не удалось прочитать ключ операции из хранилища браузера.");
+  }
+  if (key) return key;
+  key = cryptoApi?.randomUUID?.();
+  if (!key) throw new Error("Не удалось создать ключ безопасного начисления. Обновите страницу.");
+  try {
+    storage.setItem(storageKey, key);
+    if (storage.getItem(storageKey) !== key) throw new Error("Ключ не сохранён.");
+  } catch {
+    throw new Error("Не удалось сохранить ключ операции. Начисление не отправлено.");
+  }
+  return key;
+}
+
+export function createCharacterEditorRenderer({ root, getRouter, session, campaignApi, characterApi, characterStateApi, sessionApi, libraryApi }) {
   const CHARACTER_TABS = [
     ["general", "Общее"], ["attributes", "Характеристики и статы"], ["skills", "Навыки"],
-    ["advantages", "Преимущества"], ["disadvantages", "Недостатки"],
+    ["advantages", "Преимущества"], ["disadvantages", "Недостатки"], ["quirks", "Причуды"], ["perks", "Перки"],
     ["combat", "Боевые параметры"], ["equipment", "Снаряжение"], ["notes", "Заметки"]
   ];
   return async function renderCharacterEditor({ campaignId = null, characterId = null } = {}) {
@@ -47,12 +82,56 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       panel.querySelector(".loading-state").textContent = errorText(error);
       return;
     }
+    let pendingCreation = null;
+    let deletedCreationDraft = null;
+    let recoveryNotice = "";
+    if (creating) {
+      const pendingKey = `gurps-easy:character-create:${user.id}:${campaignId}`;
+      try {
+        const rawPending = globalThis.localStorage?.getItem(pendingKey);
+        if (rawPending) {
+          pendingCreation = JSON.parse(rawPending);
+          if (!pendingCreation?.idempotencyKey || !pendingCreation?.payload) {
+            throw new Error("Повреждено сохранённое состояние создания персонажа. Оно не удалено; обратитесь к мастеру или поддержке.");
+          }
+          const savedPayload = pendingCreation.payload;
+          if (savedPayload.campaignId !== campaignId || savedPayload.ownerId !== user.id
+              || typeof savedPayload.name !== "string" || typeof savedPayload.concept !== "string"
+              || !savedPayload.data || typeof savedPayload.data !== "object" || Array.isArray(savedPayload.data)
+              || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pendingCreation.idempotencyKey)) {
+            throw new Error("Сохранённая операция создания не соответствует текущей кампании или пользователю либо повреждена. Данные не отправлены и не удалены.");
+          }
+          const creationStatus = await characterApi.getCreationResult(pendingCreation.idempotencyKey);
+          if (creationStatus?.operation_found && creationStatus.character_id && creationStatus.character_exists) {
+            const recovered = await characterApi.get(creationStatus.character_id);
+            if (!recovered?.id) throw new Error("Персонаж создан, но карточку пока не удалось загрузить. Обновите страницу для повторного восстановления.");
+            globalThis.localStorage.removeItem(pendingKey);
+            getRouter().navigate(`/characters/${recovered.id}`);
+            return;
+          }
+          if (creationStatus?.operation_found && creationStatus.character_id && !creationStatus.character_exists) {
+            globalThis.localStorage.removeItem(pendingKey);
+            deletedCreationDraft = pendingCreation.payload;
+            pendingCreation = null;
+            recoveryNotice = "Предыдущая операция создания завершилась успешно, но персонаж впоследствии был удалён. Черновик восстановлен; сохранение создаст нового персонажа с новым ключом.";
+          }
+          if (creationStatus?.operation_found && !creationStatus.character_id) {
+            throw new Error("Сервер нашёл операцию создания без результата. Данные сохранены; повтор не выполняется автоматически.");
+          }
+        }
+      } catch (error) {
+        panel.querySelector(".loading-state").textContent = errorText(error);
+        return;
+      }
+    }
     panel.querySelector(".loading-state")?.remove();
+    if (recoveryNotice) notice(panel, recoveryNotice, "info");
     let traitCatalog = [];
+    // Read-only compatibility catalog: existing character entries still reference campaign catalog IDs.
     try {
       traitCatalog = await campaignApi.listTraitCatalog(campaignId);
     } catch (error) {
-      panel.append(el("p", "notice-error", `Не удалось загрузить каталог преимуществ и недостатков: ${errorText(error)}`));
+      panel.append(el("p", "notice-error", `Не удалось загрузить совместимость старых черт: ${errorText(error)}`));
     }
     let migrationRequired = false;
     let initialData;
@@ -67,9 +146,9 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       panel.append(el("p", "campaign-status", "Карточка не изменена. Обновите приложение или обратитесь к мастеру; исходные данные сохранены без изменений."));
       return;
     }
-    const draft = structuredClone(initialData);
-    let nameValue = character?.name || "";
-    let conceptValue = character?.concept || "";
+    const draft = structuredClone(pendingCreation?.payload?.data ?? deletedCreationDraft?.data ?? initialData);
+    let nameValue = pendingCreation?.payload?.name ?? deletedCreationDraft?.name ?? character?.name ?? "";
+    let conceptValue = pendingCreation?.payload?.concept ?? deletedCreationDraft?.concept ?? character?.concept ?? "";
     let activeTab = "general";
     const visibilityKeys = CHARACTER_TABS.filter(([key]) => key !== "advancement").map(([key]) => key);
     let visibleSections = Object.fromEntries(visibilityKeys.map(key => [key, character?.visible_sections?.[key] !== false]));
@@ -84,7 +163,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
     const status = el("p", "character-save-status", migrationRequired && canEdit
       ? "Формат карточки подготовлен к обновлению · требуется сохранение"
       : "Все изменения сохранены");
-    const save = el("button", "button button-primary", "Сохранить персонажа");
+    const save = el("button", "button button-primary", creating && pendingCreation ? "Повторить создание" : "Сохранить персонажа");
     save.type = "button";
     const footer = el("div", "character-editor-footer");
     footer.append(status);
@@ -262,7 +341,8 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         advantages: "Преимущества",
         disadvantages: "Недостатки",
         abilities: "Способности",
-        correction: "Корректировка"
+        correction: "Корректировка",
+        perks: "Перки"
       };
       refreshAccount = async (message = "") => {
         const account = await characterApi.getPointAccount(character.id);
@@ -307,8 +387,11 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
           }
           awardButton.disabled = true;
           try {
-            await characterApi.awardPoints(character.id, amount, awardReason.value);
+            const storageKey = `gurps-easy:cp-award:${character.id}:${amount}:${awardReason.value.trim()}`;
+            const idempotencyKey = getOrCreatePersistentIdempotencyKey(storageKey);
+            await characterApi.awardPoints(character.id, amount, awardReason.value, idempotencyKey);
             await refreshAccount("Очки начислены.");
+            try { globalThis.localStorage?.removeItem(storageKey); } catch {}
           } catch (error) { accountStatus.textContent = errorText(error); }
           finally { awardButton.disabled = false; }
         });
@@ -426,11 +509,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               control.disabled = true;
               requestStatus.textContent = direction > 0 ? `Повышаем ${label}…` : `Понижаем ${label}…`;
               try {
-                let operationKey = null;
-                try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                operationKey ||= globalThis.crypto?.randomUUID?.();
-                if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
-                try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
                 const result = await characterApi.adjustAttribute(character.id, key, direction, operationKey);
                 const refreshed = await characterApi.get(character.id);
                 try { globalThis.localStorage?.removeItem(storageKey); } catch {}
@@ -510,11 +589,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   const storageKey = `gurps-easy:secondary-adjustment:${character.id}:${statKey}:${direction}`;
                   control.disabled = true;
                   try {
-                    let operationKey = null;
-                    try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                    operationKey ||= globalThis.crypto?.randomUUID?.();
-                    if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
-                    try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                    const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
                     const result = await characterApi.adjustSecondaryCharacteristic(character.id, statKey, direction, operationKey);
                     const refreshed = await characterApi.get(character.id);
                     try { globalThis.localStorage?.removeItem(storageKey); } catch {}
@@ -552,146 +627,170 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         refreshDerived();
         content.append(derivedCard);
         if (manualAdjustments) content.append(manualAdjustments);
-      } else if (["skills", "advantages", "disadvantages", "equipment"].includes(activeTab)) {
+      } else if (["skills", "advantages", "disadvantages", "quirks", "perks", "equipment"].includes(activeTab)) {
         const config = {
           skills: { title: "Навыки", singular: "навык", description: "Укажите сложность и базовую характеристику. Автоматические default-ы, бонусы от талантов и ситуационные модификаторы пока не учитываются: покупайте здесь только навыки без применимого default. Повышение сразу списывает CP; понижение не возвращает очки." },
           advantages: { title: "Преимущества", singular: "преимущество", description: "Преимущества из каталога кампании покупаются сразу за CP. Понижение не возвращает очки. Свободные записи сохраняются как заметки без автоматической стоимости." },
           disadvantages: { title: "Недостатки", singular: "недостаток", description: "Добавление недостатка во время кампании не начисляет CP. Снятие (buy-off) оплачивается из общего баланса. Свободные записи сохраняются как заметки без автоматической стоимости." },
+          quirks: { title: "Причуды", singular: "причуду", description: "Небольшие особенности характера и поведения. В GURPS 4e причуда обычно даёт −1 CP при создании персонажа; во время кампании добавление или удаление здесь фиксируется без автоматического изменения баланса CP." },
+          perks: { title: "Перки", singular: "перк", description: "Небольшие преимущества GURPS 4e. Покупка из общей библиотеки доступна после создания персонажа; добавление начальных перков пока закрыто до реализации проверки стартового бюджета CP." },
           equipment: { title: "Снаряжение", singular: "предмет", description: "Укажите общую массу каждого предмета в фунтах. Если масса хотя бы одного предмета неизвестна, итоговая нагрузка не рассчитывается." }
         }[activeTab];
         const section = activeTab;
         content.append(el("p", "lead", config.description));
         const list = el("div", "character-entry-list");
-        const catalogOptions = traitCatalog
-          .filter(item => item.trait_type === section.slice(0, -1) && !item.archived_at)
-          .map(item => [item.id, `${item.name} · ${item.cost_mode === "fixed" ? item.base_cost + " CP" : item.base_cost + " CP/уровень"}`]);
+        if (section === "skills" && libraryApi) {
+          const libraryBox = el("section", "feature-card character-global-library-picker");
+          libraryBox.append(el("strong", "", "Навыки из общей библиотеки"));
+          const librarySearch = field(libraryBox, "globalSkillSearch", "Найти навык", { required: false, maxLength: 120 });
+          const librarySelect = selectField(libraryBox, "globalSkillSelect", "Выберите навык", [["", "Введите запрос для поиска"]]);
+          const libraryDescription = el("p", "campaign-status", "Выберите навык, чтобы увидеть его описание и параметры.");
+          const addGlobalSkill = button("Добавить навык в лист", "button button-secondary");
+          addGlobalSkill.type = "button";
+          addGlobalSkill.disabled = true;
+          let globalSkills = [];
+          let selectedGlobalSkill = null;
+          const refreshGlobalSkills = async () => {
+            try {
+              globalSkills = await libraryApi.list({ type: "skill", search: librarySearch.value });
+              librarySelect.replaceChildren();
+              librarySelect.append(new Option(globalSkills.length ? "Выберите навык…" : "Ничего не найдено", ""));
+              for (const skill of globalSkills) librarySelect.append(new Option(skill.name, skill.id));
+              selectedGlobalSkill = null;
+              libraryDescription.textContent = globalSkills.length
+                ? `Найдено: ${globalSkills.length}. Выберите запись для просмотра.`
+                : "По запросу ничего не найдено.";
+              addGlobalSkill.disabled = true;
+            } catch (error) {
+              libraryDescription.textContent = `Не удалось загрузить общую библиотеку: ${errorText(error)}`;
+              addGlobalSkill.disabled = true;
+            }
+          };
+          librarySearch.addEventListener("change", refreshGlobalSkills);
+          librarySelect.addEventListener("change", () => {
+            selectedGlobalSkill = globalSkills.find(item => item.id === librarySelect.value) || null;
+            if (!selectedGlobalSkill) {
+              libraryDescription.textContent = "Выберите навык.";
+              addGlobalSkill.disabled = true;
+              return;
+            }
+            const rules = selectedGlobalSkill.rules_data || {};
+            const difficultyLabels = { easy: "Лёгкий", average: "Средний", hard: "Трудный", very_hard: "Очень трудный" };
+            const attributeLabels = { st: "ST", dx: "DX", iq: "IQ", ht: "HT", will: "Will", per: "Per" };
+            libraryDescription.textContent = [
+              selectedGlobalSkill.summary, selectedGlobalSkill.description,
+              rules.difficulty ? `Сложность: ${difficultyLabels[rules.difficulty] || rules.difficulty}` : "Сложность не задана",
+              rules.attribute ? `База: ${attributeLabels[rules.attribute] || rules.attribute}` : "Базовая характеристика не задана",
+              selectedGlobalSkill.source, selectedGlobalSkill.source_page
+            ].filter(Boolean).join(" · ");
+            addGlobalSkill.disabled = !["easy", "average", "hard", "very_hard"].includes(rules.difficulty)
+              || !["st", "dx", "iq", "ht", "will", "per"].includes(rules.attribute);
+          });
+          addGlobalSkill.addEventListener("click", () => {
+            if (!selectedGlobalSkill) return;
+            if (draft.skills.some(item => item.library_entry_id === selectedGlobalSkill.id)) {
+              libraryDescription.textContent = "Этот навык уже добавлен в лист.";
+              return;
+            }
+            const rules = selectedGlobalSkill.rules_data || {};
+            draft.skills.push({
+              id: globalThis.crypto?.randomUUID?.() || `skill-${Date.now()}`,
+              library_entry_id: selectedGlobalSkill.id,
+              name: selectedGlobalSkill.name,
+              notes: selectedGlobalSkill.summary || "",
+              difficulty: rules.difficulty,
+              attribute: rules.attribute,
+              points: 0,
+              progression_locked: true,
+              source: selectedGlobalSkill.source || "Общая библиотека"
+            });
+            dirty = true;
+            status.textContent = "Навык добавлен в черновик. Сохраните лист, чтобы начать развитие за CP.";
+            renderEntries();
+          });
+          libraryBox.append(librarySearch, librarySelect, libraryDescription, addGlobalSkill);
+          content.append(libraryBox);
+          refreshGlobalSkills();
+        }
+        let globalTraitCatalog = [];
+        let globalTraitCatalogPromise = null;
         let catalogSelect = null;
         let catalogAddButton = null;
         let modifierPicker = null;
-        let selectedModifierInputs = [];
-        const selectedCatalogTrait = () => traitCatalog.find(item => item.id === catalogSelect?.value) || null;
-        const selectedModifierIds = () => selectedModifierInputs.filter(input => input.checked).map(input => input.value);
+        const selectedCatalogTrait = () => globalTraitCatalog.find(item => item.id === catalogSelect?.value) || null;
         const refreshModifierPicker = () => {
           if (!modifierPicker) return;
-          modifierPicker.replaceChildren();
-          selectedModifierInputs = [];
           const selectedTrait = selectedCatalogTrait();
+          modifierPicker.replaceChildren();
           if (!selectedTrait) {
-            modifierPicker.append(el("p", "campaign-status", "Выберите черту из каталога."));
+            modifierPicker.append(el("p", "campaign-status", "Выберите черту из общей библиотеки."));
             if (catalogAddButton) catalogAddButton.disabled = true;
             return;
           }
-
-          const activeTraits = [...(draft.advantages || []), ...(draft.disadvantages || [])]
-            .filter(item => item.catalog_id && Number(item.level || 0) > 0);
-          const levelFor = id => Number(activeTraits.find(item => item.catalog_id === id)?.level || 0);
-          const requirements = Array.isArray(selectedTrait.prerequisites) ? selectedTrait.prerequisites : [];
-          const unmet = requirements.filter(item => levelFor(item.trait_id) < item.min_level);
-          if (requirements.length) {
-            modifierPicker.append(el("strong", "", "Требования"));
-            for (const requirement of requirements) {
-              const requiredTrait = traitCatalog.find(item => item.id === requirement.trait_id);
-              const currentLevel = levelFor(requirement.trait_id);
-              modifierPicker.append(el("p", "campaign-status",
-                `${requiredTrait?.name || "Неизвестная черта"} · требуется уровень ${requirement.min_level}, сейчас ${currentLevel}${currentLevel >= requirement.min_level ? " · выполнено" : " · не выполнено"}`));
-            }
-          }
-          const incompatibleIds = Array.isArray(selectedTrait.incompatible_trait_ids)
-            ? selectedTrait.incompatible_trait_ids : [];
-          const activeConflict = activeTraits.find(item => item.catalog_id !== selectedTrait.id
-            && (incompatibleIds.includes(item.catalog_id)
-              || (traitCatalog.find(definition => definition.id === item.catalog_id)?.incompatible_trait_ids || [])
-                .includes(selectedTrait.id)));
-          if (activeConflict) {
-            const conflict = traitCatalog.find(item => item.id === activeConflict.catalog_id);
-            modifierPicker.append(el("p", "notice-error",
-              `Несовместимо с уже активной чертой «${conflict?.name || activeConflict.name}».`));
-          }
-          if (activeConflict) {
-            modifierPicker.append(el("p", "campaign-status", "Это предупреждение для обсуждения за игровым столом; платформа не блокирует покупку."));
-          }
+          modifierPicker.append(el("strong", "", selectedTrait.name));
+          if (selectedTrait.summary) modifierPicker.append(el("p", "campaign-status", selectedTrait.summary));
+          if (selectedTrait.description) modifierPicker.append(el("p", "", selectedTrait.description));
+          modifierPicker.append(el("p", "campaign-status",
+            `Стоимость: ${selectedTrait.cost_mode === "fixed" ? "фиксированная" : "за уровень"} · ${selectedTrait.base_cost} CP · максимум уровней: ${selectedTrait.max_level}`));
+          if (selectedTrait.source) modifierPicker.append(el("p", "campaign-status", `Источник: ${selectedTrait.source} ${selectedTrait.source_page || ""}`));
           if (catalogAddButton) {
-            catalogAddButton.disabled = creating || !characterApi.adjustTrait;
+            catalogAddButton.disabled = creating || !characterApi.adjustGlobalTrait;
+            catalogAddButton.textContent = section === "advantages" ? "Добавить преимущество" : "Добавить недостаток";
           }
-
-          const modifiers = section === "advantages" && Array.isArray(selectedTrait.allowed_modifiers)
-            ? selectedTrait.allowed_modifiers : [];
-          if (!modifiers.length) {
-            modifierPicker.append(el("p", "campaign-status", "Для этой черты модификаторы не заданы."));
-            if (catalogAddButton) catalogAddButton.textContent = section === "advantages" ? "Добавить и оплатить" : "Добавить недостаток";
-            return;
-          }
-          modifierPicker.append(el("strong", "", "Выберите модификаторы"));
-          const updateCostPreview = () => {
-            const net = modifiers.filter(item => selectedModifierInputs.some(input => input.value === item.id && input.checked))
-              .reduce((sum, item) => sum + Number(item.percent || 0), 0);
-            const price = calculateModifiedTraitLevelCost(Number(selectedTrait.base_cost), 0, 1, net);
-            if (catalogAddButton) catalogAddButton.textContent = `Добавить · ${price} CP (${net >= 0 ? "+" : ""}${net}%)`;
-          };
-          for (const modifier of modifiers) {
-            const label = el("label", "character-trait-modifier-choice");
-            const input = el("input");
-            input.type = "checkbox";
-            input.value = modifier.id;
-            input.addEventListener("change", updateCostPreview);
-            selectedModifierInputs.push(input);
-            label.append(input, el("span", "", `${modifier.name} · ${modifier.percent > 0 ? "+" : ""}${modifier.percent}%`));
-            if (modifier.source) label.append(el("small", "campaign-status", modifier.source));
-            modifierPicker.append(label);
-          }
-          updateCostPreview();
         };
         if (section === "advantages" || section === "disadvantages") {
+          const entryType = section === "advantages" ? "advantage" : "disadvantage";
           const catalogBox = el("div", "feature-card character-trait-catalog-picker");
-          catalogBox.append(el("strong", "", "Черты из каталога кампании"));
-          catalogSelect = selectField(catalogBox, "catalogTrait", "Выберите черту", [
-            ["", catalogOptions.length ? "Выберите черту…" : "В каталоге пока нет доступных черт"],
-            ...catalogOptions
-          ]);
+          catalogBox.append(el("strong", "", "Общая библиотека"));
+          const traitSearch = field(catalogBox, "globalTraitSearch", "Найти черту", { required: false, maxLength: 120 });
+          catalogSelect = selectField(catalogBox, "catalogTrait", "Выберите черту", [["", "Введите запрос для поиска"]]);
           modifierPicker = el("div", "character-trait-modifier-picker");
           catalogSelect.addEventListener("change", refreshModifierPicker);
-          catalogBox.append(modifierPicker);
-          refreshModifierPicker();
-          catalogAddButton = button(section === "advantages" ? "Добавить и оплатить" : "Добавить недостаток", "button button-secondary");
+          const refreshGlobalTraits = async () => {
+            try {
+              // Full status set is used only to decide whether already-owned traits
+              // are archived. The searchable picker remains limited to active entries.
+              if (!globalTraitCatalogPromise) {
+                globalTraitCatalogPromise = libraryApi.list({ type: entryType, includeArchived: true });
+              }
+              const [allTraits, visibleTraits] = await Promise.all([
+                globalTraitCatalogPromise,
+                libraryApi.list({ type: entryType, search: traitSearch.value })
+              ]);
+              globalTraitCatalog = allTraits;
+              catalogSelect.replaceChildren(new Option(visibleTraits.length ? "Выберите черту…" : "Ничего не найдено", ""));
+              for (const trait of visibleTraits) {
+                const cost = trait.base_cost === null ? "стоимость не задана" : `${trait.base_cost} CP${trait.cost_mode === "per_level" ? "/уровень" : ""}`;
+                catalogSelect.append(new Option(`${trait.name} · ${cost}`, trait.id));
+              }
+              refreshModifierPicker();
+            } catch (error) {
+              globalTraitCatalogPromise = null;
+              modifierPicker.replaceChildren(el("p", "notice-error", `Не удалось загрузить общую библиотеку: ${errorText(error)}`));
+              if (catalogAddButton) catalogAddButton.disabled = true;
+            }
+          };          traitSearch.addEventListener("change", refreshGlobalTraits);
+          modifierPicker.append(el("p", "campaign-status", "Выберите черту для просмотра описания и стоимости."));
+          catalogAddButton = button(section === "advantages" ? "Добавить преимущество" : "Добавить недостаток", "button button-secondary");
           catalogAddButton.type = "button";
-          refreshModifierPicker();
-          catalogAddButton.disabled = creating || !catalogOptions.length || !characterApi.adjustTrait;
-          refreshModifierPicker();
+          catalogAddButton.disabled = true;
           if (creating) catalogBox.append(el("p", "campaign-status", "Сначала создайте персонажа, затем добавляйте оплачиваемые черты."));
           catalogAddButton.addEventListener("click", async () => {
-            if (!catalogSelect.value || !character || dirty) {
-              status.textContent = dirty
-                ? "Сначала сохраните изменения листа."
-                : "Сначала выберите черту из каталога.";
+            const selected = selectedCatalogTrait();
+            if (!selected || !character || dirty) {
+              status.textContent = dirty ? "Сначала сохраните изменения листа." : "Сначала выберите черту.";
               return;
             }
             catalogAddButton.disabled = true;
-            const storageKey = `gurps-easy:trait-adjustment:${character.id}:${catalogSelect.value}:initial`;
+            const storageKey = `gurps-easy:global-trait-adjustment:${character.id}:${selected.id}:1`;
             try {
-              const modifierIds = selectedModifierIds().sort();
-              let key = null;
-              let stored = null;
-              try { stored = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-              if (stored) {
-                let parsed;
-                try { parsed = JSON.parse(stored); }
-                catch { throw new Error("Не удалось проверить ключ предыдущей покупки. Обновите лист персонажа."); }
-                if (parsed?.key && Array.isArray(parsed.modifierIds)
-                  && JSON.stringify([...parsed.modifierIds].sort()) === JSON.stringify(modifierIds)) {
-                  key = parsed.key;
-                } else {
-                  throw new Error("Предыдущая покупка могла завершиться. Обновите лист, прежде чем менять набор модификаторов.");
-                }
-              }
-              key ||= globalThis.crypto?.randomUUID?.();
-              if (!key) throw new Error("Браузер не поддерживает безопасный ключ операции.");
-              try { globalThis.localStorage?.setItem(storageKey, JSON.stringify({ key, modifierIds })); } catch {}
-              const result = await characterApi.adjustTrait(character.id, catalogSelect.value, 1, key, modifierIds);
+              const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
+              const result = await characterApi.adjustGlobalTrait(character.id, selected.id, 1, operationKey);
               const refreshed = await characterApi.get(character.id);
               try { globalThis.localStorage?.removeItem(storageKey); } catch {}
               character = refreshed;
               Object.assign(draft, structuredClone(refreshed.data));
-              status.textContent = `${result.trait_name}: добавлено. ${result.cost ? `Списано ${result.cost} CP.` : "CP не начисляются и не списываются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
+              status.textContent = `${result.trait_name}: добавлено. ${result.cost ? `Списано ${result.cost} CP.` : "CP не списываются."}${result.notification_count ? " Мастер уведомлён." : ""}`;
               await refreshAccount();
               renderEntries();
               await refreshTraitHistory();
@@ -701,8 +800,56 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               refreshModifierPicker();
             }
           });
-          catalogBox.append(catalogAddButton);
+          catalogBox.append(catalogSelect, modifierPicker, catalogAddButton);
           content.append(catalogBox);
+          refreshGlobalTraits();
+        }
+        if (section === "quirks" && libraryApi) {
+          const box = el("section", "feature-card character-global-library-picker");
+          box.append(el("strong", "", "Причуды из общей библиотеки"));
+          const search = field(box, "globalQuirkSearch", "Найти причуду", { required: false, maxLength: 120 });
+          const select = selectField(box, "globalQuirkSelect", "Выберите причуду", [["", "Введите запрос для поиска"]]);
+          const description = el("p", "campaign-status", "Причуды — небольшие особенности характера и поведения.");
+          const add = button("Добавить причуду в лист", "button button-secondary");
+          add.type = "button";
+          add.disabled = true;
+          let entries = [];
+          let selected = null;
+          const refresh = async () => {
+            try {
+              entries = await libraryApi.list({ type: "quirk", search: search.value });
+              select.replaceChildren(new Option(entries.length ? "Выберите причуду…" : "Ничего не найдено", ""));
+              for (const entry of entries) select.append(new Option(entry.name, entry.id));
+              selected = null;
+              add.disabled = true;
+              description.textContent = entries.length ? `Найдено: ${entries.length}. Выберите запись.` : "По запросу ничего не найдено.";
+            } catch (error) {
+              description.textContent = `Не удалось загрузить причуды: ${errorText(error)}`;
+              add.disabled = true;
+            }
+          };
+          search.addEventListener("change", refresh);
+          select.addEventListener("change", () => {
+            selected = entries.find(entry => entry.id === select.value) || null;
+            description.textContent = selected
+              ? [selected.summary, selected.description, selected.source, selected.source_page].filter(Boolean).join(" · ")
+              : "Выберите причуду.";
+            add.disabled = !selected;
+          });
+          add.addEventListener("click", () => {
+            if (!selected || draft.quirks.some(item => item.library_entry_id === selected.id)) return;
+            draft.quirks.push({
+              id: globalThis.crypto?.randomUUID?.() || `quirk-${Date.now()}`,
+              library_entry_id: selected.id, name: selected.name,
+              notes: selected.summary || "", source: selected.source || "Общая библиотека"
+            });
+            dirty = true;
+            status.textContent = "Причуда добавлена. Сохраните лист персонажа.";
+            renderEntries();
+          });
+          box.append(search, select, description, add);
+          content.append(box);
+          refresh();
         }
         const inventorySummary = section === "equipment" ? el("p", "inventory-summary campaign-status") : null;
         const filters = el("div", "character-entry-filters");
@@ -849,11 +996,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                     status.textContent = direction > 0 ? `Повышаем навык «${entry.name}»…` : `Понижаем навык «${entry.name}»…`;
                     const storageKey = `gurps-easy:skill-adjustment:${character.id}:${entry.id}:${direction}`;
                     try {
-                      let operationKey = null;
-                      try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                      operationKey ||= globalThis.crypto?.randomUUID?.();
-                      if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции. Обновите браузер.");
-                      try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
+                      const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
                       const result = await characterApi.adjustSkill(
                         character.id, entry.id, direction, entry.difficulty, entry.attribute, operationKey
                       );
@@ -879,7 +1022,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
               }
             }
             if (section === "advantages" || section === "disadvantages") {
-              if (entry.catalog_id) {
+              if (entry.catalog_id || entry.library_entry_id) {
                 const level = Number.isInteger(entry.level) ? entry.level : 0;
                 const pointValue = Number.isInteger(entry.points) ? entry.points : 0;
                 const typeLabel = section === "advantages" ? "Преимущество" : "Недостаток";
@@ -889,7 +1032,7 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                   row.append(el("p", "campaign-status",
                     `Модификаторы: ${entry.modifiers.map(item => `${item.name} (${item.percent > 0 ? "+" : ""}${item.percent}%)`).join(", ")} · итого ${entry.net_modifier_percent >= 0 ? "+" : ""}${entry.net_modifier_percent || 0}%`));
                 }
-                if (character?.owner_id === user.id && characterApi.adjustTrait) {
+                if (character?.owner_id === user.id && (characterApi.adjustGlobalTrait || characterApi.adjustTrait)) {
                   const controls = el("div", "character-advancement-controls");
                   const increasingCost = section === "advantages"
                     ? calculateModifiedTraitLevelCost(Number(entry.base_cost || 0), level,
@@ -904,10 +1047,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                     "button button-secondary character-attribute-decrease"
                   );
                   increase.type = "button"; decrease.type = "button";
-                  const catalogDefinition = traitCatalog.find(item => item.id === entry.catalog_id);
-                  increase.disabled = !catalogDefinition || Boolean(catalogDefinition.archived_at)
-                    || (entry.cost_mode === "fixed" && level > 0)
-                    || (Number.isInteger(catalogDefinition?.max_level) && level >= catalogDefinition.max_level);
+                  const catalogDefinition = entry.library_entry_id
+                    ? globalTraitCatalog.find(item => item.id === entry.library_entry_id)
+                    : traitCatalog.find(item => item.id === entry.catalog_id);
+                  increase.disabled = entry.library_entry_id
+                    ? isGlobalTraitIncreaseDisabled(entry, catalogDefinition, level)
+                    : !catalogDefinition || Boolean(catalogDefinition.archived_at)
+                      || (entry.cost_mode === "fixed" && level > 0)
+                      || (Number.isInteger(catalogDefinition.max_level) && level >= catalogDefinition.max_level);
                   decrease.disabled = level === 0;
                   const adjustTrait = async (direction, control) => {
                     if (dirty) {
@@ -915,15 +1062,14 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                       return;
                     }
                     control.disabled = true;
-                    const storageKey = `gurps-easy:trait-adjustment:${character.id}:${entry.catalog_id}:${direction}`;
+                    const traitId = entry.library_entry_id || entry.catalog_id;
+                    const storageKey = `gurps-easy:trait-adjustment:${character.id}:${traitId}:${direction}`;
                     try {
-                      let operationKey = null;
-                      try { operationKey = globalThis.localStorage?.getItem(storageKey) || null; } catch {}
-                      operationKey ||= globalThis.crypto?.randomUUID?.();
-                      if (!operationKey) throw new Error("Браузер не поддерживает безопасный ключ операции.");
-                      try { globalThis.localStorage?.setItem(storageKey, operationKey); } catch {}
-                      const result = await characterApi.adjustTrait(character.id, entry.catalog_id, direction, operationKey,
-                        Array.isArray(entry.modifier_ids) ? entry.modifier_ids : []);
+                      const operationKey = getOrCreatePersistentIdempotencyKey(storageKey);
+                      const result = entry.library_entry_id
+                        ? await characterApi.adjustGlobalTrait(character.id, entry.library_entry_id, direction, operationKey)
+                        : await characterApi.adjustTrait(character.id, entry.catalog_id, direction, operationKey,
+                          Array.isArray(entry.modifier_ids) ? entry.modifier_ids : []);
                       const refreshed = await characterApi.get(character.id);
                       try { globalThis.localStorage?.removeItem(storageKey); } catch {}
                       character = refreshed;
@@ -959,49 +1105,53 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 ? "На хранении · не влияет на нагрузку"
                 : "Персонаж несёт · учитывается в нагрузке"));
             }
-            if (canEdit && !entry.catalog_id) {
+            const removableGlobalQuirk = section === "quirks" && Boolean(entry.library_entry_id);
+            if (canEdit && ((!entry.catalog_id && !entry.library_entry_id) || removableGlobalQuirk)) {
               const actions = el("div", "home-actions");
-              const quickSection = section === "skills" ? "skills" : section === "equipment" && entry.kind === "weapon" ? "weapons" : null;
-              if (quickSection) {
-                const isPinned = draft.combat.quick_access[quickSection].includes(entry.id);
-                const pin = el("button", "button button-secondary", isPinned ? "Убрать из быстрого доступа" : "В быстрый доступ");
-                pin.type = "button";
-                pin.disabled = !isPinned && section === "equipment" && entry.carried === false;
-                pin.addEventListener("click", () => {
-                  const ids = draft.combat.quick_access[quickSection];
-                  draft.combat.quick_access[quickSection] = isPinned ? ids.filter(id => id !== entry.id) : [...ids, entry.id];
-                  markDirty();
-                  renderEntries();
+              if (!removableGlobalQuirk) {
+                const quickSection = section === "skills" ? "skills" : section === "equipment" && entry.kind === "weapon" ? "weapons" : null;
+                if (quickSection) {
+                  const isPinned = draft.combat.quick_access[quickSection].includes(entry.id);
+                  const pin = el("button", "button button-secondary", isPinned ? "Убрать из быстрого доступа" : "В быстрый доступ");
+                  pin.type = "button";
+                  pin.disabled = !isPinned && section === "equipment" && entry.carried === false;
+                  pin.addEventListener("click", () => {
+                    const ids = draft.combat.quick_access[quickSection];
+                    draft.combat.quick_access[quickSection] = isPinned ? ids.filter(id => id !== entry.id) : [...ids, entry.id];
+                    markDirty();
+                    renderEntries();
+                  });
+                  actions.append(pin);
+                }
+                const edit = el("button", "button button-secondary", "Изменить");
+                edit.type = "button";
+                edit.addEventListener("click", () => {
+                  editingId = entry.id;
+                  nameInput.value = entry.name;
+                  notesInput.value = entry.notes;
+                  if (skillDifficultyInput) {
+                    skillDifficultyInput.value = entry.difficulty || "easy";
+                    skillDifficultyInput.disabled = entry.progression_locked === true;
+                  }
+                  if (skillAttributeInput) {
+                    skillAttributeInput.value = entry.attribute || "dx";
+                    skillAttributeInput.disabled = entry.progression_locked === true;
+                  }
+                  if (kindInput) kindInput.value = entry.kind || "item";
+                  if (quantityInput) quantityInput.value = String(entry.quantity ?? 1);
+                  if (equippedInput) equippedInput.checked = entry.equipped === true;
+                  if (weaponFields) for (const [key, input] of Object.entries(weaponFields)) input.value = entry.weapon?.[key] || "";
+                  if (armorFields) for (const [key, input] of Object.entries(armorFields)) input.value = entry.armor?.[key] || "";
+                  if (weaponGroup) weaponGroup.hidden = entry.kind !== "weapon";
+                  if (armorGroup) armorGroup.hidden = entry.kind !== "armor";
+                  if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
+                  if (carriedInput) carriedInput.checked = entry.carried !== false;
+                  submitEntry.textContent = "Сохранить изменения";
+                  editor.hidden = false;
+                  nameInput.focus();
                 });
-                actions.append(pin);
+                actions.append(edit);
               }
-              const edit = el("button", "button button-secondary", "Изменить");
-              edit.type = "button";
-              edit.addEventListener("click", () => {
-                editingId = entry.id;
-                nameInput.value = entry.name;
-                notesInput.value = entry.notes;
-                if (skillDifficultyInput) {
-                  skillDifficultyInput.value = entry.difficulty || "easy";
-                  skillDifficultyInput.disabled = entry.progression_locked === true;
-                }
-                if (skillAttributeInput) {
-                  skillAttributeInput.value = entry.attribute || "dx";
-                  skillAttributeInput.disabled = entry.progression_locked === true;
-                }
-                if (kindInput) kindInput.value = entry.kind || "item";
-                if (quantityInput) quantityInput.value = String(entry.quantity ?? 1);
-                if (equippedInput) equippedInput.checked = entry.equipped === true;
-                if (weaponFields) for (const [key, input] of Object.entries(weaponFields)) input.value = entry.weapon?.[key] || "";
-                if (armorFields) for (const [key, input] of Object.entries(armorFields)) input.value = entry.armor?.[key] || "";
-                if (weaponGroup) weaponGroup.hidden = entry.kind !== "weapon";
-                if (armorGroup) armorGroup.hidden = entry.kind !== "armor";
-                if (weightInput) weightInput.value = entry.weight === undefined ? "" : String(entry.weight);
-                if (carriedInput) carriedInput.checked = entry.carried !== false;
-                submitEntry.textContent = "Сохранить изменения";
-                editor.hidden = false;
-                nameInput.focus();
-              });
               const remove = el("button", "button button-secondary", "Удалить");
               remove.type = "button";
               remove.addEventListener("click", () => {
@@ -1015,13 +1165,99 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
                 markDirty();
                 renderEntries();
               });
-              actions.append(edit, remove);
+              actions.append(remove);
               row.append(actions);
             }
             list.append(row);
           }
         };
+        if (section === "perks") {
+          if (creating) {
+            content.append(el("p", "campaign-status", "Начальные перки пока нельзя добавить: проверка стартового бюджета CP ещё не реализована."));
+          } else if (character.owner_id === user.id && libraryApi && characterApi.purchaseGlobalPerk) {
+            const box = el("section", "feature-card character-global-library-picker");
+            box.append(el("strong", "", "Покупка перка из общей библиотеки"));
+            const search = field(box, "globalPerkSearch", "Найти перк", { required: false, maxLength: 120 });
+            const select = selectField(box, "globalPerkSelect", "Выберите перк", [["", "Введите запрос для поиска"]]);
+            const costLabel = el("label", "form-field");
+            costLabel.append(el("span", "", "Стоимость покупки, CP"));
+            const costInput = document.createElement("input");
+            costInput.type = "number"; costInput.min = "1"; costInput.max = "1000"; costInput.step = "1"; costInput.value = "1";
+            costLabel.append(costInput);
+            const description = el("p", "campaign-status", "Найдите перк и проверьте его стоимость.");
+            const buy = button("Купить перк", "button button-secondary");
+            buy.type = "button"; buy.disabled = true;
+            let entries = []; let selected = null; let purchasing = false;
+            const refresh = async () => {
+              try {
+                entries = await libraryApi.list({ type: "perk", search: search.value });
+                select.replaceChildren(new Option(entries.length ? "Выберите перк…" : "Ничего не найдено", ""));
+                for (const entry of entries) select.append(new Option(entry.name, entry.id));
+                selected = null; buy.disabled = true;
+                description.textContent = entries.length ? `Найдено: ${entries.length}. Выберите запись.` : "По запросу ничего не найдено.";
+              } catch (error) {
+                description.textContent = `Не удалось загрузить перки: ${errorText(error)}`;
+                buy.disabled = true;
+              }
+            };
+            search.addEventListener("change", refresh);
+            select.addEventListener("change", () => {
+              selected = entries.find(entry => entry.id === select.value) || null;
+              const range = selected?.rules_data?.cost;
+              const fixed = selected?.cost_mode === "fixed" ? Number(selected.base_cost) : null;
+              const min = fixed ?? Number(range?.min ?? 1);
+              const max = fixed ?? Number(range?.max ?? min);
+              costInput.min = String(min); costInput.max = String(max); costInput.value = String(min);
+              costInput.disabled = !selected || min === max;
+              description.textContent = selected
+                ? [selected.summary, selected.description, selected.source, selected.source_page].filter(Boolean).join(" · ") + ` · Стоимость: ${min === max ? min : min + "–" + max} CP`
+                : "Выберите перк.";
+              buy.disabled = !selected;
+            });
+            buy.addEventListener("click", async () => {
+              if (!selected || purchasing) return;
+              const cost = Number(costInput.value);
+              if (!Number.isInteger(cost) || cost < Number(costInput.min) || cost > Number(costInput.max)) {
+                description.textContent = "Укажите целую стоимость в разрешённом диапазоне.";
+                return;
+              }
+              purchasing = true; buy.disabled = true; buy.textContent = "Покупаем…";
+              try {
+                const storageKey = `gurps-easy:perk-purchase:${character.id}:${selected.id}:${cost}`;
+                const key = getOrCreatePersistentIdempotencyKey(storageKey);
+                const result = await characterApi.purchaseGlobalPerk(character.id, selected.id, cost, key);
+                character = await characterApi.get(character.id);
+                draft.perks = structuredClone(character.data.perks || []);
+                try { globalThis.localStorage?.removeItem(storageKey); } catch {}
+                description.textContent = `Перк «${result.perk_name || selected.name}» куплен за ${result.cost} CP. Остаток: ${result.available} CP.`;
+                status.textContent = "Покупка перка сохранена сервером.";
+                renderEntries();
+              } catch (error) {
+                description.textContent = `Не удалось купить перк: ${errorText(error)}`;
+              } finally {
+                purchasing = false; buy.disabled = !selected; buy.textContent = "Купить перк";
+              }
+            });
+            box.append(search, select, costLabel, description, buy);
+            content.append(box);
+            refresh();
+          } else if (!creating) {
+            content.append(el("p", "campaign-status", "Перки доступны только владельцу персонажа и мастеру."));
+          }
+          for (const perk of draft.perks) {
+            const row = el("article", "feature-card character-entry-card");
+            row.append(el("h3", "", perk.name));
+            if (perk.notes) row.append(el("p", "", perk.notes));
+            if (Number.isInteger(perk.cost)) row.append(el("p", "campaign-status", `Стоимость: ${perk.cost} CP`));
+            if (perk.library_entry_id) row.append(el("p", "campaign-status", `Запись библиотеки: ${perk.library_entry_id}`));
+            list.append(row);
+          }
+          if (!draft.perks.length) list.append(el("p", "empty-state", "У персонажа пока нет перков."));
+          content.append(list);
+          return;
+        }
         const addEntry = el("button", "button button-primary", `Добавить ${config.singular}`);
+        if (section === "perks") addEntry.hidden = true;
         addEntry.type = "button";
         addEntry.addEventListener("click", () => {
           editingId = null;
@@ -1237,10 +1473,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             if (!Number.isInteger(baseTarget) || baseTarget < 1 || baseTarget > 100) {
               throw new Error("Целевое число должно быть целым от 1 до 100.");
             }
+            const storageKey = `gurps-easy:roll-request:${active.id}:${character.id}:${sourceType}:${sourceLabel}:${baseTarget}:0:0`;
+            const idempotencyKey = getOrCreatePersistentIdempotencyKey(storageKey);
             await sessionApi.createRollRequest(active.id, character.id, {
-              sourceType, sourceLabel, baseTarget, publicModifier: 0, privateModifier: 0,
-              idempotencyKey: globalThis.crypto?.randomUUID?.() || `sheet-${Date.now()}-${Math.random().toString(36).slice(2)}`
+              sourceType, sourceLabel, baseTarget, publicModifier: 0, privateModifier: 0, idempotencyKey
             });
+            try { globalThis.localStorage?.removeItem(storageKey); } catch {}
             notice(panel, `Запрос «${sourceLabel}» отправлен в активную игровую сессию.`, "success");
           } catch (error) {
             notice(panel, errorText(error), "error");
@@ -1251,10 +1489,10 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
             const sessions = await sessionApi.listCampaign(campaignId);
             const active = sessions.find(item => item.status === "active");
             if (!active) throw new Error("В кампании нет активной игровой сессии.");
-            await sessionApi.createSelfAttributeRoll(
-              active.id, character.id, key, 0,
-              globalThis.crypto?.randomUUID?.() || `attribute-${character.id}-${key}-${Date.now()}`
-            );
+            const storageKey = `gurps-easy:self-attribute-roll:${active.id}:${character.id}:${key}:0`;
+            const idempotencyKey = getOrCreatePersistentIdempotencyKey(storageKey);
+            await sessionApi.createSelfAttributeRoll(active.id, character.id, key, 0, idempotencyKey);
+            try { globalThis.localStorage?.removeItem(storageKey); } catch {}
             notice(panel, `Запрос проверки ${key.toUpperCase()} отправлен в активную игровую сессию.`, "success");
           } catch (error) {
             notice(panel, errorText(error), "error");
@@ -1354,8 +1592,12 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
         makeInput(content, "Заметки игрока", "notes", draft.notes, { rows: 12, maxLength: 10000 });
         content.lastChild.querySelector("textarea").dataset.draftPath = "notes";
       }
-      if (!canEdit) {
+      if (!canEdit || (creating && pendingCreation)) {
         for (const control of content.querySelectorAll("input, textarea")) control.readOnly = true;
+        for (const control of content.querySelectorAll("select, button")) control.disabled = true;
+        if (creating && pendingCreation) {
+          content.prepend(el("p", "notice-info", "Восстанавливается ранее начатое создание. Исходные данные заблокированы, чтобы повторный запрос точно использовал тот же payload и ключ. Нажмите «Повторить создание», чтобы завершить операцию."));
+        }
       }
     };
     if (migrationRequired && canEdit) {
@@ -1424,9 +1666,30 @@ export function createCharacterEditorRenderer({ root, getRouter, session, campai
       saving = true; save.disabled = true; status.textContent = "Сохраняем…";
       try {
         if (creating) {
-          character = await characterApi.create({
-            campaignId, ownerId: user.id, name: nameValue, concept: conceptValue, data: draft
-          });
+          const pendingKey = `gurps-easy:character-create:${user.id}:${campaignId}`;
+          let pending = pendingCreation;
+          if (!pending) {
+            const idempotencyKey = globalThis.crypto?.randomUUID?.();
+            if (!idempotencyKey) throw new Error("Не удалось создать ключ безопасного создания. Персонаж не отправлен.");
+            pending = {
+              idempotencyKey,
+              payload: {
+                campaignId, ownerId: user.id, name: nameValue.trim(),
+                concept: String(conceptValue ?? "").trim(), data: structuredClone(draft)
+              }
+            };
+            try {
+              globalThis.localStorage.setItem(pendingKey, JSON.stringify(pending));
+              if (globalThis.localStorage.getItem(pendingKey) !== JSON.stringify(pending)) {
+                throw new Error("Не удалось проверить сохранение операции.");
+              }
+            } catch {
+              throw new Error("Не удалось сохранить операцию создания в браузере. Персонаж не отправлен.");
+            }
+          }
+          character = await characterApi.create({ ...pending.payload, idempotencyKey: pending.idempotencyKey });
+          globalThis.localStorage.removeItem(pendingKey);
+          pendingCreation = null;
           dirty = false;
           globalThis.removeEventListener("beforeunload", onBeforeUnload);
           getRouter().navigate(`/characters/${character.id}`);

@@ -12,7 +12,7 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"66666666-6666-6666-6666-666666666666"}', true);
 set local role authenticated;
-select public.award_character_points(:'purchased_character_id',10,'Тестовый бюджет');
+select public.award_character_points(:'purchased_character_id',10,'Тестовый бюджет','12121212-1212-4212-8212-121212121212');
 select public.create_game_session(:'campaign_id','Сессия для покупки') as session_payload \gset
 select (:'session_payload'::jsonb->>'id') as session_id \gset
 select public.transition_game_session(:'session_id','start');
@@ -48,7 +48,7 @@ select tests.assert(
   (public.list_campaign_notifications(:'campaign_id')->0->>'read_at') is not null,
   'notification read state is persisted'
 );
-select public.award_character_points(:'purchased_character_id',20,'Дополнительный бюджет для DX');
+select public.award_character_points(:'purchased_character_id',20,'Дополнительный бюджет для DX','13131313-1313-4313-8313-131313131313');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);

@@ -43,8 +43,8 @@ export function createCharacterApi(http, session) {
       ));
     },
 
-    async create({ campaignId, ownerId, name, concept = "", data = {} } = {}) {
-      if (!campaignId || !ownerId) throw new TypeError("Не указана кампания или владелец персонажа.");
+    async create({ campaignId, ownerId, name, concept = "", data = {}, idempotencyKey } = {}) {
+      if (!campaignId || !ownerId || !idempotencyKey) throw new TypeError("Не указана кампания, владелец или ключ создания.");
       const cleanName = requiredText(name, "Имя персонажа", 120);
       const cleanConcept = String(concept ?? "").trim();
       if (cleanConcept.length > 500) throw new TypeError("Концепция не должна превышать 500 символов.");
@@ -55,13 +55,27 @@ export function createCharacterApi(http, session) {
         concept: cleanConcept,
         data: prepareCharacterData(data)
       };
-      const inserted = firstRow(await run(() => http.post(
-        `/rest/v1/characters?select=${SAFE_RETURN}`,
-        payload,
-        { headers: { Prefer: "return=representation" } }
+      if (payload.data.perks.length > 0) {
+        throw new TypeError("Начальные перки пока нельзя включить в создание персонажа: не определён и не проверяется стартовый бюджет CP.");
+      }
+      const result = firstRow(await run(() => http.post(
+        "/rest/v1/rpc/create_character_idempotent",
+        {
+          p_campaign_id: campaignId, p_owner_id: ownerId, p_name: cleanName,
+          p_concept: cleanConcept, p_data: payload.data, p_idempotency_key: idempotencyKey
+        }
       )));
-      if (!inserted?.id) throw new Error("Сервер не вернул идентификатор созданного персонажа.");
-      return this.get(inserted.id);
+      if (!result?.character_id) throw new Error("Сервер не вернул идентификатор созданного персонажа.");
+      return this.get(result.character_id);
+    },
+
+    async getCreationResult(idempotencyKey) {
+      if (!idempotencyKey) throw new TypeError("Не указан ключ создания персонажа.");
+      const result = firstRow(await run(() => http.post(
+        "/rest/v1/rpc/get_character_creation_status",
+        { p_idempotency_key: idempotencyKey }
+      )));
+      return result?.get_character_creation_status ?? result ?? null;
     },
 
     async getPointAccount(characterId) {
@@ -89,10 +103,14 @@ export function createCharacterApi(http, session) {
       return Array.isArray(result) ? result : [];
     },
 
-    async awardPoints(characterId, amount, description) {
-      if (!characterId || !Number.isInteger(amount) || amount < 1 || amount > 1000) throw new TypeError("Некорректное начисление очков.");
+    async awardPoints(characterId, amount, description, idempotencyKey) {
+      if (!characterId || !Number.isInteger(amount) || amount < 1 || amount > 1000 || !idempotencyKey) {
+        throw new TypeError("Некорректное начисление очков.");
+      }
       const clean = requiredText(description, "Причина начисления", 500);
-      return run(() => http.post("/rest/v1/rpc/award_character_points", { p_character_id: characterId, p_amount: amount, p_description: clean }));
+      return run(() => http.post("/rest/v1/rpc/award_character_points", {
+        p_character_id: characterId, p_amount: amount, p_description: clean, p_idempotency_key: idempotencyKey
+      }));
     },
 
     async adjustAttribute(characterId, key, direction, idempotencyKey) {
@@ -129,6 +147,27 @@ export function createCharacterApi(http, session) {
       }));
     },
 
+    async purchaseGlobalPerk(characterId, libraryEntryId, selectedCost, idempotencyKey) {
+      if (!characterId || !libraryEntryId || !Number.isInteger(selectedCost)
+        || selectedCost < 1 || selectedCost > 1000 || !idempotencyKey) {
+        throw new TypeError("Некорректная покупка перка.");
+      }
+      return run(() => http.post("/rest/v1/rpc/purchase_character_global_perk", {
+        p_character_id: characterId, p_library_entry_id: libraryEntryId,
+        p_selected_cost: selectedCost, p_idempotency_key: idempotencyKey
+      }));
+    },
+
+    async adjustGlobalTrait(characterId, libraryEntryId, direction, idempotencyKey) {
+      if (!characterId || !libraryEntryId || ![-1, 1].includes(direction) || !idempotencyKey) {
+        throw new TypeError("Некорректная операция изменения черты из общей библиотеки.");
+      }
+      return run(() => http.post("/rest/v1/rpc/adjust_character_global_trait", {
+        p_character_id: characterId, p_library_entry_id: libraryEntryId,
+        p_direction: direction, p_idempotency_key: idempotencyKey
+      }));
+    },
+
     async adjustTrait(characterId, catalogTraitId, direction, idempotencyKey, modifierIds = []) {
       if (!characterId || !catalogTraitId || ![-1, 1].includes(direction) || !idempotencyKey
         || !Array.isArray(modifierIds) || modifierIds.length > 30
@@ -160,7 +199,7 @@ export function createCharacterApi(http, session) {
 
     async updateVisibility(characterId, visibleSections) {
       if (!characterId) throw new TypeError("Не указан персонаж.");
-      const keys = ["general", "attributes", "skills", "advantages", "disadvantages", "combat", "equipment", "notes"];
+      const keys = ["general", "attributes", "skills", "advantages", "disadvantages", "quirks", "perks", "combat", "equipment", "notes"];
       if (!visibleSections || typeof visibleSections !== "object" || Array.isArray(visibleSections)
         || keys.some(key => typeof visibleSections[key] !== "boolean")) {
         throw new TypeError("Укажите видимость всех разделов персонажа.");

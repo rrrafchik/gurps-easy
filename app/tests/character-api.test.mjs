@@ -10,7 +10,7 @@ function harness() {
     concept: "Следопыт", data: emptyCharacterData(),
     visible_sections: {
       general: true, attributes: true, skills: true, advantages: true,
-      disadvantages: true, combat: true, equipment: true, notes: true
+      disadvantages: true, quirks: true, perks: true, combat: true, equipment: true, notes: true
     }, version: 1
   };
   const http = {
@@ -18,6 +18,8 @@ function harness() {
     post: async (path, body, options) => {
       calls.push(["POST", path, body, options]);
       if (path.includes("list_campaign_characters")) return [sheet];
+      if (path.includes("create_character_idempotent")) return { character_id: "ch1", replayed: false };
+      if (path.includes("get_character_creation_status")) return { operation_found: true, character_id: "ch1", character_exists: true };
       if (path.includes("get_character_sheet")) return sheet;
       if (path.includes("get_character_point_account")) return { earned: 10, spent: 2, available: 8 };
       if (path.includes("list_character_point_ledger")) return [{ id: "l1", entry_type: "spend", category: "skills", delta: -2, description: "Навык", created_at: "2026-12-30T12:00:00Z" }];
@@ -30,6 +32,8 @@ function harness() {
       if (path.includes("adjust_secondary_characteristic")) return { key: "hp", previous_value: 10, new_value: 11, cost: 2, refunded: 0, available: 8, notification_count: 1 };
       if (path.includes("adjust_character_skill")) return { skill_id: body.p_skill_id, previous_points: 0, new_points: 1, cost: 1, refunded: 0, previous_level: null, new_level: 9, available: 7, notification_count: 1 };
       if (path.includes("adjust_character_trait")) return { trait_id: body.p_catalog_trait_id, previous_level: 0, new_level: 1, cost: 5, refunded: 0, available: 3, notification_count: 1 };
+      if (path.includes("adjust_character_global_trait")) return { library_entry_id: body.p_library_entry_id, trait_type: "advantage", previous_level: 0, new_level: 1, cost: 5, refunded: 0, available: 3, notification_count: 1 };
+      if (path.includes("purchase_character_global_perk")) return { library_entry_id: body.p_library_entry_id, perk_name: "Shtick", cost: body.p_selected_cost, available: 6 };
       if (path.includes("list_campaign_notifications")) return [{ id: "n1", type: "attribute_purchased", payload: { attribute: "st" } }];
       if (path.includes("mark_campaign_notification_read")) return true;
       return [{ id: "ch1", campaign_id: body.campaign_id, owner_id: body.owner_id, version: 1 }];
@@ -64,38 +68,60 @@ test("loads a character through the server-filtered RPC", async () => {
   await assert.rejects(api.get(""), TypeError);
 });
 
-test("creates a character and then reads its safe server representation", async () => {
+test("creates a character through the atomic idempotent RPC and reads its safe representation", async () => {
   const { api, calls } = harness();
+  const key = "12345678-1234-4234-8234-123456789012";
   const result = await api.create({
     campaignId: "c1", ownerId: "u1", name: "  Элара  ",
-    concept: " Следопыт ", data: emptyCharacterData()
+    concept: " Следопыт ", data: emptyCharacterData(), idempotencyKey: key
   });
   assert.equal(result.id, "ch1");
-  assert.match(calls[0][1], /characters\?select=id,campaign_id,owner_id/);
+  assert.equal(calls[0][1], "/rest/v1/rpc/create_character_idempotent");
   assert.deepEqual(calls[0][2], {
-    campaign_id: "c1", owner_id: "u1", name: "Элара",
-    concept: "Следопыт", data: emptyCharacterData()
+    p_campaign_id: "c1", p_owner_id: "u1", p_name: "Элара",
+    p_concept: "Следопыт", p_data: emptyCharacterData(), p_idempotency_key: key
   });
-  assert.equal(calls[0][3].headers.Prefer, "return=representation");
   assert.equal(calls[1][1], "/rest/v1/rpc/get_character_sheet");
+});
+
+test("looks up an actor-scoped character creation status including deletion tombstones", async () => {
+  const { api, calls } = harness();
+  assert.deepEqual(await api.getCreationResult("12345678-1234-4234-8234-123456789012"), {
+    operation_found: true, character_id: "ch1", character_exists: true
+  });
+  assert.equal(calls[0][1], "/rest/v1/rpc/get_character_creation_status");
+  assert.deepEqual(calls[0][2], { p_idempotency_key: "12345678-1234-4234-8234-123456789012" });
+  await assert.rejects(api.getCreationResult(""), TypeError);
+});
+
+test("rejects initial perks before sending a character insert without a starting CP budget", async () => {
+  const { api, calls } = harness();
+  const data = emptyCharacterData();
+  data.perks = [{ id: "p1", name: "Фишка", notes: "", cost: 1 }];
+  await assert.rejects(
+    api.create({ campaignId: "c1", ownerId: "u1", name: "Элара", data, idempotencyKey: "key" }),
+    /стартовый бюджет CP/
+  );
+  assert.equal(calls.length, 0);
 });
 
 test("rejects missing ids, blank or oversized names, long concept and invalid data", async () => {
   const { api } = harness();
   await assert.rejects(api.create({ name: "x" }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: " " }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x".repeat(121) }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", concept: "x".repeat(501) }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: [] }), TypeError);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { schema_version: 3 } }), /Версия структуры/);
-  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { ...emptyCharacterData(), attributes: { st: "10" } } }), /должна быть числом/);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: " ", idempotencyKey: "key" }), TypeError);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x".repeat(121), idempotencyKey: "key" }), TypeError);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", concept: "x".repeat(501), idempotencyKey: "key" }), TypeError);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: [], idempotencyKey: "key" }), TypeError);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { schema_version: 3 }, idempotencyKey: "key" }), /Версия структуры/);
+  await assert.rejects(api.create({ campaignId: "c1", ownerId: "u1", name: "x", data: { ...emptyCharacterData(), attributes: { st: "10" } }, idempotencyKey: "key" }), /должна быть числом/);
 });
 
 test("persists all section visibility flags independently from character version", async () => {
   const { api, calls } = harness();
   const visibility = {
     general: true, attributes: true, skills: false, advantages: true,
-    disadvantages: false, combat: true, equipment: false, notes: true
+    disadvantages: false, quirks: true, perks: false,
+    combat: true, equipment: false, notes: true
   };
   await api.updateVisibility("ch1", visibility);
   assert.deepEqual(calls[0][2], { visible_sections: visibility });
@@ -155,6 +181,22 @@ test("changes primary and secondary characteristics directly through protected C
   await assert.rejects(api.markCampaignNotificationRead(""), TypeError);
 });
 
+test("adjusts a trait using a global library entry without campaign catalog ids", async () => {
+  const { api, calls } = harness();
+  const key = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const result = await api.adjustGlobalTrait("ch1", "lib-trait-1", 1, key);
+  assert.equal(result.trait_type, "advantage");
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/adjust_character_global_trait");
+  assert.deepEqual(call[2], {
+    p_character_id: "ch1", p_library_entry_id: "lib-trait-1",
+    p_direction: 1, p_idempotency_key: key
+  });
+  await assert.rejects(api.adjustGlobalTrait("", "lib-trait-1", 1, key), TypeError);
+  await assert.rejects(api.adjustGlobalTrait("ch1", "", 1, key), TypeError);
+  await assert.rejects(api.adjustGlobalTrait("ch1", "lib-trait-1", 0, key), TypeError);
+  await assert.rejects(api.adjustGlobalTrait("ch1", "lib-trait-1", -1, ""), TypeError);
+});
+
 test("reports a version conflict when no row matches the expected version", async () => {
   const { api, http } = harness();
   http.patch = async () => [];
@@ -194,16 +236,21 @@ test("does not send an update for unknown or malformed character schema versions
 });
 
 
-test("supports GM CP awards without exposing approval workflows", async () => {
+test("supports idempotent GM CP awards without exposing approval workflows", async () => {
   const { api, calls } = harness();
+  const key = "abababab-abab-4bab-8bab-abababababab";
   assert.deepEqual(await api.getPointAccount("ch1"), { earned: 10, spent: 2, available: 8 });
-  await api.awardPoints("ch1", 5, "Награда");
-  assert.ok(calls.some(call => call[1] === "/rest/v1/rpc/award_character_points"));
+  await api.awardPoints("ch1", 5, "Награда", key);
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/award_character_points");
+  assert.deepEqual(call[2], {
+    p_character_id: "ch1", p_amount: 5, p_description: "Награда", p_idempotency_key: key
+  });
   assert.equal(api.requestSecondaryAdvancement, undefined);
   assert.equal(api.reviewSecondaryAdvancement, undefined);
   assert.equal(api.getAdvancementPolicy, undefined);
   assert.equal(api.setAdvancementPolicy, undefined);
-  await assert.rejects(api.awardPoints("ch1", 0, "bad"), TypeError);
+  await assert.rejects(api.awardPoints("ch1", 0, "bad", key), TypeError);
+  await assert.rejects(api.awardPoints("ch1", 5, "Награда"), TypeError);
 });
 
 
@@ -268,4 +315,26 @@ test("lists persistent trait history with a bounded server-side limit", async ()
   await assert.rejects(api.listTraitHistory("ch1", 0), TypeError);
   await assert.rejects(api.listTraitHistory("ch1", 101), TypeError);
   await assert.rejects(api.listTraitHistory("ch1", 1.5), TypeError);
+});
+
+
+test("purchases a global perk through the idempotent server RPC", async () => {
+  const { api, calls } = harness();
+  const result = await api.purchaseGlobalPerk("ch1", "perk-1", 2, "00000000-0000-4000-8000-000000000001");
+  assert.equal(result.cost, 2);
+  const call = calls.find(item => item[1] === "/rest/v1/rpc/purchase_character_global_perk");
+  assert.deepEqual(call[2], {
+    p_character_id: "ch1", p_library_entry_id: "perk-1",
+    p_selected_cost: 2, p_idempotency_key: "00000000-0000-4000-8000-000000000001"
+  });
+});
+
+test("rejects malformed global perk purchase requests", async () => {
+  const { api } = harness();
+  await assert.rejects(api.purchaseGlobalPerk("", "perk-1", 1, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "", 1, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "perk-1", 0, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "perk-1", 1.5, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "perk-1", 1001, "key"), TypeError);
+  await assert.rejects(api.purchaseGlobalPerk("ch1", "perk-1", 1, ""), TypeError);
 });

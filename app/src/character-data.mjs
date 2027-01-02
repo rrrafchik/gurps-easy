@@ -8,6 +8,8 @@ export function emptyCharacterData() {
     skills: [],
     advantages: [],
     disadvantages: [],
+    quirks: [],
+    perks: [],
     equipment: [],
     combat: { quick_access: { attributes: [], skills: [], weapons: [] } },
     notes: ""
@@ -59,6 +61,7 @@ export function normalizeCharacterData(data) {
     skills: normalizeCharacterEntries("skills", source.skills),
     advantages: normalizeCharacterEntries("advantages", source.advantages),
     disadvantages: normalizeCharacterEntries("disadvantages", source.disadvantages),
+    perks: normalizeCharacterEntries("perks", source.perks),
     equipment: normalizeCharacterEntries("equipment", source.equipment).map(item =>
       isPlainObject(item) && item.kind === undefined ? { ...item, kind: "item" } : item
     ),
@@ -101,7 +104,7 @@ export function validateCharacterData(data) {
       throw new TypeError(`Характеристика ${key.toUpperCase()} должна быть числом.`);
     }
   }
-  for (const section of ["skills", "advantages", "disadvantages", "equipment"]) {
+  for (const section of ["skills", "advantages", "disadvantages", "quirks", "perks", "equipment"]) {
     if (!Array.isArray(data[section])) throw new TypeError(`Раздел ${section} должен быть списком.`);
     const ids = new Set();
     data[section].forEach((item, index) => {
@@ -140,6 +143,16 @@ export function validateCharacterData(data) {
           if (item.points > 0 && item.progression_locked !== true) {
             throw new TypeError(`Навык №${index + 1}: оплаченный уровень должен быть защищён от прямого изменения.`);
           }
+        }
+      }
+      if (section === "perks") {
+        if (item.library_entry_id !== undefined
+          && (typeof item.library_entry_id !== "string" || !item.library_entry_id.trim() || item.library_entry_id.length > 100)) {
+          throw new TypeError(`Перк №${index + 1}: некорректный идентификатор записи библиотеки.`);
+        }
+        if (item.cost !== undefined
+          && (!Number.isInteger(item.cost) || item.cost < 1 || item.cost > 1000)) {
+          throw new TypeError(`Перк №${index + 1}: стоимость должна быть целым числом CP от 1 до 1000.`);
         }
       }
       if (section === "equipment" && item.equipped !== undefined && typeof item.equipped !== "boolean") {

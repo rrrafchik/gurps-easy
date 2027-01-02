@@ -2128,3 +2128,13 @@ Commits:
 Commit migration fix: `7255f32fec4523145a728b09da18af2d57eac614`; blob `a3c97c88a557cb56a08d81790dfab2f7f6c47f1a`. Inventory block 33 commit: `cc0a0c09e6c8b51ec5c281305350b015e3a94aa7`, blob `dcc686c591f8add7a5de1ffee6bbd2d50f6d5ad7`.
 
 Новый Database CI для head 7255f32 был queued при последней проверке; результат pending. Live Supabase не затрагивалась.
+
+
+## 78. Повторное исправление SQL quoting migration 0060 — 2027-01-02
+
+Повторный Database CI выявил, что второй DO-блок был открыт как `do $`, а не `do $$`. Причина — семантика строковой замены GitHub update: последовательность `$$` в replacement string преобразовалась в один доллар. Исправлено через callback replacement. Проверены оба DO opening/closing markers.
+
+Migration commit: `84ae9de0391a2c1227e37b5988b68840e73a29fb`, blob `bc54c73a08d4f28acd698a012f8af10b90360504`.
+Inventory block 34 commit: `43ece99bb8ced1b7aa8791a18b69c25052e6df30`.
+
+Новый Database CI queued, результата пока нет. Live Supabase не затрагивалась.

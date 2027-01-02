@@ -1,15 +1,9 @@
-# Отчёт — GE-027.11: исправление CI failure migration 0060
+# Отчёт — GE-027.11: повторное исправление SQL quoting 0060
 
-Database CI для предыдущего head завершился failure с ошибкой PostgreSQL: `unterminated dollar-quoted string` после INSERT в migration 0060. Выявлен и второй дефект идемпотентности: RETURN в DO block не завершает оставшуюся часть SQL-файла.
+Повторный Database CI показал `syntax error at or near "$"`: второй DO block начинался как `do $`. Исправлено на `do $$` через callback replacement, исключающий интерпретацию `$$` в строке замены.
 
-Исправление:
-- INSERT перенесён в отдельный DO block;
-- вставка обёрнута условием NOT EXISTS по четырём canonical identities;
-- dollar-quoted block закрыт корректно;
-- guard проверяет complete/active/non-Homebrew/unique identities и содержимое существующих rows.
+Migration commit: `84ae9de0391a2c1227e37b5988b68840e73a29fb`, blob `bc54c73a08d4f28acd698a012f8af10b90360504`.
+Inventory block 34: `43ece99bb8ced1b7aa8791a18b69c25052e6df30`.
+Diary entry №78: `afca9e8758b551e7c2e06a371d72a5a288d34a54`.
 
-Migration fix commit: `7255f32fec4523145a728b09da18af2d57eac614`, blob `a3c97c88a557cb56a08d81790dfab2f7f6c47f1a`.
-Inventory block 33: `cc0a0c09e6c8b51ec5c281305350b015e3a94aa7`.
-Diary entry №77: `43a1730c0135baab704bd8446582b7775aed2a4d`.
-
-Новый Database CI был queued на момент последней проверки; PASS пока не подтверждён. Live Supabase не изменялась.
+Новый Database CI queued; PASS не подтверждён. Live Supabase не менялась.

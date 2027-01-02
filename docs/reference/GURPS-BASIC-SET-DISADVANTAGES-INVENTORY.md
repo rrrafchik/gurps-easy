@@ -2928,3 +2928,50 @@ Read-only сравнение по canonical identity `entry_type + name_original
 **Не подтверждено:** где исторически обрезались строки и почему 35 записей DB содержат многочисленные отличия от seed. Нельзя исправлять их массовым upsert из seed без разбора каждого diff и проверки использования записей персонажами.
 
 В этом блоке выполнены только SELECT/metadata reads. Не менялись DB, миграции, код, тесты и JSON seed. Не запускался planner и не применялись 0059/0060.
+
+
+## Блок 28 — reconciliation audit 39 seed ↔ live DB и usage references — 2027-01-02
+
+### 1. Повторный запуск логики import planner на read-only export
+
+Сопоставление выполнено по той же identity и нормализации полей, что в `scripts/plan-library-import.mjs`: identity = `entry_type + lower(trim(name_original))`; JSON object keys canonicalized; tags sorted; пустые nullable text normalized как в planner. Экспорт live DB получен SELECT-only, planner в Node не запускался, но его signature logic воспроизведена при сравнении.
+
+Результат для 39 seed entries и 35 активных DB rows:
+- `unchanged: 13`
+- `conflict: 22`
+- `insert: 4`
+- `update: 0`
+
+Это исправляет неточную формулировку блока 27: ранее сообщалось, что ни одна запись не совпадает полностью. Это было следствием предварительного прямого сравнения без нормализации planner. После точного воспроизведения нормализации **13 записей являются unchanged**. 22 имеют хотя бы одно signature-field расхождение.
+
+### 2. Состав 22 conflicts
+
+- Только редакционные/метаданные (summary, description, tags, license_note): Clueless, Code of Honor, Cold-Blooded, Combat Paralysis, Space Sickness, Callous, Killjoy, Laziness, Slow Riser, Lunacy, Megalomania, Motion Sickness, Slow Eater, Bad Smell.
+- Содержат различия в `rules_data` (механика/структурированные параметры): Clueless, Code of Honor, Cold-Blooded, Colorblindness, Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness, Callous, Lunacy, Megalomania, Motion Sickness, Slow Eater, Bad Smell.
+- Остальные поля/теги: Code of Honor, Callous, Killjoy, Laziness, Slow Riser, Lunacy, Megalomania, Motion Sickness, Slow Eater, Bad Smell.
+
+Категория «только редакционные/метаданные» означает отсутствие rules_data diff в текущей signature, но не означает, что description/summary различия неважны. Не считать их автоматически безопасными для update. License_note differences — расхождение атрибуции/лицензионного примечания, требует отдельного контроля источника.
+
+### 3. 13 unchanged
+
+Night Blindness, Manic-Depressive, No Sense of Humor, Oblivious, One Arm, One Eye, Paranoia, Stubbornness, Jealousy, Gluttony, Stuttering, No Sense of Smell/Taste, Chummy.
+
+Важно: несколько unchanged записей имеют обрезанный summary в seed и в БД. Совпадение означает только равенство seed и DB, а не корректность содержимого относительно Basic Set. В частности, Oblivious, One Arm, One Eye, Paranoia, Stubbornness, Jealousy, Gluttony, Stuttering, No Sense of Smell/Taste остаются известными дефектами display summary.
+
+### 4. Четыре insert
+
+Berserk, Bully, Charitable, Chronic Depression. Они отсутствуют в текущей live DB. Их миграция 0060 не применена (см. migration history). Insert planner action не означает разрешение на вставку: требуется отдельный контроль idempotency и механики.
+
+### 5. Usage / references
+
+Catalog inspection показал, что FK на `global_library_entries` существуют только:
+- `character_global_trait_operations.library_entry_id`;
+- `character_global_perk_operations.library_entry_id`.
+
+Обе operation tables сейчас содержат 0 строк. Дополнительная проверка `characters.data::text` не обнаружила ID global library entries ни в одной записи персонажа. Это снижает риск прямой FK-зависимости текущих 22 conflict rows, но не доказывает отсутствие логических ссылок по имени/JSON shape, исторических export snapshots или использования в клиентском состоянии. До обновления требуется аудит схемы character data и кода операций добавления/удаления черт.
+
+### 6. Решение по безопасности
+
+Не выполнять массовый upsert. Сначала разделить 22 conflicts по полям и вручную рассмотреть все 17 записей с rules_data diff. Отдельно проверить license_note drift. 13 unchanged можно считать точными совпадениями по текущей signature planner, но не автоматически «верифицированными по правилам». Четыре inserts вынести в отдельную миграцию/seed deployment proposal после проверки 0059/0060 и совместимости.
+
+Read-only only: БД, код, seed, миграции и тесты не изменялись.

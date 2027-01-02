@@ -1941,3 +1941,24 @@ Feature branch ge-027-11-global-library: матрица добавлена в и
 Seed, продуктовый код, тесты, миграции, SQL и live Supabase не менялись. CI документационных коммитов не запускался. Локальная копия пользователя не синхронизировалась.
 
 **Следующий шаг:** получить достоверный список путей файлов ветки development или точные пути migration 0028 и seed из репозитория. После этого прочитать реальные DDL и INSERT/seed, заполнить seed identity и только затем готовить тест-план импорта. Не угадывать пути и не проектировать импорт по одной архитектурной спецификации.
+
+
+## 67. Обнаружен seed в feature branch; построена матрица 39 записей — 2027-01-02
+
+Исправлена ошибка предыдущего шага: поиск seed выполнялся по ветке development, тогда как GE-027.11 ведётся в feature branch ge-027-11-global-library. Полный Git tree feature branch подтвердил файлы data/reference/gurps4e-disadvantages-basic-set-seed.json, scripts/validate-library-seed.mjs и scripts/plan-library-import.mjs. На development этих файлов нет; это различие веток, а не отсутствие seed.
+
+Прочитан JSON seed: 39 записей, все disadvantage; 34 fixed, 4 variable, 1 per_level. Все записи содержат русское и английское имя, источник, страницу и credit перевода. Это curated seed, не полный каталог. Обнаружена несогласованность metadata source_basis.pages («126–127») с фактическим диапазоном source_page B124–B163. Не исправлялась автоматически.
+
+В инвентаризацию добавлена таблица всех 39 seed identities. Канонический ключ import planner — entry_type + name_original; UUID базы — отдельная identity. GMentor status остаётся unverified до адресной проверки; live Supabase UUID/состав строк не подтверждены.
+
+Прочитаны migration 0042 (global_library_entries), 0046 (отрицательная цена только для disadvantage), 0055 (NULL max_level означает отсутствие лимита), 0059 и 0060. Migration 0059 синхронизирует шесть уже существующих записей (Bad Smell, Clueless, Code of Honor, Cold-Blooded, Colorblindness, Lunacy) и имеет защиту от частичного набора/используемых записей. Migration 0060 добавляет четыре записи (Berserk, Bully, Charitable, Chronic Depression), которые также есть в JSON seed. Следовательно, нужно проверить parity JSON и SQL для четырёх записей. Ни 0059, ни 0060 не являются импортом всего JSON.
+
+Прочитаны validate-library-seed.mjs, plan-library-import.mjs и соответствующие тесты. Валидатор проверяет структуру, но не пишет в БД. Import planner строит dry-run insert/unchanged/update/conflict по канонической identity; --apply намеренно запрещён. Тесты покрывают повторный импорт, конфликты, дубли и identity по английскому имени.
+
+Feature branch ge-027-11-global-library: матрица 39 записей добавлена в inventory, commit a44d61be22fb70c1a37f87b776bb7a376897bf45, blob SHA 1ce49573a35ada34849c54544c80eab5bb9a6606.
+
+**Исправление записи №66:** формулировка «ожидаемый seed file не найден» относится только к development branch и не описывает feature branch GE-027.11. №66 сохраняется как исторический след неверной точки поиска; настоящий статус исправлен в этой записи и latest report.
+
+В этом цикле не запускались Node tests, локальный dry-run, CI, live Supabase queries или DB export. Код, JSON seed, миграции и база не менялись.
+
+**Следующий шаг:** сравнить содержимое четырёх записей migration 0060 с JSON seed; затем проверить все 39 записей на полноту и внутреннюю согласованность полей/вариантов. После этого получить экспорт global_library_entries и построить реальный import plan. GMentor сопоставлять отдельно, не подменять им состояние БД.

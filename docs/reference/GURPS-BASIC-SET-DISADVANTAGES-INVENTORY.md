@@ -3156,3 +3156,20 @@ Read-only audit: код, тесты, DB и seed не изменялись.
 Текущий migration commit: `84ae9de0391a2c1227e37b5988b68840e73a29fb`, blob SHA `bc54c73a08d4f28acd698a012f8af10b90360504`. В файле проверены оба открывающих/закрывающих маркера DO.
 
 Новый Database CI для этого head был queued при последней проверке. Результат ещё не получен; не объявлять migration ready до полного CI.
+
+
+## Блок 35 — сужение migration 0059 до проверенных записей — 2027-01-02
+
+Migration 0059 переработана: из набора шести записей оставлены только **Clueless** и **Colorblindness**, для которых подтверждены механические поля. Bad Smell, Code of Honor, Cold-Blooded и Lunacy не обновляются этой миграцией.
+
+Новая guard:
+- проверяет каждую identity отдельно;
+- отсутствующую запись пропускает (важно для чистых CI баз без ручного seed);
+- требует ровно одну активную canonical non-Homebrew запись, иначе abort;
+- обнаруживает archived/duplicate collision;
+- запрещает обновление, если запись присутствует в текущем JSON персонажа или в historical trait operations;
+- не меняет identity, цену или max_level.
+
+UPDATE использует case-insensitive trimmed identity match. Текущий commit: `12b1e520a37e6fc8cf9b95f5e3197d03c0dfa3b5`, migration blob SHA `1aca62c7bf5d7416cfd4ea10a0ae4fe76dedd620`.
+
+Проверка CI для commit 3e99e3c была queued при последнем запросе; после case-normalization commit 12b1e52 должен получить новый запуск. Результат ещё не подтверждён. Live Supabase не затрагивалась.

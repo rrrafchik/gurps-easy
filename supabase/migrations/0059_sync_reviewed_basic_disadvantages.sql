@@ -11,7 +11,7 @@ declare
  v_active integer;
  v_id uuid;
 begin
- foreach v_name in array array['Clueless','Colorblindness'] loop
+ foreach v_name in array array['Clueless','Colorblindness','Bad Smell','Code of Honor','Cold-Blooded','Lunacy'] loop
   select count(*),count(*) filter(where archived_at is null),
          (array_agg(id) filter(where archived_at is null))[1]
    into v_total,v_active,v_id
@@ -73,5 +73,38 @@ and exists(
  where entry_type='disadvantage' and lower(btrim(name_original))='colorblindness'
  and archived_at is null and is_homebrew=false
 );
+
+
+update public.global_library_entries
+set summary='Персонаж источает отталкивающий запах; большинство людей и животных реагирует с -2. Парфюмерия может скрыть запах, но сама вызывает такой же штраф.',
+ description='Персонаж источает отталкивающий запах, от которого невозможно избавиться. Большинство людей и животных реагирует с -2. Запах можно скрыть парфюмерией, но потребуется такое количество, что сама парфюмерия вызовет тот же штраф к реакции.',
+ rules_data='{"kind":"physical","levels":false,"cp_value":-10,"reaction":-2,"concealable_with_perfume":true,"source_status":"verified_text","perfume_causes_same_reaction_penalty":true}'::jsonb,
+ updated_at=now()
+where entry_type='disadvantage' and lower(btrim(name_original))='bad smell' and is_homebrew=false
+and exists(select 1 from public.global_library_entries where entry_type='disadvantage' and lower(btrim(name_original))='bad smell' and archived_at is null and is_homebrew=false);
+
+update public.global_library_entries
+set summary='Персонаж постоянно следует принципам чести и готов рисковать, чтобы избежать бесчестия. Стоимость зависит от строгости и сферы действия кодекса.',
+ description='Персонаж гордится набором принципов, которым следует постоянно, и готов рисковать, чтобы избежать бесчестия. Это не то же самое, что Служба или Чувство долга: риск по соображениям чести — личный выбор. Цена определяется строгостью и сферой действия: неформальный кодекс только среди равных — -5 CP; формальный кодекс только среди равных — -10 CP; формальный кодекс, действующий постоянно или требующий самоубийства при нарушении, — -15 CP. Конкретное содержание кодекса обязательно описывается; приведённые в Basic Set пиратский, джентльменский, солдатский и рыцарский кодексы — примеры, а не исчерпывающий список.',
+ rules_data='{"kind":"mental","levels":false,"cp_value_options":[-5,-10,-15],"pricing_rubric":[{"id":"informal_peers","cp_value":-5},{"id":"formal_peers","cp_value":-10},{"id":"formal_always_or_suicide","cp_value":-15}],"examples":["pirate","gentleman","soldier","knightly"],"requires_custom_description":true,"source_status":"verified_text"}'::jsonb,
+ updated_at=now()
+where entry_type='disadvantage' and lower(btrim(name_original))='code of honor' and is_homebrew=false
+and exists(select 1 from public.global_library_entries where entry_type='disadvantage' and lower(btrim(name_original))='code of honor' and archived_at is null and is_homebrew=false);
+
+update public.global_library_entries
+set summary='Температура тела зависит от окружающей среды. Холод снижает Ловкость и Базовую Скорость; сильный холод может причинить повреждения.',
+ description='Температура тела персонажа изменяется вместе с температурой окружающей среды. Он получает +2 к проверкам ЗД против температурных эффектов и потребляет лишь треть обычного количества пищи. После 30 минут в холодной среде (или часа при наличии Устойчивости к температуре) за каждые 10 °F (около 5,5 °C) ниже выбранного порога он получает -1 к Базовой Скорости и Ловкости. Ниже 32 °F (0 °C) требуется проверка ЗД; провал причиняет 1 ЕЖ повреждения. Тёплая одежда даёт +2 к этой проверке. Потерянные пункты Базовой Скорости и Ловкости восстанавливаются по одному в час в тёплой среде, в исключительно тёплой — вдвое быстрее. Порог 50 °F (около 10 °C) стоит -5 CP; порог 65 °F (около 20 °C) — -10 CP.',
+ rules_data='{"kind":"physical","levels":false,"cp_value_options":[-5,-10],"variants":[{"id":"threshold_50f","threshold_f":50,"threshold_c_approx":10,"cp_value":-5},{"id":"threshold_65f","threshold_f":65,"threshold_c_approx":20,"cp_value":-10}],"temperature_resistance_bonus":2,"food_fraction":0.3333333333,"cold_exposure_minutes":30,"exposure_with_temperature_tolerance_minutes":60,"penalty_per_10f_below_threshold":{"basic_speed":-1,"dx":-1},"damage_check_below_f":32,"failure_damage_hp":1,"warm_clothing_ht_bonus":2,"recovery_per_hour":1,"source_status":"verified_text"}'::jsonb,
+ updated_at=now()
+where entry_type='disadvantage' and lower(btrim(name_original))='cold-blooded' and is_homebrew=false
+and exists(select 1 from public.global_library_entries where entry_type='disadvantage' and lower(btrim(name_original))='cold-blooded' and archived_at is null and is_homebrew=false);
+
+update public.global_library_entries
+set summary='Лунные фазы влияют на настроение персонажа: полнолуние делает его эмоциональным и непостоянным, новолуние — пассивным, другие фазы меняют настроение.',
+ description='Луна серьёзно влияет на характер персонажа. Во время полнолуния персонаж чрезвычайно эмоционален и непостоянен (-2 ко всем проверкам Воли и самоконтроля); в новолуние очень пассивен и временно получает недостаток Лень. Когда луна прибывает, персонаж сосредоточен и радостен; когда убывает — апатичен и немного раздражителен. Изменения настроения следует отыгрывать. Привязка фаз к календарю кампании остаётся решением Мастера и не должна автоматически вычисляться без выбранной календарной модели.',
+ rules_data='{"kind":"mental","levels":false,"cp_value":-10,"phases":{"full_moon":{"will":-2,"self_control":-2},"new_moon":{"temporary_disadvantage":"Laziness"},"waxing":{"mood":"сосредоточен и радостен"},"waning":{"mood":"апатичен и немного раздражителен"}},"automation_note":"Фазы и временное получение Лени не автоматизировать до согласования календарной модели кампании.","source_status":"verified_text"}'::jsonb,
+ updated_at=now()
+where entry_type='disadvantage' and lower(btrim(name_original))='lunacy' and is_homebrew=false
+and exists(select 1 from public.global_library_entries where entry_type='disadvantage' and lower(btrim(name_original))='lunacy' and archived_at is null and is_homebrew=false);
 
 commit;

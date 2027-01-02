@@ -2662,3 +2662,90 @@ Live scrape общей библиотеки в этом цикле вернул 
 ### Следующее действие
 
 Получить актуальный список файлов ветки development или точные пути миграции/seed из репозитория; прочитать миграции, создающие trait/disadvantage library и наполняющие её данными. Затем заполнить seed identity для каждого кандидата и проверить уникальные ограничения, связи parent/variant, типы, локализацию и источник. Лишь после этого составлять тест-план импорта.
+
+
+## Контрольная матрица seed — фактическая структура ветки GE-027.11 (2027-01-02)
+
+### Исправление предыдущей записи о недоступности seed
+
+Предыдущая запись о том, что seed не найден, была сделана по ветке development. Это была неверная точка проверки для GE-027.11: рабочая feature branch содержит актуальные файлы справочного seed и инструменты подготовки импорта. Исправление подтверждено чтением полного Git tree ветки `ge-027-11-global-library` (349 объектов, tree head `edb1c2623c50302c7fb7d74716aceed17aa2a100`). На development эти файлы отсутствуют; это различие веток, а не отсутствие данных в проекте.
+
+### Подтверждённая структура
+
+- JSON seed: `data/reference/gurps4e-disadvantages-basic-set-seed.json`, blob SHA `ec46ccb0a68df14abf7ee13dcc209ec7ac82b4b4`.
+- В файле 39 записей, все `entry_type=disadvantage`.
+- Модели цены: fixed — 34; variable — 4; per_level — 1.
+- У всех записей заполнены `name`, `name_original`, `source`, `source_page`, `translation_credit`.
+- Это **curated seed**, а не полный каталог Basic Set. В metadata `source_basis.pages` заявлены только 126–127, но фактические записи ссылаются на B124–B163. Это несогласованность описания охвата файла; исправлять metadata следует отдельным документационным изменением после согласования формулировки.
+- Seed identity определяется валидатором как `entry_type + name_original` (нормализация регистра/пробелов). Это канонический ключ импорт-планировщика; русского отображаемого названия недостаточно.
+- Seed содержит структурированные варианты: Code of Honor (3), Cold-Blooded (2), Chummy/Gregarious (2 уровня), Dread (формула дистанции и ссылка на множитель редкости).
+
+### Матрица 39 записей
+
+Таблица подтверждает наличие записи в JSON seed и заявленные ею страницу/стоимость. Это не означает, что каждая механика повторно сверена с PDF в этом цикле. GMentor identity пока не подтверждена адресным сопоставлением, поэтому в этой колонке остаётся `unverified`.
+
+| Basic Set original | Русское имя | Страница | Цена / модель | Seed identity | GMentor identity |
+|---|---|---:|---|---|---|
+| Clueless | Несообразительный | B126 | -10 CP | present | unverified |
+| Code of Honor | Кодекс чести | B127 | informal_peers: -5 CP; formal_peers: -10 CP; formal_always_or_suicide: -15 CP | present | unverified |
+| Cold-Blooded | Холоднокровный | B127 | threshold_50f: -5 CP; threshold_65f: -10 CP | present | unverified |
+| Colorblindness | Дальтонизм | B127 | -10 CP | present | unverified |
+| Combat Paralysis | Ступор в бою | B127 | -15 CP | present | unverified |
+| Fearfulness | Боязливость | B136 | -2 CP/ур. | present | unverified |
+| Dread | Боязнь | B132 | -10…-20 CP до множителя редкости | present | unverified |
+| Squeamish | Брезгливость | B156 | -10 CP | present | unverified |
+| Space Sickness | Космическая болезнь | B156 | -10 CP | present | unverified |
+| Hidebound | Косный | B138 | -5 CP | present | unverified |
+| Bloodlust | Кровожадность | B125 | -10 CP | present | unverified |
+| Xenophilia | Ксенофилия | B163 | -10 CP | present | unverified |
+| Unluckiness | Невезение | B160 | -10 CP | present | unverified |
+| Callous | Безжалостный | B125 | -5 CP | present | unverified |
+| Killjoy | Безрадостный | B140 | -15 CP | present | unverified |
+| Laziness | Лень | B142 | -10 CP | present | unverified |
+| Slow Riser | Медленно просыпается | B155 | -5 CP | present | unverified |
+| Night Blindness | Куриная слепота | B144 | -10 CP | present | unverified |
+| Manic-Depressive | Маниакально-депрессивный психоз | B143 | -20 CP | present | unverified |
+| Lunacy | Лунатизм | B143 | -10 CP | present | unverified |
+| Megalomania | Мания величия | B144 | -10 CP | present | unverified |
+| Motion Sickness | Морская болезнь | B144 | -10 CP | present | unverified |
+| Slow Eater | Медленно ест | B155 | -10 CP | present | unverified |
+| No Sense of Humor | Нет чувства юмора | B146 | -10 CP | present | unverified |
+| Oblivious | Непонимающий | B146 | -5 CP | present | unverified |
+| One Arm | Однорукий | B147 | -20 CP | present | unverified |
+| One Eye | Одноглазый | B147 | -15 CP | present | unverified |
+| Paranoia | Паранойя | B148 | -10 CP | present | unverified |
+| Stubbornness | Упрямство | B157 | -5 CP | present | unverified |
+| Bad Smell | Неприятный запах | B124 | -10 CP | present | unverified |
+| Jealousy | Зависть | B140 | -10 CP | present | unverified |
+| Gluttony | Обжорство | B137 | -5 CP | present | unverified |
+| Stuttering | Заикание | B157 | -10 CP | present | unverified |
+| No Sense of Smell/Taste | Нет обоняния/вкуса | B146 | -5 CP | present | unverified |
+| Chummy | Общительный | B126 | Chummy: -5 CP; Gregarious: -10 CP | present | unverified |
+| Berserk | Неистовство | B124 | -10 CP | present | unverified |
+| Bully | Задира | B125 | -10 CP | present | unverified |
+| Charitable | Филантропия | B125 | -15 CP | present | unverified |
+| Chronic Depression | Хроническая депрессия | B126 | -15 CP | present | unverified |
+
+### Сопоставление JSON seed с миграциями
+
+- Migration 0042 создаёт `public.global_library_entries` — общую таблицу. Ключ `id` — UUID, не совпадающий с JSON identity. В таблице нет отдельного уникального ограничения на `entry_type + name_original`; защита от дублей сейчас находится в import planner, который при дублирующихся существующих идентичностях выдаёт `conflict`.
+- Migration 0046 разрешает отрицательные CP только для `disadvantage`; диапазон цены для остальных типов остаётся неотрицательным.
+- Migration 0055 делает `max_level` nullable, где NULL означает отсутствие установленного источником лимита; допускает NULL только для `per_level`/ `variable`. Это согласуется с seed Fearfulness и Chummy.
+- Migration 0059 не импортирует JSON. Она выполняет guarded UPDATE шести уже существующих глобальных записей (Bad Smell, Clueless, Code of Honor, Cold-Blooded, Colorblindness, Lunacy); при отсутствии всех шести записей делает no-op, при частичном наборе останавливается с ошибкой. Она также отказывается менять записи, уже используемые персонажами/операциями.
+- Migration 0060 отдельно вставляет четыре записи (Berserk, Bully, Charitable, Chronic Depression), если отсутствуют все четыре; при частичном наборе прерывается. Эти четыре записи также присутствуют в JSON seed. Следовательно, для них существует два источника данных — справочный JSON и SQL migration; их содержимое нужно сверять, чтобы избежать drift.
+- `scripts/validate-library-seed.mjs` только валидирует файл и не подключается к Supabase.
+- `scripts/plan-library-import.mjs` строит dry-run план и сравнивает по `entry_type + name_original`; действия: insert / unchanged / update (только display name) / conflict. `--apply` намеренно запрещён.
+- `app/tests/library-seed.test.mjs` проверяет три JSON seed-файла и отдельные выбранные записи. `app/tests/library-import-plan.test.mjs` покрывает вставку, повторный импорт, конфликты, дубли и идентичность по английскому имени.
+
+### Первичные выводы
+
+1. Seed найден, его размер — 39 записей; прежний блокер исправлен.
+2. Seed не является live DB export и не подтверждает, какие UUID/строки сейчас находятся в Supabase.
+3. Migration 0059/0060 не являются полным импортом JSON: первая обновляет 6 записей, вторая добавляет 4.
+4. JSON seed и migration 0060 имеют пересекающиеся 4 записи — необходима отдельная точная проверка content parity.
+5. Нужен экспорт текущей `global_library_entries` для реального `--existing` dry-run. Без него невозможно подтвердить GMentor/DB parity, число существующих строк или фактические UUID.
+6. Полный каталог Basic Set не равен 39 записям. Сам файл явно маркирует выборку как curated.
+
+### Границы
+
+В этом цикле читались файлы feature branch и миграции, но не выполнялись локальный Node test suite, dry-run на runtime-копии, CI, запросы к live Supabase или экспорт таблицы. Код, JSON seed, миграции и база не менялись.

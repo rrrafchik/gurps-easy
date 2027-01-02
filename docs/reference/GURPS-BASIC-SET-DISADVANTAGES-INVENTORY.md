@@ -3147,3 +3147,12 @@ Read-only audit: код, тесты, DB и seed не изменялись.
 Новый commit: `7255f32fec4523145a728b09da18af2d57eac614`, migration blob SHA `a3c97c88a557cb56a08d81790dfab2f7f6c47f1a`.
 
 Для нового head 7255f32 Database CI поставлен в очередь; результат пока pending. Предыдущий Database CI failure подтверждён логом: unterminated dollar-quoted string. Не заявлять тестовый PASS до нового результата.
+
+
+## Блок 34 — повторное исправление SQL quoting 0060 — 2027-01-02
+
+Повторный Database CI выявил ещё одну ошибку quoting в открывающем маркере второго DO-блока: в файле оказалось `do $` вместо `do $$`. Причина — GitHub content update использовал строковую замену, где `$$` интерпретировалось как один доллар. Исправлено через callback replacement, без интерпретации dollar signs.
+
+Текущий migration commit: `84ae9de0391a2c1227e37b5988b68840e73a29fb`, blob SHA `bc54c73a08d4f28acd698a012f8af10b90360504`. В файле проверены оба открывающих/закрывающих маркера DO.
+
+Новый Database CI для этого head был queued при последней проверке. Результат ещё не получен; не объявлять migration ready до полного CI.

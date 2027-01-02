@@ -3129,3 +3129,21 @@ Read-only audit: код, тесты, DB и seed не изменялись.
 - DB и seed не изменялись. Обновлены только migration 0060 и новый SQL test.
 
 Следующий шаг: запустить PR CI и устранить ошибки. Если CI пройдёт, отдельно review SQL execution semantics и проверить миграцию на чистой CI базе; live deployment не выполнять без согласования.
+
+
+## Блок 33 — исправление CI failure migration 0060 — 2027-01-02
+
+Получены логи Database CI для коммита `ed4c42be`. Ошибка была не в схеме данных, а в SQL синтаксисе:
+- после INSERT остался лишний `end $$;`, закрывавший несуществующий DO-блок;
+- guard с `return` внутри первого DO не прекращал выполнение всего SQL-файла, поэтому повторное применение могло дойти до INSERT.
+
+Исправлено:
+- INSERT перенесён в отдельный DO-блок;
+- вставка выполняется только при отсутствии всех четырёх canonical identities;
+- корректно закрыт dollar-quoted block;
+- при существующем валидном наборе guard проверяет строки, а отдельный INSERT block ничего не добавляет;
+- partial/conflicting/archived/Homebrew состояния по-прежнему abort-ятся guard до INSERT.
+
+Новый commit: `7255f32fec4523145a728b09da18af2d57eac614`, migration blob SHA `a3c97c88a557cb56a08d81790dfab2f7f6c47f1a`.
+
+Для нового head 7255f32 Database CI поставлен в очередь; результат пока pending. Предыдущий Database CI failure подтверждён логом: unterminated dollar-quoted string. Не заявлять тестовый PASS до нового результата.

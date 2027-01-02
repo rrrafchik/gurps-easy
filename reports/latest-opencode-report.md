@@ -1,40 +1,35 @@
-# Отчёт — GE-027.11: reconciliation audit seed ↔ live DB
+# Отчёт — GE-027.11: field-level audit rules_data conflicts
 
-## Итог по import planner signature
+## Статус
 
-Read-only export live DB (35 active disadvantage rows) сопоставлен с 39 seed entries по identity и нормализации, воспроизводящей scripts/plan-library-import.mjs:
+Разобраны все 17 записей, у которых signature planner обнаруживает rules_data diff. Выделены содержательные различия и служебные поля.
 
-| Action | Count |
-|---|---:|
-| unchanged | 13 |
-| conflict | 22 |
-| insert | 4 |
-| update | 0 |
+## Содержательные группы
 
-**Исправление предыдущего вывода:** блок 27 утверждал, что совпадений нет. Это было неверно из-за прямого сравнения без planner normalization. После canonical JSON, сортировки tags и нормализации nullable text — 13 записей unchanged.
+| Запись | Вывод |
+|---|---|
+| Clueless, B126 | Basic Set подтверждает +4 сопротивление Sex Appeal, −4 Etiquette, −2 reaction. Seed дублирует reaction; DB хранит отдельным полем. Нужен consumer mapping. |
+| Code of Honor, B127–128 | Variant IDs seed отсутствуют в DB; формулировки последнего профиля отличаются. Требуется точная сверка вариантов и английского оригинала. |
+| Cold-Blooded, B126–127 | Basic Set подтверждает температурные пороги 50°F и 65°F. Seed содержит пороги, DB только Mild/Severe + review flag. |
+| Colorblindness, B127 | Шесть skill modifiers −1 есть в seed и отсутствуют в DB rules_data. |
+| Lunacy, B143 | DB хранит только подтверждённый full-moon trigger и extraction warning. Расширенные фазы/Will/SC/Laziness из seed не принимать без повторного чтения источника. |
+| Megalomania, B144 | DB содержит reaction modifiers, которых нет в seed; источник подтверждает grand goal/any cost. |
+| Motion Sickness, B143 | DB содержит HT checks, success/failure penalties, daily long-trip check, inability to learn vehicle operation; seed опускает механику. |
+| Slow Eater, B154 | DB содержит 2-hour meals, 30-minute baseline, 4.5-hour daily loss; seed опускает механику. |
+| Bad Smell, B126 | Различие concealable_with_perfume требует проверки исходного текста. |
 
-## 22 conflicts
+## Не механические differences
 
-`rules_data` diff есть у 17 записей: Clueless, Code of Honor, Cold-Blooded, Colorblindness, Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness, Callous, Lunacy, Megalomania, Motion Sickness, Slow Eater, Bad Smell.
+Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness: diff только из-за source_status. Callous: note/metadata difference, механические эффекты совпадают.
 
-Остальные conflicts связаны с summary/description/tags/license_note. License_note drift нельзя считать косметическим без проверки атрибуции. Unchanged не означает verified against Basic Set: несколько совпадающих summary остаются оборванными.
+## Решение
 
-## Missing entries
-
-Berserk, Bully, Charitable, Chronic Depression отсутствуют в live DB. Миграция 0060 не применена.
-
-## Usage references
-
-FK references на global_library_entries: character_global_trait_operations.library_entry_id и character_global_perk_operations.library_entry_id. Обе таблицы пусты. Поиск ID entries в characters.data::text не нашёл совпадений. Это не исключает логические ссылки по имени, snapshots и клиентское состояние; до update требуется дополнительный аудит.
-
-## Рекомендация
-
-Массовый upsert запрещён до ручного разбора. Следующий блок — field-level audit 17 rules_data conflicts и отдельная проверка license_note drift.
+Не применять seed целиком. DB богаче для Motion Sickness, Slow Eater и Megalomania; seed богаче для Colorblindness и Cold-Blooded. Lunacy, Bad Smell, Code of Honor остаются unresolved. Clueless требует выяснить mapping reaction между rules_data и отдельным полем.
 
 ## Документы
 
-- Inventory block 28: commit 8acd6acd7a28092ea5d447cee267770af0ad8df9, blob SHA f059eaa7701abdad613ac31f4328347125d08b72.
-- Diary entry №72 добавлена отдельным коммитом.
+- Inventory block 29: commit 767423099bc0a716e99b9a78403ee8def83f9620, blob SHA ccf8aa53bcb7b333e1dfaad26857801ee9fac98e.
+- Diary entry №73 добавлена отдельным коммитом.
 - Latest report обновлён отдельным коммитом.
 
-Все запросы к Supabase были read-only. DB, seed, migrations, tests и product code не менялись.
+Источник: русский GURPS Basic Set: Characters, B126–B128, B143–B144, B154. Lunacy text extraction неполон; соответствующие детали помечены unverified. Live DB и seed не изменялись.

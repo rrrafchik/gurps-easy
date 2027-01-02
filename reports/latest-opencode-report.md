@@ -1,41 +1,51 @@
-# Отчёт — GE-027.11: начальная матрица source identity и доступ к seed
+# Отчёт — GE-027.11: матрица 39 seed identities и исправление branch lookup
 
-## 1. Результат
+## 1. Исправление предыдущего статуса
 
-Начато построение соответствия Basic Set source identity → GMentor library identity → application seed identity. В инвентаризацию добавлены правила идентификации и первичные контрольные случаи. Нельзя объединять записи только по названию: необходимы страница, тип, цена, вариант и родительская связь.
+Seed искался по development, но GE-027.11 ведётся в feature branch ge-027-11-global-library. Полный tree feature branch подтвердил JSON seed, валидатор и import planner. Предыдущий вывод о недоступности seed был ошибкой выбора ветки и исправлен.
 
-## 2. Контрольные случаи
+## 2. Seed inventory
 
-- Cannot Speak B125 −15 и Mute B125 −25: GMentor отображает подозрительную перестановку цены/описания; зафиксировано mismatch.
-- Cannot Learn B125 −30 (disadvantage) отделяется от Cannot Learn B165 −1 (Quirk).
-- Chummy/Gregarious — варианты одной черты.
-- Cold-Blooded B127 −5/−10: исходная детализация профилей пока partial.
-- Combat Paralysis B127 −15 и Chronic Pain B126 (variable) — отдельные источниковые записи.
-- Pacifism B148 — пять взаимоисключающих профилей.
-- Phantom Voices B148 — три профиля.
-- Restricted Vision B151 — два профиля.
-- No Manipulators и Reputation отмечены как ссылки, не отдельные недостатки для импорта.
+Файл: data/reference/gurps4e-disadvantages-basic-set-seed.json.
+- 39 записей, все entry_type=disadvantage.
+- fixed: 34; variable: 4; per_level: 1.
+- У всех заполнены русское/английское имя, источник, страница и переводческий credit.
+- Это curated seed, а не полный Basic Set catalogue.
+- Metadata source_basis.pages указывает 126–127, но source_page записей лежат в диапазоне B124–B163. Это несогласованность metadata, пока не исправлялась.
+- Каноническая seed identity: entry_type + name_original. UUID в global_library_entries — другая identity.
+- В inventory добавлена таблица всех 39 записей с именем, страницей, ценой/моделью, seed presence и GMentor unverified status.
 
-## 3. Seed schema — блокер
+## 3. Схема и миграции
 
-Описание GE-027 в docs/architecture/GE-027-character-advancement.md подтверждает, что migration 0028 реализует CP ledger, advancement requests и RPC. Но предполагаемый путь supabase/migrations/0028_character_advancement.sql не найден; предполагаемый supabase/seed.sql также не найден. GitHub file search по общим запросам seed/trait не вернул результатов. Фактические таблицы, PK/FK, ограничения, seed IDs и текущий состав записей не подтверждены. Ранее упоминавшееся число 39 не является подтверждённым текущим срезом.
+- 0042 создаёт public.global_library_entries; прямой уникальный constraint по entry_type + name_original не задан.
+- 0046 разрешает отрицательные CP для disadvantage.
+- 0055 разрешает NULL max_level для неограниченных по источнику уровней; допустимые cost_mode — per_level/variable.
+- 0059 обновляет шесть существующих записей и отказывается от частичного набора или изменения уже используемых записей.
+- 0060 добавляет четыре записи Berserk, Bully, Charitable, Chronic Depression. Все четыре также есть в JSON seed; нужен content parity audit.
+- 0059/0060 не импортируют весь JSON seed.
 
-Это ограничение обнаружения файлов, а не вывод, что seed отсутствует. Необходимо получить точные пути или список файлов ветки. До этого нельзя писать достоверную матрицу seed identity и тест-план импорта.
+## 4. Инструменты и тесты
 
-## 4. Документы и коммиты
+- validate-library-seed.mjs — только структурная проверка, без подключения к Supabase.
+- plan-library-import.mjs — dry-run comparison по entry_type + name_original; insert/unchanged/update/conflict; --apply запрещён.
+- library-seed.test.mjs проверяет все три JSON seed-файла и отдельные source batches.
+- library-import-plan.test.mjs проверяет повторный импорт, конфликты, дубли и каноническую identity.
+- Тесты в этом цикле не запускались.
+
+## 5. Изменения и доказательства
 
 Feature branch ge-027-11-global-library:
-- Crosswalk baseline commit: edb1c2623c50302c7fb7d74716aceed17aa2a100.
-- Inventory blob SHA: 96bf09d084c6587df59ccf71475b399c6fd9dae9.
+- Inventory matrix commit: a44d61be22fb70c1a37f87b776bb7a376897bf45.
+- Inventory blob SHA: 1ce49573a35ada34849c54544c80eab5bb9a6606.
 
 Development:
-- Diary entry №66 добавлена отдельным коммитом.
+- Diary entry №67 добавлена отдельным коммитом.
 - Этот отчёт обновлён отдельным коммитом.
 
-## 5. Границы проверки
+## 6. Что не проверено / не менялось
 
-Seed, продуктовый код, тесты, миграции, SQL и live Supabase не менялись. CI документационных коммитов не запускался. Локальная копия пользователя не синхронизировалась.
+Не подтверждены live DB UUID и текущий набор строк global_library_entries; не получен экспорт для --existing; GMentor identity не сопоставлена адресно. Не запускались Node tests, локальный dry-run, CI или live Supabase queries. Не менялись код, JSON seed, миграции и база. PR #11 остаётся open/draft; base branch не менялся.
 
-## 6. Следующий шаг
+## 7. Следующий шаг
 
-Получить достоверный список файлов ветки development или точные пути migration 0028 и seed. Прочитать фактические DDL и INSERT/seed, заполнить seed identity и проверить parent/variant, типы, локализацию, источники и ограничения. Только затем составлять тест-план импорта.
+Проверить parity четырёх записей migration 0060 с JSON seed; затем выполнить внутреннюю валидацию всех 39 записей и собрать реальный import plan по экспорту global_library_entries. GMentor проверять отдельной колонкой и не делать выводов об отсутствии карточек по неполному scrape.

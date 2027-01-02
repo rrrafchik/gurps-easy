@@ -2100,3 +2100,20 @@ Migration 0060 условно пригодна после hardening: текущ�
 Feature branch block 31: commit 012a67fe8c470cd750e5800749b035904198434a, blob SHA f7ada0b931da1a8f6ba59266ef1113d3debe0597.
 
 Не менялись DB, seed, migrations, product code или tests. Это закрывающий audit/disposition блок, следующий шаг — подготовить patch migrations 0059/0060 и reconciliation tests; live DB не менять до review и согласования.
+
+
+## 76. Migration 0060 hardening и SQL integrity test — 2027-01-02
+
+Первое прикладное исправление после завершения аудита:
+- Migration 0060 теперь учитывает active/archive/Homebrew identity collisions, проверяет четыре уникальные canonical identities и допускает повторный запуск только при совпадении source pages, fixed CP costs, max_level и ключевых rules_data значений.
+- Partial set, archived identity, Homebrew collision, duplicate и conflicting existing row вызывают exception вместо молчаливого skip.
+- Добавлен SQL test `supabase/tests/21_basic_disadvantage_seed_integrity.sql`: ровно четыре active canonical rows, отсутствие archived duplicates, source/page/cost/self_control/source_status integrity.
+
+Migration 0059 не менялась и остаётся HOLD. Live Supabase не затрагивалась, seed не менялся. SQL test создан, но не запускался в этом блоке; CI result ещё не получен.
+
+Commits:
+- migration 0060: c2b267c01bf32310741d7358c35ecede045aee74, blob 10468eb9ccb7cf348a88b4c50634c8153033a7a3
+- SQL test: a039b22e651adc69bcdb9a6a6f733c560f9a6293
+- inventory block 32: ed4c42bee30961009d5babf8bc739a65cead9cc3, blob 20a42c68ef6804688883c8e99b0034363fc42847
+
+**Следующий шаг:** проверить PR CI; исправить SQL/тестовые ошибки по результатам. Не применять миграцию к live до отдельного согласования.

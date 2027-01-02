@@ -4,22 +4,58 @@ begin;
 
 do $$
 declare
- v_count integer;
+ v_total integer;
+ v_active integer;
+ v_homebrew integer;
  v_distinct integer;
+ v_valid integer;
 begin
- select count(*),count(distinct lower(name_original))
- into v_count,v_distinct
+ -- Count every matching row, including archived and Homebrew records.
+ -- An archived or user-owned row must never silently block canonical insertion.
+ select count(*),
+        count(*) filter (where archived_at is null),
+        count(*) filter (where is_homebrew),
+        count(distinct lower(btrim(name_original)))
+ into v_total,v_active,v_homebrew,v_distinct
  from public.global_library_entries
  where entry_type='disadvantage'
-   and lower(name_original) in ('berserk','bully','charitable','chronic depression');
+   and lower(btrim(name_original)) in ('berserk','bully','charitable','chronic depression');
 
- if v_count=4 and v_distinct=4 then
-  raise notice '0060 skipped: all four canonical entries already exist';
+ if v_total=0 then
+  raise notice '0060: no canonical identities found; inserting four reviewed Basic Set entries';
+ elsif v_total<>4 or v_active<>4 or v_homebrew<>0 or v_distinct<>4 then
+  raise exception '0060 aborted: expected four unique active non-Homebrew identities or none; found total %, active %, Homebrew %, identities %',
+   v_total,v_active,v_homebrew,v_distinct;
+ else
+  -- Idempotency is accepted only when the existing rows have the expected
+  -- canonical source, page, cost and essential typed mechanics.
+  select count(*) into v_valid
+  from (
+   values
+    ('Berserk','124',-10),
+    ('Bully','125',-10),
+    ('Charitable','125',-15),
+    ('Chronic Depression','126',-15)
+  ) expected(name_original,source_page,cp_value)
+  join public.global_library_entries e
+   on e.entry_type='disadvantage'
+  and lower(btrim(e.name_original))=lower(expected.name_original)
+  and e.archived_at is null
+  and e.is_homebrew=false
+  and e.source_page=expected.source_page
+  and e.cost_mode='fixed'
+  and e.base_cost=expected.cp_value
+  and e.max_level=1
+  and e.rules_data->>'cp_value'=expected.cp_value::text
+  and e.rules_data->>'source_status'='verified_text';
+
+  if v_valid<>4 then
+   raise exception '0060 aborted: canonical identities exist but one or more rows conflict with expected source/cost/mechanics; manual reconciliation required';
+  end if;
+  raise notice '0060 skipped: all four canonical entries already exist and pass integrity checks';
   return;
  end if;
- if v_count<>0 then
-  raise exception '0060 aborted: expected zero or four unique canonical entries; found % rows and % identities',v_count,v_distinct;
- end if;
+end $$;
 
  insert into public.global_library_entries
  (entry_type,name,name_original,summary,description,cost_mode,base_cost,max_level,rules_data,tags,source,source_page,translation_credit,license_note,is_homebrew)

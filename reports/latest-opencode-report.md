@@ -1,13 +1,42 @@
-# Отчёт — GE-027.11: восстановлена синхронизация всех шести записей 0059
+# Отчёт — GE-027.11: пакетное наполнение Basic Set и исправление модели причуд
 
-Предыдущий patch ошибочно ограничил 0059 двумя записями. Проверка уже существующего curated seed показала, что все шесть исходных записей имеют `source_status=verified_text`. Поэтому Bad Smell, Code of Honor, Cold-Blooded и Lunacy возвращены в migration 0059.
+## Выполнено
 
-Обновляются: Clueless (B126), Colorblindness (B127), Bad Smell (B124), Code of Honor (B127), Cold-Blooded (B127), Lunacy (B143).
+Продолжено заполнение общей библиотеки через миграции 0061–0070 в feature branch `ge-027-11-global-library`.
 
-Сохранены custom pricing rubric Code of Honor, оба температурных порога Cold-Blooded, все четыре фазы Lunacy и корректный perfume reaction penalty Bad Smell. Автоматическое вычисление лунных фаз не вводится до утверждения календарной модели.
+- Миграции 0061–0068 содержат пакеты недостатков Basic Set.
+- Миграция 0069 содержит дополнительные записи указателя; удалены Gigantism (нулевая стоимость) и три записи, относящиеся к quirk/feature, а не к disadvantage: Distinctive Features, Cannot Float, Horrible Hangovers.
+- Миграция 0070 заменена импортом 31 записи из curated quirk seed. Причуды хранятся как `cost_mode='none'`, `base_cost=NULL`, `rules_data.cp_value=-1`. Это соответствует schema/RPC; прежний вариант `fixed/-1` был некорректен.
 
-Migration commit: `62687948ccb44e128bbde523a81b08063fac7e32`, blob `445ebe7f3dbfe3d2adc44035f6f4c7296a8e02af`.
-Inventory block 36: `bfada1392bc7b8a97789ae42a39b6de095aa3a44`.
-Diary entry №80: `6e4d940e205276c4a5a04bed60031e7b1fb76e79`.
+## Статическая проверка
 
-CI queued на момент обновления. Live Supabase не менялась.
+Проверены миграции 0061–0070 на соответствие ограничениям таблицы из migrations 0042/0046 и отдельной категории quirk из 0044:
+
+- 31 запись в 0061;
+- 20 в 0062;
+- 20 в 0063;
+- 20 в 0064;
+- 21 в 0065;
+- 6 в 0066;
+- 22 в 0067;
+- 14 в 0068;
+- 16 в 0069 после очистки;
+- 31 quirk в 0070.
+
+Итого 201 SQL tuple до дедупликации. Проверка CP-модели не выявила неотрицательных fixed/per_level disadvantages и подтвердила корректную модель всех 31 причуд. Между пакетами обнаружены 11 повторов canonical English names; SQL использует NOT EXISTS по entry_type и нормализованному name_original, поэтому повторная вставка в ту же категорию пропускается без перезаписи существующей строки.
+
+## Коммиты
+
+Feature branch:
+- 0070 correction: `b7dfd7f76f675f18498a2b0581f2cddf7a741da2`, blob `338d1e2d398dfd20238760987e5ae919a624d726`;
+- 0069 cleanup: `d1624618bd57da27df7912334b29f73f676c14d6`, blob `aa5dcc968a5b81612abbaefeb944eb22ea866895`.
+
+Development diary entry №81 добавлена отдельным коммитом.
+
+## Ограничения
+
+Миграции не применялись к live Supabase. Статическая проверка не заменяет Database CI/выполнение на тестовой БД. PR #11 остаётся Draft, base не менялся.
+
+## Следующий этап
+
+Проверить обновлённый PR head и CI. Затем продолжить заполнение следующей категории Basic Set и не смешивать типы trait. Для последующего применения миграций нужен отдельный тестовый прогон с проверкой количества строк, canonical identity collisions и повторного запуска.

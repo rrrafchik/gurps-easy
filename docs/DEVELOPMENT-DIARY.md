@@ -2009,3 +2009,20 @@ Feature branch ge-027-11-global-library: block 26 добавлен в inventory,
 Seed, код, тесты, миграции и база не менялись. Node tests, CI и live DB не запускались. Не утверждается, что все остальные 28 summaries семантически полны: выполнен аудит явных синтаксических обрывов, не полноценная редакторская экспертиза каждого текста.
 
 **Следующий шаг:** выяснить происхождение обрезания в seed authoring/import/UI pipeline; затем составить минимальные тесты, проверяющие завершённость summaries без произвольного ограничения длины. После этого отдельно согласовать пакет текстовых исправлений.
+
+
+## 71. Трассировка обрезанных summary в live Supabase/API/UI — 2027-01-02
+
+Проверен live Supabase project gurps-easy (ref ayoihlurhpsszktkveeq, ACTIVE_HEALTHY, PostgreSQL 17.12) read-only запросами. В public.global_library_entries найдено 35 активных disadvantage rows, 0 архивных. У 10 summary ровно 145 символов: Bad Smell, Oblivious, One Arm, One Eye, Paranoia, Stubbornness, Jealousy, Gluttony, Stuttering, No Sense of Smell/Taste. У девяти последних summary совпадает с текущей обрезанной строкой feature JSON seed; Bad Smell в БД 145 символов, seed 147. Обрывы реально сохранены в БД.
+
+Таблица ограничивает summary только сверху 2000 символами. В app/src/api/library-api.mjs list() отдаёт RPC rows без преобразования, save() trim-ит и валидирует max 2000, но не делает substring. public.list_global_library_entries возвращает e.* без преобразования. app/src/library/library-view.mjs показывает entry.summary напрямую. Следовательно, текущий API/UI не являются источником этих обрывов; вероятнее, строки были обрезаны до записи в БД. Историческая точка формирования остаётся unverified.
+
+Live migration history заканчивается на 0058_historical_library_mechanics_immutable. Миграции 0059 и 0060 в live Supabase не применены. Четыре seed entries Berserk, Bully, Charitable, Chronic Depression отсутствуют в live DB. Важно: наличие migration files в GitHub не доказывает применение к live DB; прежние заметки о migration 0060 следует читать как анализ файла, не статус production.
+
+Сверка 39 seed identities с 35 live DB rows: 35 найдены, 4 отсутствуют. Ни одна запись не совпадает полностью по всем signature fields; различия есть в description/rules_data/tags/license_note и у части — summary. Это не безопасный импорт: planner должен показать content conflicts, массовый update недопустим без разбора каждого diff и проверки использования записей персонажами. Сравнение проведено read-only по полям; локальный Node planner не запускался.
+
+Feature branch ge-027-11-global-library: block 27 inventory commit 10e9b2b0b240b664bc84c68ce935f3bb9b1b1afb, blob SHA e8eeb19d7ff7037e02b1fe6804b66388ecc22124.
+
+Не изменялись DB, миграции, код, тесты и JSON seed. Не запускались planner, Node tests, CI и миграции. Не применялись 0059/0060.
+
+**Следующий шаг:** получить/собрать полный diff 35 записей с категоризацией каждого поля; определить, какие расхождения — допустимое историческое содержимое, какие — подтверждённый дефект. Отдельно проверить references/usage до любого update. После этого подготовить тест-план и безопасный reconciliation proposal.

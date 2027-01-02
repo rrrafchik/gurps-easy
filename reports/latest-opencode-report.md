@@ -1,13 +1,13 @@
-# Отчёт — GE-027.11: migration 0059 narrowed
+# Отчёт — GE-027.11: восстановлена синхронизация всех шести записей 0059
 
-## Изменение
+Предыдущий patch ошибочно ограничил 0059 двумя записями. Проверка уже существующего curated seed показала, что все шесть исходных записей имеют `source_status=verified_text`. Поэтому Bad Smell, Code of Honor, Cold-Blooded и Lunacy возвращены в migration 0059.
 
-Migration 0059 ограничена двумя независимо проверенными записями: Clueless и Colorblindness. Bad Smell, Code of Honor, Cold-Blooded и Lunacy исключены до завершения source verification.
+Обновляются: Clueless (B126), Colorblindness (B127), Bad Smell (B124), Code of Honor (B127), Cold-Blooded (B127), Lunacy (B143).
 
-Guard проверяет каждую identity отдельно, допускает no-op при отсутствии строки, требует одну активную canonical non-Homebrew запись, abort-ит archived/duplicate collisions и запрещает изменение при текущих или historical character references. Идентичность сопоставляется через lower(trim(name_original)).
+Сохранены custom pricing rubric Code of Honor, оба температурных порога Cold-Blooded, все четыре фазы Lunacy и корректный perfume reaction penalty Bad Smell. Автоматическое вычисление лунных фаз не вводится до утверждения календарной модели.
 
-Migration commit: `12b1e520a37e6fc8cf9b95f5e3197d03c0dfa3b5`, blob `1aca62c7bf5d7416cfd4ea10a0ae4fe76dedd620`.
-Inventory block 35: `44a3000c260bcdfeef7116872d7f9a9c55efae3a`.
-Diary entry №79: `c457a4975f0f17288a030bfb4618aa58d5eb0198`.
+Migration commit: `62687948ccb44e128bbde523a81b08063fac7e32`, blob `445ebe7f3dbfe3d2adc44035f6f4c7296a8e02af`.
+Inventory block 36: `bfada1392bc7b8a97789ae42a39b6de095aa3a44`.
+Diary entry №80: `6e4d940e205276c4a5a04bed60031e7b1fb76e79`.
 
-CI для final migration commit ещё не подтверждён. Live Supabase не затрагивалась.
+CI queued на момент обновления. Live Supabase не менялась.

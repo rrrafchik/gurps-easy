@@ -2880,3 +2880,51 @@ Metadata `source_basis.pages = "126–127 (русское издание; све
 - Их source page и основные description: `match` по проверенным фрагментам; полная повторная механическая сверка всех правил не выполнялась.
 - Причина обрыва/технический слой: `unverified`.
 - Seed, код, тесты, миграции и база не менялись.
+
+
+## Блок 27 — трассировка summary truncation: seed → Supabase → API → UI — 2027-01-02
+
+### 1. Проверка live Supabase
+
+Подключён проект `gurps-easy`, project ref `ayoihlurhpsszktkveeq`, статус ACTIVE_HEALTHY, PostgreSQL 17.12. Read-only запросы к `public.global_library_entries`:
+- 35 активных disadvantage rows, 0 архивных;
+- 10 записей имеют `char_length(summary)=145`;
+- 3 summary заканчиваются пробелом/незавершённой пунктуацией по грубому SQL-фильтру;
+- таблица имеет CHECK `length(summary) <= 2000`, не 145 и не 150. Значит, лимит столбца не объясняет обрывы.
+
+Точные 10 записей с длиной 145 в БД: Bad Smell, Oblivious, One Arm, One Eye, Paranoia, Stubbornness, Jealousy, Gluttony, Stuttering, No Sense of Smell/Taste. У девяти последних DB summary побайтно/символьно совпадает с текущим обрезанным summary в feature JSON seed. Bad Smell в БД обрезан до 145 символов, seed summary имеет 147 символов и также остаётся незавершённым. Это доказывает, что повреждённые значения уже сохранены в БД; причина их первоначального формирования не установлена.
+
+Другие seed summaries, включая Megalomania и Motion Sickness, не совпадают с текущими DB summaries и не должны считаться live DB truncation по одному лишь дефекту seed. Motion Sickness в БД имеет завершённый summary длиной 83; Megalomania — 97. Следовательно, нельзя автоматически приписывать все 11 дефектов seed текущему состоянию БД.
+
+### 2. Проверка миграций
+
+Live migration history заканчивается на `0058_historical_library_mechanics_immutable`. Миграции 0059 и 0060 в live project не применены. В текущей таблице 35 активных записей недостатков; четыре seed entries Berserk, Bully, Charitable, Chronic Depression отсутствуют. Это согласуется с отсутствием 0060, но не доказывает, что после 0058 не было ручных изменений.
+
+Важно исправить прежнее предположение в проектных заметках: проверка файлов migration 0059/0060 в GitHub не означает, что эти миграции применены к live Supabase.
+
+### 3. API и UI: место, где обрыв не создаётся
+
+Проверены:
+- `app/src/api/library-api.mjs`: `list()` возвращает массив RPC rows без преобразования summary. `save()` применяет trim и проверяет максимум 2000 символов, но не обрезает строку до 145/150.
+- `public.list_global_library_entries(...)`: возвращает `e.*` напрямую из таблицы, без substring/left/length transform.
+- `app/src/library/library-view.mjs`: отображает `entry.summary` как есть, без `.slice()`, `.substring()` или CSS/JS обрезки в коде рендерера.
+
+Следовательно, текущий API/UI не являются источником выявленных обрывов. Наиболее вероятно, значения были созданы/загружены уже в обрезанном виде до сохранения в БД. Точная точка (authoring seed, прежний импорт, ручная вставка) остаётся unverified.
+
+### 4. Сверка 39 seed ↔ live DB
+
+Read-only сравнение по canonical identity `entry_type + name_original`:
+- 35 из 39 seed identities найдены в live DB;
+- 4 отсутствуют: Berserk, Bully, Charitable, Chronic Depression;
+- ни одна из 35 не совпала полностью по всем полям signature. Это ожидаемо для части старых curated entries (различаются description, rules_data, tags и license_note), но означает, что текущий import planner должен выдать content conflicts, а не безопасные no-op. Не запускать автоматический update.
+- Для nine exact truncated summaries DB values match seed values; Bad Smell differs in length 145 vs 147. В seed есть ещё оборванные summaries, которых в live DB в таком виде нет.
+
+Это сравнение не является полноценным запуском Node import planner: данные экспортированы read-only запросом и сопоставлены по тем же основным identity/field names, но signature normalization тестов не запускалась в локальной среде.
+
+### 5. Вывод и дальнейшее решение
+
+**Подтверждено:** обрывы summary хранятся в БД; API/UI не обрезают их; CHECK-constraint разрешает до 2000 символов; live DB отстаёт от файловой цепочки миграций 0059/0060.
+
+**Не подтверждено:** где исторически обрезались строки и почему 35 записей DB содержат многочисленные отличия от seed. Нельзя исправлять их массовым upsert из seed без разбора каждого diff и проверки использования записей персонажами.
+
+В этом блоке выполнены только SELECT/metadata reads. Не менялись DB, миграции, код, тесты и JSON seed. Не запускался planner и не применялись 0059/0060.

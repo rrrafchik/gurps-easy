@@ -2066,3 +2066,20 @@ Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness dif
 Не применялся seed upsert. Live DB не менялась. В feature inventory добавлен block 29, commit 767423099bc0a716e99b9a78403ee8def83f9620, blob SHA ccf8aa53bcb7b333e1dfaad26857801ee9fac98e.
 
 **Следующий шаг:** проверить consumers rules_data в UI/calculation, особенно root reaction Clueless, variant IDs Code of Honor, skill modifiers Colorblindness, temperature profile Cold-Blooded, а также exact text Lunacy/Bad Smell. Затем предложить безопасную reconciliation migration.
+
+
+## 74. Consumer audit disadvantage rules_data — 2027-01-02
+
+Проверены library-view, character-editor, character-data, library-api и library tests. Выяснено:
+- Общая библиотека выводит rules_data как общий текстовый список параметров; специализированного disadvantage consumer нет.
+- Character editor при выборе недостатка показывает summary/description/стоимость/source. Добавление и изменение уровня используют identity и base_cost/max_level; rules_data не переносится в character data и не участвует в CP calculation.
+- rules_data реально читается в отдельном skill flow для difficulty/attribute; это не относится к disadvantage rows.
+- character-data validator не проверяет rules_data недостатков.
+- В текущем UI все 17 rules_data differences являются отображаемым контентом, а не работающими автоматическими эффектами. Это снижает риск изменения CP/персонажа, но не снижает требования к достоверности правил.
+- Variant IDs Code of Honor и поля Colorblindness/Cold-Blooded не имеют специализированного consumer; generic renderer выводит их как текст.
+
+Feature branch block 30: commit 86a7b908e051e9233f32f0ee045173f5cc0e4a32, blob SHA 19616531bf2777feb6f7fe88bc6fea679c8daaf5.
+
+DB, seed, code and tests not changed. Audit read-only.
+
+**Следующий шаг:** сформировать таблицу reconciliation dispositions для 22 conflicts: preserve DB, adopt seed after source verification, merge fields, or unresolved. Отдельно разобрать license_note differences и проверить миграционные файлы 0059/0060 на безопасность применения.

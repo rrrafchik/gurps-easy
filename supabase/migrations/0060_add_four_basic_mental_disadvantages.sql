@@ -57,6 +57,13 @@ begin
  end if;
 end $$;
 
+do $
+begin
+ if not exists (
+  select 1 from public.global_library_entries
+  where entry_type='disadvantage'
+    and lower(btrim(name_original)) in ('berserk','bully','charitable','chronic depression')
+ ) then
  insert into public.global_library_entries
  (entry_type,name,name_original,summary,description,cost_mode,base_cost,max_level,rules_data,tags,source,source_page,translation_credit,license_note,is_homebrew)
  values
@@ -91,6 +98,7 @@ end $$;
   '{"kind":"mental","levels":false,"cp_value":-15,"self_control":true,"triggers":["любое действие сверх минимально необходимого для выживания","выбор между двумя или более действиями","предложение присоединиться к плану другого персонажа"],"failure_behavior":"выбирает путь наименьшего сопротивления; обычно бездействует; при приглашении соглашается без энтузиазма","source_status":"verified_text","gm_adjudication":true}'::jsonb,
   array['ментальное','самоконтроль','GURPS 4e'],
   'GURPS Basic Set: Characters, Fourth Edition','126','Русское издание GURPS Basic Set: Characters','Краткий пересказ правил; стандартный SC выбирается по общему правилу.',false);
-end $$;
+ end if;
+end $;
 
 commit;

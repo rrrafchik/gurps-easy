@@ -2622,3 +2622,43 @@ Live scrape общей библиотеки в этом цикле вернул 
 - Подтверждены цены/эффекты One Arm, One Eye, One Hand и Restricted Vision.
 - Ссылки No Manipulators и Reputation не превращаются в дубликаты.
 - Этот проход завершает первичную проверку заголовков всего диапазона B120–B162, но не закрывает аудит механических деталей и соответствий GMentor. Следующий шаг — контрольная матрица Basic Set identity → GMentor identity → seed identity с отдельными статусами «совпадает», «расхождение», «не подтверждено» и «не применимо».
+
+
+## Контрольная матрица соответствия — начальный статус (после блоков 22–23)
+
+Цель следующего этапа — не импортировать записи по совпадению названия, а доказать соответствие трёх идентичностей: Basic Set source identity → GMentor library identity → application seed identity. На текущем шаге доступные подтверждения не позволяют заполнить все три колонки для каждой записи.
+
+### Правила идентификации
+
+1. Basic Set source identity: английское исходное название + печатная страница + тип (disadvantage/variant/reference) + стоимость/вариант. Русское название само по себе не является стабильным ключом.
+2. GMentor library identity: точное название карточки + родитель/вариант + тип/категория + страница источника + стоимость. Если scrape не выдал карточку, статус остаётся «не подтверждено», а не «отсутствует».
+3. Seed identity: фактический primary key/slug + FK родительской записи + тип + источник + стоимость/вариант. До чтения текущего seed и миграций идентификаторы не назначать.
+4. Статусы: match — доказано совпадение; mismatch — доказано расхождение; unverified — недостаточно данных; not_applicable — сущность не должна импортироваться как самостоятельный недостаток.
+5. Нельзя автоматически объединять одноимённые записи с разными страницами/типами/ценами. Нельзя превращать вариант в родительскую запись или складывать цены взаимоисключающих вариантов.
+
+### Первичные контрольные случаи
+
+| Basic Set identity | Source status | GMentor status | Seed status | Примечание |
+|---|---|---|---|---|
+| Cannot Speak, B125, −15 CP | verified | mismatch | unverified | GMentor родитель отображает −30; дочерняя Mute показывает −15 и текст базового варианта |
+| Mute, B125, −25 CP | verified | mismatch | unverified | GMentor дочерняя карточка названа Mute, но цена/описание выглядят переставленными |
+| Cannot Learn, B125, −30 CP | verified | unverified | unverified | Не сливать с одноимённой Quirk −1 CP на B165 |
+| Cannot Learn, B165, −1 CP, Quirk | verified | match (separate record) | unverified | Иная категория и страница; не импортировать как недостаток |
+| Chummy, B126, −5 CP | verified | unverified | unverified | Вариант родительской черты Chummy/Gregarious |
+| Gregarious, B126, −10 CP | verified | unverified | unverified | Вариант той же родительской черты |
+| Cold-Blooded, B127, −5/−10 CP | partial | unverified | unverified | Детальное различие профилей требует повторного чтения исходника |
+| Combat Paralysis, B127, −15 CP | verified | unverified | unverified | Самостоятельная черта |
+| Chronic Pain, B126, variable | verified | unverified | unverified | Составная цена; требуется полная таблица параметров |
+| Pacifism, B148, five profiles | verified | unverified | unverified | Пять взаимоисключающих вариантов, не пять независимых черт |
+| Phantom Voices, B148, three profiles | verified | unverified | unverified | Annoying/Disturbing/Diabolical |
+| Restricted Vision, B151, two profiles | verified | unverified | unverified | No Peripheral Vision/Tunnel Vision |
+| No Manipulators, B146 | not_applicable | not_applicable | unverified | Перекрёстная ссылка на No Fine Manipulators, не самостоятельная запись |
+| Reputation, B26 | not_applicable | not_applicable | unverified | Социальная черта, ссылка из раздела недостатков |
+
+### Ограничение доступа к seed schema
+
+В текущем чтении репозитория подтверждена архитектурная спецификация GE-027 и описание migration 0028 как места, где реализованы CP ledger и advancement requests. Однако путь supabase/migrations/0028_character_advancement.sql не найден; seed file также не был установлен. Поэтому нельзя надёжно назвать таблицу, столбцы, PK/FK, ограничения или текущий состав 39 записей (39 — только ранее зафиксированное наблюдение, не подтверждённый текущий срез). До обнаружения фактического файла seed/migration seed status в матрице остаётся unverified; код и SQL не изменять.
+
+### Следующее действие
+
+Получить актуальный список файлов ветки development или точные пути миграции/seed из репозитория; прочитать миграции, создающие trait/disadvantage library и наполняющие её данными. Затем заполнить seed identity для каждого кандидата и проверить уникальные ограничения, связи parent/variant, типы, локализацию и источник. Лишь после этого составлять тест-план импорта.

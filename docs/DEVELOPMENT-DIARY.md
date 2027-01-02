@@ -2148,3 +2148,15 @@ Migration commit: `12b1e520a37e6fc8cf9b95f5e3197d03c0dfa3b5`; blob `1aca62c7bf5d
 Inventory block 35: `44a3000c260bcdfeef7116872d7f9a9c55efae3a`.
 
 CI для предыдущего commit 3e99e3c был queued; после последующего case-normalization commit нужен новый CI result. Live Supabase не менялась.
+
+
+## 80. Восстановлена полная шестизаписная синхронизация 0059 — 2027-01-02
+
+Исправлена ошибка предыдущего решения: все шесть записей уже были в curated seed со статусом verified_text, поэтому исключать Bad Smell, Code of Honor, Cold-Blooded и Lunacy не было оснований. Повторный аудит не проводился; использованы существующие seed и source notes.
+
+Migration 0059 снова обновляет все шесть записей: Clueless (B126), Colorblindness (B127), Bad Smell (B124), Code of Honor (B127), Cold-Blooded (B127), Lunacy (B143). Code of Honor хранит custom code text и pricing rubric -5/-10/-15, без искусственного закрытого списка. Cold-Blooded сохраняет оба температурных порога и механические эффекты. Lunacy включает четыре фазы, но календарная автоматизация остаётся выключенной до решения календарной модели. Bad Smell правильно отражает, что парфюмерия создаёт тот же reaction penalty.
+
+Migration commit: `62687948ccb44e128bbde523a81b08063fac7e32`, blob `445ebe7f3dbfe3d2adc44035f6f4c7296a8e02af`.
+Inventory block 36 commit: `bfada1392bc7b8a97789ae42a39b6de095aa3a44`, blob `96cdedc8ded2a41e3b959bf6700ec0da3fa16202`.
+
+CI queued при последней проверке; live Supabase не менялась.

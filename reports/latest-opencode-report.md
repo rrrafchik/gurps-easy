@@ -1,25 +1,41 @@
-# Отчёт — GE-027.11: consumer audit disadvantage rules_data
+# Отчёт — GE-027.11: reconciliation disposition и review migrations 0059/0060
 
-## Что проверено
+## Аудит закрыт как подготовительный этап
 
-`library-view.mjs`, `character-editor.mjs`, `character-data.mjs`, `library-api.mjs` и библиотечные тесты.
+Для 22 conflicts зафиксированы рабочие dispositions. Это рекомендации к patch, не разрешение на live deployment.
 
-## Результат
+### Preserve DB / merge
 
-- Общая библиотека выводит rules_data как общий текстовый список. Специализированной интерпретации disadvantage keys нет.
-- Character editor для недостатков показывает описание и стоимость. При добавлении/выкупе используются identity, base_cost и level; rules_data не переносится в character JSON и не участвует в CP calculation.
-- rules_data используется для difficulty/attribute только в отдельном flow глобальных skills.
-- Валидация character data не проверяет disadvantage rules_data.
-- Variant IDs Code of Honor и поля Colorblindness/Cold-Blooded не имеют специализированного consumer.
+- Preserve DB: Motion Sickness, Slow Eater, Megalomania — DB содержит более полные механические сведения, seed их опускает.
+- Clueless/Callous — сохранить подтверждённые эффекты, убрать дублирование/потерю metadata при последующей нормализации.
+- Merge seed after normalization: Colorblindness (шесть −1 skill modifiers); Cold-Blooded (пороги 50°F/65°F); source_status-only differences у Fearfulness, Dread, Squeamish, Hidebound, Bloodlust, Xenophilia, Unluckiness.
+- Editorial text review: Killjoy, Laziness, Slow Riser, Space Sickness.
+- Unresolved: Code of Honor, Bad Smell, Lunacy.
 
-## Значение для reconciliation
+### Migration 0059 — HOLD
 
-Все rules_data diffs сейчас контентные/отображаемые, а не действующие автоматические эффекты. Изменение не должно менять CP или вычисляемое состояние персонажа в текущей реализации. Но неправильные значения всё равно вводят игроков/Мастера в заблуждение. Для будущей автоматизации нужна типизированная domain schema и отдельные тесты.
+Миграция обновляет шесть записей. Code of Honor упрощён до трёх фиксированных вариантов, хотя Basic Set описывает несколько конкретных кодексов и общую ценовую формулу. Lunacy включает фазовые эффекты, не подтверждённые доступным extracted source text. Bad Smell содержит unresolved perfume interpretation. Общий guard требует все шесть записей и abort-ит всю миграцию при неполном наборе. Usage guard не доказывает отсутствие всех исторических references.
+
+Переделать на независимые guards/updates; три unresolved записи исключить до source verification. Не применять к live.
+
+### Migration 0060 — conditional after hardening
+
+Вставляет Berserk, Bully, Charitable, Chronic Depression. Текущая guard:
+- не фильтрует archived_at/is_homebrew;
+- пропускает любой набор из четырёх identity без проверки содержимого;
+- не выдаёт per-identity preflight;
+- не гарантирует совпадение с seed.
+
+Перед deployment harden guard, сверить каждую строку с seed и добавить тесты partial/archived/duplicate/conflicting identities.
+
+## Следующий этап
+
+Подготовить patch migrations 0059/0060 и reconciliation tests. Сначала локальные проверки и review diff; live Supabase не менять до отдельного согласования.
 
 ## Документы
 
-- Inventory block 30: commit 86a7b908e051e9233f32f0ee045173f5cc0e4a32, blob SHA 19616531bf2777feb6f7fe88bc6fea679c8daaf5.
-- Diary entry №74 добавлена отдельным коммитом.
+- Inventory block 31: commit 012a67fe8c470cd750e5800749b035904198434a, blob SHA f7ada0b931da1a8f6ba59266ef1113d3debe0597.
+- Diary entry №75 добавлена отдельным коммитом.
 - Latest report обновлён отдельным коммитом.
 
-DB, seed, product code и tests не изменялись. Audit read-only.
+DB, seed, migrations, product code и tests не изменялись в этом блоке.

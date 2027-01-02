@@ -1962,3 +1962,20 @@ Feature branch ge-027-11-global-library: матрица 39 записей доб
 В этом цикле не запускались Node tests, локальный dry-run, CI, live Supabase queries или DB export. Код, JSON seed, миграции и база не менялись.
 
 **Следующий шаг:** сравнить содержимое четырёх записей migration 0060 с JSON seed; затем проверить все 39 записей на полноту и внутреннюю согласованность полей/вариантов. После этого получить экспорт global_library_entries и построить реальный import plan. GMentor сопоставлять отдельно, не подменять им состояние БД.
+
+
+## 68. Parity audit migration 0060 и JSON seed — 2027-01-02
+
+Сопоставлены четыре INSERT migration 0060 с JSON seed по canonical original name и всем общим полям: Berserk (B124, −10), Bully (B125, −10), Charitable (B125, −15), Chronic Depression (B126, −15). Совпадают name/name_original, entry_type, summary, description, cost_mode, base_cost, max_level, rules_data, tags, source, source_page, translation_credit и license_note. SQL дополнительно задаёт is_homebrew=false, отдельного поля в JSON нет. Результат — ручной text-level parity match, не исполняемый тест.
+
+Важная оговорка: migration 0060 при обнаружении всех четырёх identities делает no-op, но проверяет только наличие четырёх уникальных original names, а не содержимое полей. Поэтому уже существующий drift не исправляется этой миграцией.
+
+В существующих тестах есть проверка присутствия четырёх записей в JSON и отдельных полей (страницы, тип, self_control, source_status), но тест не читает SQL migration 0060 и не проверяет parity. Общий тест валидирует все три seed JSON. Тесты в этом цикле не запускались; новые тесты не добавлялись, чтобы не менять код/тестовый слой в рамках документационной инвентаризации.
+
+Проверена внутренняя структура JSON: 39 записей, 20 разных значений source_page в диапазоне B124–B163; fixed 34, variable 4, per_level 1. Структурированные варианты: Code of Honor (3), Cold-Blooded (2), Dread (формула 1–11 ярдов), Chummy/Gregarious (2 уровня). Metadata source_basis.pages указывает 126–127 и не описывает диапазон всех entries; назначение этого поля неоднозначно, поэтому значение не изменялось. Seed помечен curated_seed и прямо говорит, что не является полным каталогом.
+
+Feature branch ge-027-11-global-library: блок 24 добавлен в inventory, commit 49b0b464ef9b5fc27a39b6ddbaacc02bbdd60fe5, blob SHA 2b5612b8bd7c329559267bb3986f82ff05e741c8.
+
+GMentor identity и live DB parity остаются unverified. Не запускались Node tests, CI, dry-run с DB export или запросы к Supabase. Код, seed, миграции и база не менялись.
+
+**Следующий шаг:** провести аудит оставшихся записей seed против Basic Set source (включая варианты/страницы), затем подготовить тест-кейсы для проверки migration/seed parity и получить безопасный read-only экспорт global_library_entries для import planner.

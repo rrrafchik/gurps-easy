@@ -2117,3 +2117,14 @@ Commits:
 - inventory block 32: ed4c42bee30961009d5babf8bc739a65cead9cc3, blob 20a42c68ef6804688883c8e99b0034363fc42847
 
 **Следующий шаг:** проверить PR CI; исправить SQL/тестовые ошибки по результатам. Не применять миграцию к live до отдельного согласования.
+
+
+## 77. Исправление Database CI failure migration 0060 — 2027-01-02
+
+Получены логи Database CI для предыдущего head: миграция 0060 падала на `unterminated dollar-quoted string` из-за лишнего закрывающего `end $$;` после INSERT. Дополнительно обнаружено, что RETURN внутри первого DO не прекращает выполнение файла, поэтому для корректной идемпотентности нужен отдельный условный INSERT block.
+
+Исправлено: INSERT обёрнут отдельным DO с NOT EXISTS по четырём canonical identities; долларовый блок корректно закрыт. Guard перед ним проверяет complete/active/non-Homebrew/unique identity set и canonical source/cost/mechanics перед разрешением no-op повторного запуска.
+
+Commit migration fix: `7255f32fec4523145a728b09da18af2d57eac614`; blob `a3c97c88a557cb56a08d81790dfab2f7f6c47f1a`. Inventory block 33 commit: `cc0a0c09e6c8b51ec5c281305350b015e3a94aa7`, blob `dcc686c591f8add7a5de1ffee6bbd2d50f6d5ad7`.
+
+Новый Database CI для head 7255f32 был queued при последней проверке; результат pending. Live Supabase не затрагивалась.

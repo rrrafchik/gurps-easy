@@ -55,7 +55,7 @@ set summary='Персонаж не понимает шуток, направле
  description='Персонаж не понимает шуток, объектом которых является сам, и не чувствует попыток соблазнения (+4 к сопротивлению Сексапильности). Смысл образных выражений и тонкое обхождение ему недоступны (-4 к Хорошим манерам). Большинство людей реагирует с -2. Чтобы понять, что шутят именно над ним, нужна проверка ИН-4. Это не означает отсутствия чувства юмора или общей доверчивости.',
  rules_data='{"kind":"mental","levels":false,"cp_value":-10,"notes":["Не путать с отсутствием чувства юмора.","Некоторые ситуации дают бонусы к сопротивлению обольщению, указанные в описании."],"effects":{"sex_appeal_resistance":4,"etiquette":-4,"reaction":-2},"reaction":-2,"source_status":"verified_text"}'::jsonb,
  updated_at=now()
-where entry_type='disadvantage' and name_original='Clueless' and is_homebrew=false
+where entry_type='disadvantage' and lower(btrim(name_original))='clueless' and is_homebrew=false
 and exists(
  select 1 from public.global_library_entries
  where entry_type='disadvantage' and lower(btrim(name_original))='clueless'
@@ -67,7 +67,7 @@ set summary='Персонаж не различает цвета, что зат�
  description='Персонаж полностью не различает цвета. Мастер учитывает это в задачах, где необходимо распознавать цветовые обозначения, сигналы или предметы. Персонаж получает -1 к большинству проверок Рисования, Химии, Вождения, Торгового дела, Пилотирования и Следопыта.',
  rules_data='{"kind":"physical","levels":false,"cp_value":-10,"skill_modifiers":{"artist":-1,"chemistry":-1,"driving":-1,"merchant":-1,"piloting":-1,"tracking":-1},"source_status":"verified_text"}'::jsonb,
  updated_at=now()
-where entry_type='disadvantage' and name_original='Colorblindness' and is_homebrew=false
+where entry_type='disadvantage' and lower(btrim(name_original))='colorblindness' and is_homebrew=false
 and exists(
  select 1 from public.global_library_entries
  where entry_type='disadvantage' and lower(btrim(name_original))='colorblindness'

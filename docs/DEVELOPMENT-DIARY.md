@@ -2245,3 +2245,12 @@ Commit: `c94e428e3961cab6584a10e505ade4682ae42802`, blob `85addb6c59cdf7ea506e6d
 Поля cost_mode, base_cost, max_level, rules_data, tags и source metadata перенесены из curated seed. Импорт идемпотентен по entry_type + нормализованному name_original; NULL integer-поля имеют явный cast.
 
 Всего migrations 0072–0076 содержат 100 из 120 seed advantages. Для head commit `1ad223637894e524ab7ee09162299f400df27b4d` push CI запущен (queued/pending на момент записи). Live Supabase не менялась.
+
+
+## 88. Basic Set advantages seed completed — 2027-01-02
+
+Завершён перенос всех 120 записей из curated advantages seed в шесть последовательных миграций 0072–0077, по 20 записей на пакет. Migration 0077 добавляет последние 20: Ultravision, Unaging, Unfazeable, Universal Digestion, Vacuum Support, Versatile, Voice, Walk on Air, Walk on Liquid, Talent, Teeth, True Faith, Trained by a Master, Vibration Sense, Visualization, Subsonic Hearing, Subsonic Speech, Super Climbing, Super Jump, Supernatural Durability.
+
+Commit 0077: `4f331c87cb174552f93bee894b9cab7cbf10af84`. Все миграции advantages переносят структурированные поля из seed и используют идемпотентную вставку по entry_type + нормализованному name_original; NULL для integer полей явно типизирован.
+
+Всего в advantages seed 120/120 записей покрыты миграциями 0072–0077. На момент записи PR CI для предыдущего head выполнялся; новый CI по 0077 ожидается. Live Supabase не менялась.
